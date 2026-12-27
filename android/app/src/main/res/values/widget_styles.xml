@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The same values as lib/core/theme/app_colors.dart. -->
+<resources>
+    <dimen name="widget_radius">26dp</dimen>
+    <style name="WidgetLight">
+        <item name="wBase">#E6ECED</item>
+        <item name="wEdge">#CCFFFFFF</item>
+        <item name="wGlowA">#8087C4BE</item>
+        <item name="wGlowB">#59EBC27A</item>
+        <item name="wSurface">#EAF0F1</item>
+        <item name="wShade">#33647C82</item>
+        <item name="wLight">#E6FFFFFF</item>
+        <item name="wInk">#0E2A30</item>
+        <item name="wSoft">#48636A</item>
+        <item name="wPrimary">#0B5A61</item>
+        <item name="wOnPrimary">#F3FAF9</item>
+        <item name="wEmi">#2C639F</item>
+        <item name="wSpend">#B65A2B</item>
+        <item name="wLeft">#1B7A50</item>
+        <item name="wOver">#B9342C</item>
+    </style>
+    <style name="WidgetDark">
+        <item name="wBase">#121C1F</item>
+        <item name="wEdge">#2EDCEFF0</item>
+        <item name="wGlowA">#66176E72</item>
+        <item name="wGlowB">#338A5E17</item>
+        <item name="wSurface">#18252A</item>
+        <item name="wShade">#99060B0D</item>
+        <item name="wLight">#14B9DCE0</item>
+        <item name="wInk">#E9F2F2</item>
+        <item name="wSoft">#A9BEC2</item>
+        <item name="wPrimary">#6CC8C3</item>
+        <item name="wOnPrimary">#07282B</item>
+        <item name="wEmi">#7FB2EA</item>
+        <item name="wSpend">#EE9A6C</item>
+        <item name="wLeft">#63C795</item>
+        <item name="wOver">#F2857B</item>
+    </style>
+    <style name="WidgetSystem" parent="WidgetLight" />
+
+    <style name="WidgetLabel">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">?attr/wSoft</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+    </style>
+    <style name="WidgetHero" parent="WidgetLabel">
+        <item name="android:textColor">?attr/wInk</item>
+        <item name="android:textSize">28sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:fontFamily">sans-serif-condensed</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+    <style name="WidgetStrong" parent="WidgetLabel">
+        <item name="android:textColor">?attr/wInk</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+    <style name="WidgetButton" parent="WidgetStrong">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">44dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:gravity">center</item>
+    </style>
+</resources>

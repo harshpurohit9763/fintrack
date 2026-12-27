@@ -1,5 +1,7 @@
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
+import 'package:fintrack/core/utils/format.dart';
+import 'package:fintrack/services/widget_summary.dart';
 import 'package:fintrack/controllers/finance_store.dart';
 import 'package:fintrack/controllers/iou_controller.dart';
 import 'package:fintrack/controllers/money_controller.dart';
@@ -314,6 +316,35 @@ void main() {
     });
     final gas = store.recurrings.firstWhere((r) => r.note == 'Gas');
     expect(FinanceStore.nextAfter(gas, gas.nextDate), dateOf(2027, 4, 30));
+  });
+
+  test('the widget says exactly what the app says', () async {
+    await settle();
+    var w = widgetSummary(store, 'dark');
+    expect((w['theme'], w['day'], w['tone'], w['amount']), ('dark', '2026-12-27', 'plain', '₹0'));
+    expect([w['emiPart'], w['outPart'], w['dueTitle']], everyElement(isNull));
+
+    await entry('Salary', 100000, dateOf(2026, 12, 1), kind: EntryKind.income);
+    await entry('Food', 25000, dateOf(2026, 12, 2));
+    await bill('Gas', 1100, dateOf(2026, 12, 30), every: 2);
+    await bill('WiFi', 3000, dateOf(2026, 12, 20), varies: false);
+    await settle();
+    w = widgetSummary(store, 'system');
+    expect((w['amount'], w['tone'], w['subLasts']), ('₹75,000', 'plain', '1'));
+    expect((w['emiPart'], w['outPart'], w['left']), ('0', '250', '₹75,000'));
+    expect((w['dueTitle'], w['dueAmount']), ('WiFi, was due 20 Dec', '₹3,000'));
+
+    await rules([('Food', 10, false, ['Food'])]);
+    await settle();
+    w = widgetSummary(store, 'system');
+    expect((w['amount'], w['tone']), (Fmt.money(store.guiltFree!.amount), 'good'));
+    expect((w['label'], w['subLasts']), (AppStrings.guiltFree, '0'));
+
+    await entry('Food', 90000, dateOf(2026, 12, 3));
+    await settle();
+    w = widgetSummary(store, 'system');
+    expect((w['label'], w['tone'], w['sub']), (AppStrings.overBy, 'over', ''));
+    expect((w['left'], w['outPart']), ('₹0', '1000'));
   });
 
   test('a yearly bill is still reminded about', () async {

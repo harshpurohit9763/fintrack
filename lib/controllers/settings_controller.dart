@@ -14,6 +14,7 @@ import '../services/lock_service.dart';
 import '../services/platform_service.dart';
 import '../services/reminder_service.dart';
 import '../services/report_service.dart';
+import '../services/widget_summary.dart';
 import 'finance_store.dart';
 
 /// Owns preferences, the app lock, and keeps reminders and the home-screen
@@ -88,18 +89,7 @@ class SettingsController extends GetxController with WidgetsBindingObserver {
   Future<void> _sync() async {
     if (!store.ready.value) return;
     await reminders.sync(store, reminderHour);
-    final due = store.dues.firstOrNull;
-    final m = store.summary(store.now);
-    await platform.updateWidget(!widgetOn
-        ? null
-        : {
-            'dueLabel': due == null
-                ? AppStrings.widgetNoDue
-                : AppStrings.widgetDue(due.$1.loan.name, Fmt.dayShort(due.$2.due)),
-            'dueAmount': due == null ? '' : Fmt.money(due.$2.emi),
-            'spentLabel': AppStrings.widgetSpent,
-            'spentAmount': Fmt.money(m.spend),
-          });
+    await platform.updateWidget(widgetOn ? widgetSummary(store, themeMode.name) : null);
   }
 
   @override

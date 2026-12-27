@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<merge xmlns:android="http://schemas.android.com/apk/res/android">
+    <LinearLayout android:id="@+id/content" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center_vertical" android:orientation="vertical" android:paddingHorizontal="16dp" android:paddingVertical="12dp">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                <TextView android:id="@+id/label" style="@style/WidgetLabel" android:text="@string/widget_sample_label" />
+                <TextView android:id="@+id/amount_plain" style="@style/WidgetHero" android:visibility="gone" />
+                <TextView android:id="@+id/amount_good" style="@style/WidgetHero" android:text="@string/widget_sample_amount" android:textColor="?attr/wLeft" />
+                <TextView android:id="@+id/amount_over" style="@style/WidgetHero" android:textColor="?attr/wOver" android:visibility="gone" />
+                <TextView android:id="@+id/sub" style="@style/WidgetLabel" android:text="@string/widget_sample_sub" />
+            </LinearLayout>
+            <ImageView android:id="@+id/quick_add" android:layout_width="48dp" android:layout_height="48dp" android:background="@drawable/widget_primary_button" android:contentDescription="@string/shortcut_expense" android:scaleType="center" android:src="@drawable/widget_add" />
+        </LinearLayout>
+        <ProgressBar android:id="@+id/flow" style="@android:style/Widget.ProgressBar.Horizontal" android:layout_width="match_parent" android:layout_height="10dp" android:layout_marginTop="8dp" android:max="1000" android:progress="280" android:progressDrawable="@drawable/widget_flow" android:secondaryProgress="420" />
+        <LinearLayout android:id="@+id/legend" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:baselineAligned="false" android:orientation="horizontal">
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                <TextView style="@style/WidgetLabel" android:drawableStart="@drawable/widget_dot_emi" android:drawablePadding="5dp" android:text="@string/widget_emi" android:textSize="11sp" />
+                <TextView android:id="@+id/emi" style="@style/WidgetStrong" android:text="@string/widget_sample_emi" />
+            </LinearLayout>
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                <TextView style="@style/WidgetLabel" android:drawableStart="@drawable/widget_dot_spend" android:drawablePadding="5dp" android:text="@string/widget_spend" android:textSize="11sp" />
+                <TextView android:id="@+id/spend" style="@style/WidgetStrong" android:text="@string/widget_sample_spend" />
+            </LinearLayout>
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                <TextView style="@style/WidgetLabel" android:drawableStart="@drawable/widget_dot_left" android:drawablePadding="5dp" android:text="@string/widget_left" android:textSize="11sp" />
+                <TextView android:id="@+id/left" style="@style/WidgetStrong" android:text="@string/widget_sample_left" />
+            </LinearLayout>
+        </LinearLayout>
+        <LinearLayout android:id="@+id/due" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:baselineAligned="true" android:orientation="horizontal">
+            <TextView android:id="@+id/due_title" style="@style/WidgetLabel" android:layout_width="0dp" android:layout_weight="1" android:text="@string/widget_sample_due" />
+            <TextView android:id="@+id/due_amount" style="@style/WidgetStrong" android:layout_marginStart="8dp" android:text="@string/widget_sample_emi" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/buttons" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:orientation="horizontal" android:visibility="gone">
+            <TextView android:id="@+id/add_expense" style="@style/WidgetButton" android:background="@drawable/widget_primary_button" android:text="@string/shortcut_expense" android:textColor="?attr/wOnPrimary" />
+            <TextView android:id="@+id/add_income" style="@style/WidgetButton" android:layout_marginStart="10dp" android:background="@drawable/widget_soft_button" android:text="@string/shortcut_income" />
+        </LinearLayout>
+    </LinearLayout>
+    <TextView android:id="@+id/message" style="@style/WidgetStrong" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:maxLines="3" android:padding="16dp" android:text="@string/widget_empty" android:visibility="gone" />
+</merge>

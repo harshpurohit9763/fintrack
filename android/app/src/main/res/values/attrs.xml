@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <attr name="wBase" format="color" />
+    <attr name="wEdge" format="color" />
+    <attr name="wGlowA" format="color" />
+    <attr name="wGlowB" format="color" />
+    <attr name="wSurface" format="color" />
+    <attr name="wShade" format="color" />
+    <attr name="wLight" format="color" />
+    <attr name="wInk" format="color" />
+    <attr name="wSoft" format="color" />
+    <attr name="wPrimary" format="color" />
+    <attr name="wOnPrimary" format="color" />
+    <attr name="wEmi" format="color" />
+    <attr name="wSpend" format="color" />
+    <attr name="wLeft" format="color" />
+    <attr name="wOver" format="color" />
+</resources>

@@ -1,9 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Daily, so a figure from last month or a "days left" never lingers. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:minWidth="220dp"
-    android:minHeight="100dp"
-    android:initialLayout="@layout/summary_widget"
+    android:minHeight="110dp"
+    android:minResizeWidth="150dp"
+    android:minResizeHeight="60dp"
+    android:targetCellWidth="4"
+    android:targetCellHeight="2"
+    android:description="@string/widget_about"
+    android:initialLayout="@layout/widget_loading"
     android:previewLayout="@layout/summary_widget"
-    android:resizeMode="horizontal"
-    android:updatePeriodMillis="0"
+    android:resizeMode="horizontal|vertical"
+    android:updatePeriodMillis="86400000"
     android:widgetCategory="home_screen" />

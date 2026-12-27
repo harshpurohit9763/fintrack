@@ -390,7 +390,7 @@ abstract final class AppStrings {
   static const savings = 'Savings', savingTarget = 'Monthly saving target';
   static const notSet = 'Not set', repeating = 'Repeating entries';
   static const widget = 'Home screen widget';
-  static const widgetHint = 'Shows your next EMI and spending without unlocking the app';
+  static const widgetHint = 'Shows what you can spend and what is due next, without unlocking the app';
   static const data = 'Your data', backup = 'Back up', restore = 'Restore a backup';
   static const backupHint = 'An encrypted file you keep. Without one, a lost phone means lost data.';
   static const exportCsv = 'Export entries as CSV';
@@ -485,8 +485,8 @@ abstract final class AppStrings {
   static const actionFailedBody = 'Open FinTrack and mark it there.';
   static const reminderTestTitle = 'Reminders are working';
   static const reminderTestBody = 'You will hear from FinTrack before each EMI.';
-  static const widgetNoDue = 'No EMI due', widgetSpent = 'Spent this month';
-  static String widgetDue(String n, String d) => '$n, $d';
+  static String widgetDue(String n, String d) => '$n, due $d';
+  static String widgetLate(String n, String d) => '$n, was due $d';
 
   // Files
   static const csvHeader = 'Date,Type,Category,Description,Amount';
