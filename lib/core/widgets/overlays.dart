@@ -85,14 +85,14 @@ abstract final class AppOverlay {
         ),
       );
 
-  static Future<T?> sheet<T>({required String title, required Widget child}) =>
+  static Future<T?> sheet<T>({required String title, required Widget child, bool dim = true}) =>
       showModalBottomSheet<T>(
         context: Get.context!,
         isScrollControlled: true,
         useSafeArea: true,
         backgroundColor: Colors.transparent,
         elevation: 0,
-        barrierColor: Get.context!.c.scrim,
+        barrierColor: dim ? Get.context!.c.scrim : Colors.transparent,
         builder: (context) => Padding(
           padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
           child: ConstrainedBox(

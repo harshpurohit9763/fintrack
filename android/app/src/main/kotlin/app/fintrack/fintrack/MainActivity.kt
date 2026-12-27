@@ -83,10 +83,6 @@ class MainActivity : FlutterFragmentActivity() {
                 else window.clearFlags(flag)
                 result.success(null)
             }
-            "updateWidget" -> {
-                SummaryWidget.update(applicationContext, call.arguments as Map<String, String>?)
-                result.success(null)
-            }
             else -> result.notImplemented()
         }
     }

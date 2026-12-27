@@ -1,0 +1,15 @@
+name: fintrack_widget
+description: Hands the home-screen widget its text from any engine, app open or not.
+publish_to: none
+version: 1.0.0
+environment:
+  sdk: ^3.12.0
+dependencies:
+  flutter:
+    sdk: flutter
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: app.fintrack.widget
+        pluginClass: WidgetPlugin

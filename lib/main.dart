@@ -13,6 +13,7 @@ import 'controllers/settings_controller.dart';
 import 'data/database.dart';
 import 'data/open_database.dart';
 import 'data/repository.dart';
+import 'quick.dart';
 import 'services/ai_service.dart';
 import 'services/backup_service.dart';
 import 'services/finance_tools.dart';
@@ -20,6 +21,10 @@ import 'services/key_service.dart';
 import 'services/lock_service.dart';
 import 'services/platform_service.dart';
 import 'services/reminder_service.dart';
+
+/// Entry point of QuickActivity.
+@pragma('vm:entry-point')
+Future<void> quickMain() => runQuick();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();

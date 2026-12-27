@@ -3,7 +3,6 @@ package app.fintrack.fintrack
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -21,31 +20,17 @@ class SummaryWidget : AppWidgetProvider() {
     ) = draw(context, manager, id)
 
     companion object {
+        /** Written by WidgetPlugin in packages/fintrack_widget. */
         private const val PREFS = "widget"
 
         // Heights in dp from which each part fits below the headline.
         private const val FLOW = 100
         private const val DUE = 130
         private const val LEGEND = 175
-        private const val BUTTONS = 230
         private const val WIDE = 200
 
-        fun update(context: Context, data: Map<String, String>?) {
-            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().apply {
-                clear()
-                data?.forEach { (k, v) -> putString(k, v) }
-            }.apply()
-            val manager = AppWidgetManager.getInstance(context)
-            manager.getAppWidgetIds(ComponentName(context, SummaryWidget::class.java))
-                .forEach { draw(context, manager, it) }
-        }
-
-        private fun open(context: Context, action: String?) = PendingIntent.getActivity(
-            context, 0,
-            Intent(context, MainActivity::class.java)
-                .setAction(action?.let { "${context.packageName}.$it" }),
-            PendingIntent.FLAG_IMMUTABLE,
-        )
+        private fun open(context: Context, intent: Intent) =
+            PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_IMMUTABLE)
 
         private fun draw(context: Context, manager: AppWidgetManager, id: Int) {
             val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -59,7 +44,7 @@ class SummaryWidget : AppWidgetProvider() {
             fun show(view: Int, on: Boolean) =
                 v.setViewVisibility(view, if (on) View.VISIBLE else View.GONE)
 
-            v.setOnClickPendingIntent(android.R.id.background, open(context, null))
+            v.setOnClickPendingIntent(android.R.id.background, open(context, Intent(context, MainActivity::class.java)))
             val today = LocalDate.now().toString()
             val day = text("day")
             // Last month's figures would be read as this month's.
@@ -90,21 +75,17 @@ class SummaryWidget : AppWidgetProvider() {
             )) v.setTextViewText(view, text(key))
             v.setProgressBar(R.id.flow, 1000, text("emiPart").toIntOrNull() ?: 0, false)
             v.setInt(R.id.flow, "setSecondaryProgress", text("outPart").toIntOrNull() ?: 0)
-            v.setOnClickPendingIntent(R.id.quick_add, open(context, "ADD_EXPENSE"))
-            v.setOnClickPendingIntent(R.id.add_expense, open(context, "ADD_EXPENSE"))
-            v.setOnClickPendingIntent(R.id.add_income, open(context, "ADD_INCOME"))
+            v.setOnClickPendingIntent(R.id.quick_add, open(context, QuickActivity.intent(context)))
 
             val size = manager.getAppWidgetOptions(id)
             val height = size.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, DUE)
-            val wide = size.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, WIDE) >= WIDE
+            val width = size.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, WIDE)
             val hasFlow = text("outPart").isNotEmpty()
             // "A day for 5 days" is only true on the day it was worked out.
             show(R.id.sub, text("sub").isNotEmpty() && (text("subLasts") == "1" || day == today))
             show(R.id.flow, hasFlow && height >= FLOW)
             show(R.id.due, text("dueTitle").isNotEmpty() && height >= DUE)
-            show(R.id.legend, hasFlow && wide && height >= LEGEND)
-            show(R.id.buttons, wide && height >= BUTTONS)
-            show(R.id.quick_add, !(wide && height >= BUTTONS))
+            show(R.id.legend, hasFlow && width >= WIDE && height >= LEGEND)
             manager.updateAppWidget(id, v)
         }
     }

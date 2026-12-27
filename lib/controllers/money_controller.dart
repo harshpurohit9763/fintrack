@@ -75,7 +75,8 @@ class MoneyController extends GetxController {
       required int categoryId,
       required DateTime date,
       int withinDays = 0,
-      int? exceptId}) async {
+      int? exceptId,
+      bool private = false}) async {
     final d = store.findDuplicate(
         kind: kind,
         amount: amount,
@@ -86,10 +87,12 @@ class MoneyController extends GetxController {
     if (d == null) return true;
     return AppOverlay.confirm(
         title: AppStrings.duplicateTitle,
-        body: d.isLoan
-            ? AppStrings.duplicateEmi(d.note)
-            : AppStrings.duplicateBody(
-                d.note.isEmpty ? d.bucket : d.note, Fmt.exact(d.amount), Fmt.dayShort(d.date)),
+        body: private
+            ? AppStrings.duplicatePrivate
+            : d.isLoan
+                ? AppStrings.duplicateEmi(d.note)
+                : AppStrings.duplicateBody(d.note.isEmpty ? d.bucket : d.note,
+                    Fmt.exact(d.amount), Fmt.dayShort(d.date)),
         action: AppStrings.addAnyway);
   }
 
@@ -133,10 +136,13 @@ class MoneyController extends GetxController {
 }
 
 class EntryForm extends GetxController with FormErrors {
-  EntryForm(this.store, {this.editing, EntryKind? kind})
+  EntryForm(this.store, {this.editing, EntryKind? kind, this.private = false})
       : kind = (editing?.kind ?? kind ?? EntryKind.expense).obs;
   final FinanceStore store;
   final Entry? editing;
+
+  /// The app is locked: shows nothing of what is already recorded.
+  final bool private;
 
   final amount = TextEditingController();
   final note = TextEditingController();
@@ -147,6 +153,9 @@ class EntryForm extends GetxController with FormErrors {
   final card = Rxn<CardView>();
   final property = Rxn<Asset>();
   final repeat = false.obs;
+
+  /// The pop-up form keeps date and payment folded away until asked.
+  final more = false.obs;
   final every = 1.obs;
   final varies = false.obs;
   final reminders = <int>{...FinanceStore.parseDays(AppConstants.defaultBillReminders)}.obs;
@@ -168,7 +177,7 @@ class EntryForm extends GetxController with FormErrors {
     final e = editing;
     date.value = e?.date ?? store.now;
     if (e == null) {
-      note.addListener(_suggest);
+      if (!private) note.addListener(_suggest);
       return;
     }
     card.value = store.card(e.cardId);
@@ -294,7 +303,8 @@ class EntryForm extends GetxController with FormErrors {
             amount: a,
             categoryId: category.value!.id,
             date: d,
-            exceptId: old?.id)) {
+            exceptId: old?.id,
+            private: private)) {
       return false;
     }
     final cardId = Value(isExpense ? card.value?.card.id : null);

@@ -54,6 +54,10 @@ class Glass extends StatelessWidget {
   final double radius;
   final BorderRadius? borderRadius;
 
+  /// Set in the pop-up window, where the wallpaper behind cannot be blurred
+  /// and would show through.
+  static bool overHome = false;
+
   @override
   Widget build(BuildContext context) {
     final c = context.c;
@@ -71,7 +75,7 @@ class Glass extends StatelessWidget {
           filter: ImageFilter.blur(sigmaX: AppDimens.blur, sigmaY: AppDimens.blur),
           child: DecoratedBox(
             decoration: BoxDecoration(
-              color: c.glass,
+              color: overHome ? Color.alphaBlend(c.glass, c.base) : c.glass,
               borderRadius: r,
               border: Border.all(color: c.glassEdge, width: AppDimens.hairline),
             ),

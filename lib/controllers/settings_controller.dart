@@ -11,11 +11,12 @@ import '../core/utils/format.dart';
 import '../core/widgets/overlays.dart';
 import '../services/backup_service.dart';
 import '../services/lock_service.dart';
+import '../services/outside_sync.dart';
 import '../services/platform_service.dart';
 import '../services/reminder_service.dart';
 import '../services/report_service.dart';
-import '../services/widget_summary.dart';
 import 'finance_store.dart';
+import 'prefs.dart';
 
 /// Owns preferences, the app lock, and keeps reminders and the home-screen
 /// widget in step with the store.
@@ -35,16 +36,11 @@ class SettingsController extends GetxController with WidgetsBindingObserver {
   bool _started = false;
   Worker? _worker;
 
-  bool _flag(String k, bool d) => store.settings.containsKey(k) ? store.settings[k] == '1' : d;
-
-  ThemeMode get themeMode =>
-      ThemeMode.values.firstWhereOrNull((m) => m.name == store.settings['theme']) ??
-      ThemeMode.system;
-  bool get lockOn => _flag('lock', false);
-  bool get privateScreen => _flag('privateScreen', kReleaseMode);
-  bool get widgetOn => _flag('widget', false);
-  int get reminderHour =>
-      int.tryParse(store.settings['reminderHour'] ?? '') ?? AppConstants.defaultReminderHour;
+  ThemeMode get themeMode => store.themeMode;
+  bool get lockOn => store.lockOn;
+  bool get privateScreen => store.privateScreen;
+  bool get widgetOn => store.widgetOn;
+  int get reminderHour => store.reminderHour;
 
   Future<void> _set(String k, String v) => store.repo.setSetting(k, v);
 
@@ -89,7 +85,7 @@ class SettingsController extends GetxController with WidgetsBindingObserver {
   Future<void> _sync() async {
     if (!store.ready.value) return;
     await reminders.sync(store, reminderHour);
-    await platform.updateWidget(widgetOn ? widgetSummary(store, themeMode.name) : null);
+    await syncWidget(store);
   }
 
   @override

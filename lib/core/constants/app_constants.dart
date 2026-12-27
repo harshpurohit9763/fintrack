@@ -68,4 +68,5 @@ abstract final class AppConstants {
 
   static const channel = 'app.fintrack/platform';
   static const toastDuration = Duration(milliseconds: 3200);
+  static const quickToast = Duration(milliseconds: 1600);
 }

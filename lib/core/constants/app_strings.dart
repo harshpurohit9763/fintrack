@@ -239,6 +239,11 @@ abstract final class AppStrings {
   static String duplicateBill(String a, String d) => 'A payment of $a on $d is already there.';
   static String duplicateEmi(String what) =>
       'This matches $what. EMIs are counted from the loan, so this would count it twice.';
+  static const duplicatePrivate = 'An entry like this one is already there.';
+  static const quickAdd = 'Quick add', bill = 'Bill';
+  static const moreOptions = 'Date and more options';
+  static const noneDue = 'No bills due';
+  static const noneDueBody = 'Bills show here from a week before they are due.';
   static const property = 'Which property?';
 
   // Cards
@@ -390,7 +395,7 @@ abstract final class AppStrings {
   static const savings = 'Savings', savingTarget = 'Monthly saving target';
   static const notSet = 'Not set', repeating = 'Repeating entries';
   static const widget = 'Home screen widget';
-  static const widgetHint = 'Shows what you can spend and what is due next, without unlocking the app';
+  static const widgetHint = 'Shows what you can spend and what is due next, and lets you add entries, without unlocking the app';
   static const data = 'Your data', backup = 'Back up', restore = 'Restore a backup';
   static const backupHint = 'An encrypted file you keep. Without one, a lost phone means lost data.';
   static const exportCsv = 'Export entries as CSV';

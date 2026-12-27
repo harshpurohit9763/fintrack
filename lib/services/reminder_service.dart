@@ -7,12 +7,14 @@ import 'package:timezone/data/latest_10y.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
 import '../controllers/finance_store.dart';
+import '../controllers/prefs.dart';
 import '../core/constants/app_constants.dart';
 import '../core/constants/app_strings.dart';
 import '../core/utils/dates.dart';
 import '../data/database.dart';
 import '../data/open_database.dart';
 import '../data/repository.dart';
+import 'outside_sync.dart';
 import 'reminder_plan.dart';
 
 const _emiAction = 'paid';
@@ -53,7 +55,7 @@ Future<void> onReminderButton(NotificationResponse r) async {
     for (final p in await plugin.pendingNotificationRequests()) {
       if (p.payload == r.payload) await plugin.cancel(id: p.id);
     }
-    IsolateNameServer.lookupPortByName(AppConstants.refreshPort)?.send(null);
+    await syncOutside(Repository(db));
   } catch (e) {
     debugPrint('Reminder button failed: $e');
     await plugin.show(
@@ -122,6 +124,8 @@ class ReminderService {
       debugPrint('Reminder sync failed: $e');
     }
   }
+
+  Future<void> syncAll(FinanceStore store) => sync(store, store.reminderHour);
 
   Future<void> test() => _plugin.show(
         id: 0,

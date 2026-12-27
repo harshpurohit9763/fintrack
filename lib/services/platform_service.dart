@@ -51,7 +51,8 @@ class PlatformService {
 
   Future<void> setPrivateScreen(bool on) => _ch.invokeMethod('setPrivateScreen', {'on': on});
 
-  /// Null clears the home-screen widget.
-  Future<void> updateWidget(Map<String, String>? data) =>
-      _ch.invokeMethod('updateWidget', data);
+  /// The three below are for the pop-up form only.
+  Future<void> undim() => _ch.invokeMethod('undim');
+  Future<void> close() => _ch.invokeMethod('close');
+  Future<void> openApp() => _ch.invokeMethod('openApp');
 }

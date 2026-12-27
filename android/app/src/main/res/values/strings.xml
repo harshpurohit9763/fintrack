@@ -3,6 +3,7 @@
     <string name="widget_name">FinTrack summary</string>
     <string name="widget_about">What you can still spend, what is due next, and a quick way to add an expense</string>
     <string name="widget_old">Open FinTrack to see this month</string>
+    <string name="quick_title">Quick add</string>
     <string name="widget_emi">EMI</string>
     <string name="widget_spend">Spent</string>
     <string name="widget_left">Left</string>

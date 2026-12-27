@@ -9,6 +9,7 @@ import '../core/theme/app_icons.dart';
 import '../core/theme/app_theme.dart';
 import '../core/utils/dates.dart';
 import '../core/widgets/controls.dart';
+import '../core/widgets/display.dart';
 import '../core/widgets/overlays.dart';
 import '../data/database.dart';
 import '../domain/enums.dart';
@@ -23,50 +24,67 @@ Future<void> openEntrySheet({Entry? editing, EntryKind? kind}) => AppOverlay.she
       child: GetBuilder<EntryForm>(
         init: EntryForm(Get.find(), editing: editing, kind: kind),
         global: false,
-        builder: (f) => Obx(() {
-          final e = f.errors;
-          final expense = f.kind.value == EntryKind.expense;
-          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            AppField(
-                label: AppStrings.amount,
-                controller: f.amount,
-                money: true,
-                autofocus: editing == null,
-                error: e['amount']),
-            AppField(
-                label: AppStrings.description, controller: f.note, hint: AppStrings.optional),
-            if (f.suggestions.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(bottom: AppDimens.md),
-                child: Wrap(spacing: AppDimens.sm, runSpacing: AppDimens.sm, children: [
-                  for (final s in f.suggestions)
-                    AppChoiceChip(
-                        label: s.note,
-                        icon: AppIcons.named(f.store.category(s.categoryId)?.icon ?? ''),
-                        selected: false,
-                        onTap: () => f.useSuggestion(s)),
-                ]),
-              ),
-            FieldShell(
-              label: expense ? AppStrings.category : AppStrings.incomeType,
-              error: e['category'],
+        builder: (f) => EntryFields(f, onSaved: Get.back),
+      ),
+    );
+
+class EntryFields extends StatelessWidget {
+  const EntryFields(this.f, {super.key, required this.onSaved, this.quick = false});
+  final EntryForm f;
+  final VoidCallback onSaved;
+
+  /// Leaves out what is not needed for a fast entry.
+  final bool quick;
+
+  @override
+  Widget build(BuildContext context) => Obx(() {
+        final editing = f.editing;
+        final e = f.errors;
+        final expense = f.kind.value == EntryKind.expense;
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          AppField(
+              label: AppStrings.amount,
+              controller: f.amount,
+              money: true,
+              autofocus: editing == null,
+              error: e['amount']),
+          AppField(
+              label: AppStrings.description, controller: f.note, hint: AppStrings.optional),
+          if (f.suggestions.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppDimens.md),
               child: Wrap(spacing: AppDimens.sm, runSpacing: AppDimens.sm, children: [
-                for (final c in f.store.categoriesOf(f.kind.value))
+                for (final s in f.suggestions)
                   AppChoiceChip(
-                      label: c.name,
-                      icon: AppIcons.named(c.icon),
-                      selected: f.category.value?.id == c.id,
-                      onTap: () => f.pickCategory(c)),
+                      label: s.note,
+                      icon: AppIcons.named(f.store.category(s.categoryId)?.icon ?? ''),
+                      selected: false,
+                      onTap: () => f.useSuggestion(s)),
               ]),
             ),
-            if (f.needsProperty)
-              AppSelect<Asset>(
-                  label: AppStrings.property,
-                  value: f.property.value,
-                  options: f.store.properties,
-                  text: (a) => a.name,
-                  hint: AppStrings.optional,
-                  onChanged: (a) => f.property.value = a),
+          FieldShell(
+            label: expense ? AppStrings.category : AppStrings.incomeType,
+            error: e['category'],
+            child: Wrap(spacing: AppDimens.sm, runSpacing: AppDimens.sm, children: [
+              for (final c in f.store.categoriesOf(f.kind.value))
+                AppChoiceChip(
+                    label: c.name,
+                    icon: AppIcons.named(c.icon),
+                    selected: f.category.value?.id == c.id,
+                    onTap: () => f.pickCategory(c)),
+            ]),
+          ),
+          if (f.needsProperty)
+            AppSelect<Asset>(
+                label: AppStrings.property,
+                value: f.property.value,
+                options: f.store.properties,
+                text: (a) => a.name,
+                hint: AppStrings.optional,
+                onChanged: (a) => f.property.value = a),
+          if (quick && !f.more.value)
+            SectionLink(AppStrings.moreOptions, onTap: () => f.more.value = true)
+          else ...[
             AppDateField(
                 label: AppStrings.date,
                 value: f.date.value,
@@ -81,45 +99,45 @@ Future<void> openEntrySheet({Entry? editing, EntryKind? kind}) => AppOverlay.she
                   text: AppStrings.mode,
                   hint: AppStrings.optional,
                   onChanged: f.pickMode),
-            if (f.needsCard)
-              AppSelect<CardView>(
-                  label: AppStrings.card,
-                  value: f.card.value,
-                  options: f.store.cards,
-                  text: (c) => c.card.name,
-                  error: e['card'],
-                  onChanged: (c) => f.card.value = c),
-            if (editing == null) ...[
-              AppSwitchRow(
-                  label: AppStrings.repeats,
-                  hint: AppStrings.repeatsHint,
-                  value: f.repeat.value,
-                  onChanged: (v) => f.repeat.value = v),
-              const SizedBox(height: AppDimens.lg),
-              if (f.repeat.value)
-                RepeatFields(
-                    every: f.every.value,
-                    onEvery: (n) => f.every.value = n,
-                    varies: f.varies.value,
-                    onVaries: (v) => f.varies.value = v),
-              if (f.repeat.value && expense)
-                RemindField(selected: f.reminders.toSet(), onToggle: f.toggleReminder),
-            ],
+          ],
+          if (f.needsCard)
+            AppSelect<CardView>(
+                label: AppStrings.card,
+                value: f.card.value,
+                options: f.store.cards,
+                text: (c) => c.card.name,
+                error: e['card'],
+                onChanged: (c) => f.card.value = c),
+          if (editing == null && !quick) ...[
+            AppSwitchRow(
+                label: AppStrings.repeats,
+                hint: AppStrings.repeatsHint,
+                value: f.repeat.value,
+                onChanged: (v) => f.repeat.value = v),
+            const SizedBox(height: AppDimens.lg),
+            if (f.repeat.value)
+              RepeatFields(
+                  every: f.every.value,
+                  onEvery: (n) => f.every.value = n,
+                  varies: f.varies.value,
+                  onVaries: (v) => f.varies.value = v),
+            if (f.repeat.value && expense)
+              RemindField(selected: f.reminders.toSet(), onToggle: f.toggleReminder),
+          ],
+          AppButton(
+              label: AppStrings.save,
+              onTap: () async {
+                if (await f.save()) onSaved();
+              }),
+          if (editing != null) ...[
+            const SizedBox(height: AppDimens.md),
             AppButton(
-                label: AppStrings.save,
+                label: AppStrings.delete,
+                kind: ButtonKind.soft,
                 onTap: () async {
-                  if (await f.save()) Get.back();
+                  if (await f.delete()) onSaved();
                 }),
-            if (editing != null) ...[
-              const SizedBox(height: AppDimens.md),
-              AppButton(
-                  label: AppStrings.delete,
-                  kind: ButtonKind.soft,
-                  onTap: () async {
-                    if (await f.delete()) Get.back();
-                  }),
-            ],
-          ]);
-        }),
-      ),
-    );
+          ],
+        ]);
+      });
+}

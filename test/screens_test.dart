@@ -36,6 +36,7 @@ import 'package:fintrack/ui/loan_form_page.dart';
 import 'package:fintrack/ui/loan_page.dart';
 import 'package:fintrack/ui/planner_page.dart';
 import 'package:fintrack/ui/property_page.dart';
+import 'package:fintrack/ui/quick_sheet.dart';
 import 'package:fintrack/ui/recurring_sheet.dart';
 import 'package:fintrack/ui/settings_page.dart';
 import 'package:fintrack/ui/shell.dart';
@@ -79,6 +80,9 @@ void main() {
       t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
           const MethodChannel(AppConstants.channel),
           (c) async => c.method == 'supportsAi' ? true : c.method == 'modelPath' ? '/m' : null);
+
+      t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          const MethodChannel('app.fintrack/widget'), (c) async => null);
 
       final now = dateOf(2026, 12, 27);
       late AppDatabase db;
@@ -234,6 +238,7 @@ void main() {
         () => openEntrySheet(editing: store.entries.first),
         openCardSheet,
         openRecurringSheet,
+        () => openQuickSheet(unlock: () async => true),
         openSplitRule,
         () => openSplitRule(store.splitRules.last),
         () => openCardSheet(store.cards.first.card),
