@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../controllers/finance_store.dart';
 import '../controllers/money_controller.dart';
 import '../core/constants/app_constants.dart';
 import '../core/constants/app_strings.dart';
@@ -11,6 +12,7 @@ import '../core/widgets/controls.dart';
 import '../core/widgets/overlays.dart';
 import '../data/database.dart';
 import '../domain/enums.dart';
+import 'form_parts.dart';
 
 Future<void> openEntrySheet({Entry? editing, EntryKind? kind}) => AppOverlay.sheet(
       title: editing != null
@@ -31,6 +33,20 @@ Future<void> openEntrySheet({Entry? editing, EntryKind? kind}) => AppOverlay.she
                 money: true,
                 autofocus: editing == null,
                 error: e['amount']),
+            AppField(
+                label: AppStrings.description, controller: f.note, hint: AppStrings.optional),
+            if (f.suggestions.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: AppDimens.md),
+                child: Wrap(spacing: AppDimens.sm, runSpacing: AppDimens.sm, children: [
+                  for (final s in f.suggestions)
+                    AppChoiceChip(
+                        label: s.note,
+                        icon: AppIcons.named(f.store.category(s.categoryId)?.icon ?? ''),
+                        selected: false,
+                        onTap: () => f.useSuggestion(s)),
+                ]),
+              ),
             FieldShell(
               label: expense ? AppStrings.category : AppStrings.incomeType,
               error: e['category'],
@@ -40,11 +56,17 @@ Future<void> openEntrySheet({Entry? editing, EntryKind? kind}) => AppOverlay.she
                       label: c.name,
                       icon: AppIcons.named(c.icon),
                       selected: f.category.value?.id == c.id,
-                      onTap: () => f.category.value = c),
+                      onTap: () => f.pickCategory(c)),
               ]),
             ),
-            AppField(
-                label: AppStrings.description, controller: f.note, hint: AppStrings.optional),
+            if (f.needsProperty)
+              AppSelect<Asset>(
+                  label: AppStrings.property,
+                  value: f.property.value,
+                  options: f.store.properties,
+                  text: (a) => a.name,
+                  hint: AppStrings.optional,
+                  onChanged: (a) => f.property.value = a),
             AppDateField(
                 label: AppStrings.date,
                 value: f.date.value,
@@ -58,7 +80,15 @@ Future<void> openEntrySheet({Entry? editing, EntryKind? kind}) => AppOverlay.she
                   options: PaymentMode.values,
                   text: AppStrings.mode,
                   hint: AppStrings.optional,
-                  onChanged: (m) => f.mode.value = m),
+                  onChanged: f.pickMode),
+            if (f.needsCard)
+              AppSelect<CardView>(
+                  label: AppStrings.card,
+                  value: f.card.value,
+                  options: f.store.cards,
+                  text: (c) => c.card.name,
+                  error: e['card'],
+                  onChanged: (c) => f.card.value = c),
             if (editing == null) ...[
               AppSwitchRow(
                   label: AppStrings.repeats,
@@ -66,6 +96,14 @@ Future<void> openEntrySheet({Entry? editing, EntryKind? kind}) => AppOverlay.she
                   value: f.repeat.value,
                   onChanged: (v) => f.repeat.value = v),
               const SizedBox(height: AppDimens.lg),
+              if (f.repeat.value)
+                RepeatFields(
+                    every: f.every.value,
+                    onEvery: (n) => f.every.value = n,
+                    varies: f.varies.value,
+                    onVaries: (v) => f.varies.value = v),
+              if (f.repeat.value && expense)
+                RemindField(selected: f.reminders.toSet(), onToggle: f.toggleReminder),
             ],
             AppButton(
                 label: AppStrings.save,

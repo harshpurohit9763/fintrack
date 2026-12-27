@@ -10,6 +10,7 @@ import 'package:fintrack/core/utils/dates.dart';
 import 'package:fintrack/data/database.dart';
 import 'package:fintrack/data/repository.dart';
 import 'package:fintrack/domain/enums.dart';
+import 'package:fintrack/domain/income_split.dart';
 import 'package:fintrack/services/finance_tools.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:litertlm_dart/litertlm_dart.dart' as lm;
@@ -49,6 +50,10 @@ void main() {
       await add('Food', m == 12 ? 14500 : 6000, m);
       await add('Shopping', 4000, m);
     }
+    await repo.saveSplitRules(const [
+      SplitRule(id: 1, name: 'EMIs', percent: 40, emis: true),
+      SplitRule(id: 2, name: 'Savings', percent: 20),
+    ]);
     await repo.setBudget(store.categories.firstWhere((c) => c.name == 'Food').id, 800000);
     await Future<void>.delayed(const Duration(milliseconds: 100));
 
@@ -66,6 +71,7 @@ void main() {
         ('What will I still owe in December 2028?', 'loan_balance_in_month'),
         ('How much will be pending on my loan by the end of 2030?', 'loan_balance_in_month'),
         ('How much do I owe right now?', 'loans_today'),
+        ('How much can I safely spend this month?', 'safe_to_spend_and_dues'),
       ]) {
         final calls = <String>[], shown = <String>[];
         final watch = Stopwatch()..start();

@@ -13,7 +13,7 @@ import 'package:fintrack/data/repository.dart';
 import 'package:fintrack/domain/enums.dart';
 import 'package:fintrack/services/backup_service.dart';
 import 'package:fintrack/services/finance_tools.dart';
-import 'package:fintrack/services/reminder_service.dart';
+import 'package:fintrack/services/reminder_plan.dart';
 import 'package:fintrack/services/report_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqlite3/sqlite3.dart' as raw;
@@ -130,7 +130,7 @@ void main() {
   test('reminders fall on the chosen days', () async {
     await repo.saveLoan(homeLoan(), paidThrough: 12);
     await settle();
-    final plan = planReminders(store.loans, DateTime(2026, 12, 27, 12), 9);
+    final plan = planReminders(store, DateTime(2026, 12, 27, 12), 9);
     expect(plan.first.at, DateTime(2026, 12, 29, 9));
     expect(plan[1].at, DateTime(2027, 1, 4, 9));
     expect(plan.length, 36);

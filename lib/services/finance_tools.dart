@@ -70,6 +70,11 @@ class FinanceTools {
           'new_rate': {'type': 'number', 'description': 'New yearly ROI in percent.'}
         },
         _rate),
+    ToolSpec(
+        'safe_to_spend_and_dues',
+        'What can still be spent this month, unpaid credit card bills, repeating bills coming up, and money lent to or borrowed from people.',
+        {},
+        (_) => _dues()),
     ToolSpec('assets', 'Property and investments, their growth forecast, and net worth.', {},
         (_) => _assets()),
   ];
@@ -255,6 +260,54 @@ Do not recommend specific stocks, funds or other investments.''';
     };
   }
 
+  Map<String, dynamic> _dues() {
+    final s = store.guiltFree;
+    return {
+      if (s == null)
+        'safe_to_spend': store.splitRules.isEmpty
+            ? 'Unknown until the user sets their income rules in Settings'
+            : 'Unknown until income is added for this month',
+      if (s != null) ...{
+        s.amount < 0 ? 'overspent_by' : 'safe_to_spend_this_month': Fmt.money(s.amount.abs()),
+        'how_it_is_worked_out':
+            'The share of income no rule claims, less spending and dues outside the rules and '
+                'anything a rule went over by that no other rule pays for.',
+        'safe_to_spend_per_day': Fmt.money(s.perDay),
+        'income_rules': [
+          for (final u in s.uses)
+            {
+              'name': u.rule.name,
+              'share': '${Fmt.rate(u.rule.percent)}, ${Fmt.money(u.share)}',
+              if (!u.rule.keptAside) 'spent_or_due': Fmt.money(u.used),
+              if (u.over > 0) 'over_by': Fmt.money(u.over),
+            }
+        ],
+      },
+      'emis_still_due_this_month': Fmt.money(store.emisDue),
+      'repeating_bills_still_due_this_month':
+          Fmt.money(store.billsDue.values.fold(0, (s, v) => s + v)),
+      'repeating_bills': [
+        for (final r in store.recurrings.where((r) => r.kind == EntryKind.expense))
+          '${store.billName(r)}: ${r.varies ? 'about ' : ''}${Fmt.money(store.estimate(r))}, '
+              '${AppStrings.every(r.everyMonths).toLowerCase()}, next ${Fmt.day(r.nextDate)}'
+      ],
+      'credit_cards': [
+        for (final c in store.cards)
+          {
+            'name': c.card.name,
+            'owed_in_total': Fmt.money(c.bill.owed),
+            if (c.bill.toPay > 0) 'bill': '${Fmt.money(c.bill.toPay)} due ${Fmt.day(c.bill.dueOn)}',
+          }
+      ],
+      'people': [
+        for (final i in store.ious.where((i) => !i.settled))
+          i.iou.kind == IouKind.lent
+              ? '${i.iou.person} owes the user ${Fmt.money(i.left)}'
+              : 'The user owes ${i.iou.person} ${Fmt.money(i.left)}'
+      ],
+    };
+  }
+
   Map<String, dynamic> _assets() => {
         'assets': [
           for (final a in store.assets)
@@ -271,6 +324,9 @@ Do not recommend specific stocks, funds or other investments.''';
         ],
         'total_assets': Fmt.money(store.totalAssets),
         'total_loans': Fmt.money(store.totalOwed),
+        if (store.lentOut > 0) 'lent_to_people': Fmt.money(store.lentOut),
+        if (store.cardsOwed + store.borrowed != 0)
+          'cards_and_borrowed': Fmt.money(store.cardsOwed + store.borrowed),
         'net_worth': Fmt.money(store.netWorth),
       };
 }

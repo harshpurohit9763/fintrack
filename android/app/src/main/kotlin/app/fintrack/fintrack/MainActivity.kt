@@ -23,12 +23,28 @@ class MainActivity : FlutterFragmentActivity() {
     /** What the open picker is for. Outlives the process, unlike [pending]. */
     private var picking: String? = null
     private var lateResult: String? = null
+    private var shortcut: String? = null
     private val outgoing get() = File(cacheDir, "outgoing")
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         picking = savedInstanceState?.getString(PICKING)
         if (picking == null) outgoing.delete()
+        if (savedInstanceState == null) shortcut = shortcutOf(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        shortcut = shortcutOf(intent) ?: return
+        if (::channel.isInitialized) channel.invokeMethod("shortcut", null)
+    }
+
+    /** Reopening from recent apps repeats the old intent, which must not count. */
+    private fun shortcutOf(intent: Intent?): String? = when {
+        intent == null || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0 -> null
+        intent.action == "$packageName.ADD_EXPENSE" -> "expense"
+        intent.action == "$packageName.ADD_INCOME" -> "income"
+        else -> null
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -54,6 +70,10 @@ class MainActivity : FlutterFragmentActivity() {
             "takeLateResult" -> {
                 result.success(lateResult)
                 lateResult = null
+            }
+            "takeShortcut" -> {
+                result.success(shortcut)
+                shortcut = null
             }
             "saveFile" -> saveFile(call, result)
             "openFile" -> openFile(result)

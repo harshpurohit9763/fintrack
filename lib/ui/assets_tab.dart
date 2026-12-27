@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../controllers/asset_controller.dart';
+import '../controllers/finance_store.dart';
 import '../core/constants/app_constants.dart';
 import '../core/constants/app_strings.dart';
 import '../core/theme/app_icons.dart';
@@ -14,6 +15,7 @@ import '../core/widgets/overlays.dart';
 import '../core/widgets/surfaces.dart';
 import '../data/database.dart';
 import '../domain/enums.dart';
+import 'property_page.dart';
 
 class AssetsTab extends StatelessWidget {
   const AssetsTab({super.key});
@@ -31,7 +33,7 @@ class AssetsTab extends StatelessWidget {
               icon: Icons.add_rounded,
               label: AppStrings.addAsset,
               primary: true,
-              onTap: () => _openAssetSheet()),
+              onTap: () => openAssetSheet()),
         ],
         children: assets.isEmpty
             ? [
@@ -40,7 +42,7 @@ class AssetsTab extends StatelessWidget {
                     title: AppStrings.noAssets,
                     body: AppStrings.noAssetsBody,
                     action: AppStrings.addAsset,
-                    onAction: () => _openAssetSheet()),
+                    onAction: () => openAssetSheet()),
               ]
             : [
                 Glass(
@@ -76,7 +78,9 @@ class _AssetCard extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(bottom: AppDimens.lg),
         child: Neu(
-          onTap: () => _openAssetSheet(x),
+          onTap: () => x.type == AssetType.property || x.loanId != null
+              ? Get.to(() => PropertyPage(x.id))
+              : openAssetSheet(x),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             ListRow(
               icon: AppIcons.asset(x.type),
@@ -104,7 +108,7 @@ class _AssetCard extends StatelessWidget {
       );
 }
 
-Future<void> _openAssetSheet([Asset? editing]) => AppOverlay.sheet(
+Future<void> openAssetSheet([Asset? editing]) => AppOverlay.sheet(
       title: editing == null ? AppStrings.addAsset : AppStrings.editAsset,
       child: GetBuilder<AssetForm>(
         init: AssetForm(Get.find(), editing),
@@ -141,6 +145,23 @@ Future<void> _openAssetSheet([Asset? editing]) => AppOverlay.sheet(
                 decimal: true,
                 suffix: AppStrings.perYear,
                 error: e['growth']),
+            if (f.canLink && f.linkable.isNotEmpty) ...[
+              AppSelect<LoanView?>(
+                  label: AppStrings.loanOnIt,
+                  value: f.loan.value,
+                  empty: AppStrings.noLoan,
+                  options: f.linkable,
+                  text: (l) => l!.loan.name,
+                  hint: AppStrings.optional,
+                  onChanged: (l) => f.loan.value = l),
+              if (f.loan.value != null) ...[
+                AppButton(
+                    label: AppStrings.unlinkLoan,
+                    kind: ButtonKind.soft,
+                    onTap: () => f.loan.value = null),
+                const SizedBox(height: AppDimens.md),
+              ],
+            ],
             AppField(label: AppStrings.note, controller: f.note, hint: AppStrings.optional),
             AppButton(
                 label: AppStrings.save,
@@ -153,7 +174,8 @@ Future<void> _openAssetSheet([Asset? editing]) => AppOverlay.sheet(
                   label: AppStrings.delete,
                   kind: ButtonKind.soft,
                   onTap: () async {
-                    if (await f.delete()) Get.back();
+                    if (!await f.delete()) return;
+                    Get.until((r) => r.isFirst);
                   }),
             ],
           ]);

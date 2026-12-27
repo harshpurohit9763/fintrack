@@ -39,6 +39,59 @@ abstract final class AppStrings {
               ? '${-n} days late'
               : 'In $n days';
 
+  static const guiltFree = 'Guilt-free to spend';
+  static const overBy = 'Over for this month by';
+  static const comingUp = 'Coming up';
+  static const paidAlready = 'Already paid', recordOther = 'Different amount or date';
+  static String perDay(String a, int days) => days == 1 ? 'Today is the last day' : '$a a day for $days days';
+
+  // Income split
+  static const splitTitle = 'Income rules';
+  static const splitSettingsHint = 'Decide where your income goes each month';
+  static const noRules = 'Decide where your income goes';
+  static const noRulesBody =
+      'Give each part a share, such as 40% for EMIs and 20% for savings. '
+      'What is left is yours to spend without worry.';
+  static const setRules = 'Set your rules';
+  static const addRule = 'Add rule', editRule = 'Edit rule', yourRules = 'Your rules';
+  static const ruleName = 'Name', ruleNameHint = 'For example, EMIs, Savings or Stocks';
+  static const ruleShare = 'Share', percentOfIncome = '% of income';
+  static String shareLeft(String p) => '$p is free to give out.';
+  static const ruleCovers = 'What counts under this rule';
+  static const ruleCoversHint = 'Optional. With nothing chosen, the money is kept aside.';
+  static const ruleCoversTaken =
+      'Optional. With nothing chosen, the money is kept aside. '
+      'Anything already in another rule is not shown.';
+  static const keptAside = 'Kept aside';
+  static const splitNoIncome = 'Add this month\'s income to see amounts.';
+  static const splitBase = 'Shares are of all income added this month.';
+  static const monthIncome = 'Income this month';
+  static String ofIncome(String p) => '$p of income';
+  static String guiltFreeShare(String p) => 'Guilt-free share, $p';
+  static const outsideSpent = 'Spent outside your rules';
+  static const outsideDue = 'Bills and EMIs due outside your rules';
+  static const rulesOver = 'Rules gone over';
+  static const stillDue = 'Still due this month';
+  static const leftInRule = 'Left in this rule', overRule = 'Over by';
+  static const coverFrom = 'If it goes over, take from';
+  static const coverHint = 'If that has nothing left, guilt-free money pays the rest.';
+  static const guiltFreeMoney = 'Guilt-free money';
+  static const givenAway = 'Used by other rules';
+  static String coveredBy(String n) => 'Paid by $n';
+  static const fromGuiltFree = 'Paid by guilt-free money';
+  static String needsShare(String p) => 'Usually needs about $p of income.';
+  static String changeShare(String p) => 'Change to $p';
+  static const deleteRule = 'Delete this rule?';
+  static const deleteRuleBody = 'Its share goes back to guilt-free money. No entries are deleted.';
+  static const errShare = 'Enter a share above zero';
+  static String errShareLeft(String p) => 'Only $p is free';
+  static String insRuleOver(String n) => '$n is over your rule';
+  static String insRuleOverBody(String o, String p, String? by, bool short) =>
+      '$o above your $p share. '
+      '${by == null ? 'It comes out of guilt-free money.' : short ? '$by pays part, guilt-free money the rest.' : '$by pays for it.'}';
+
+  static const cardBillDue = 'Card bill';
+
   // Loans
   static const totalPending = 'Total pending';
   static const noLoans = 'No loans yet';
@@ -142,8 +195,29 @@ abstract final class AppStrings {
   static const byCategory = 'Where it went', entries = 'Entries', search = 'Search';
   static const amount = 'Amount', description = 'Description', category = 'Category';
   static const date = 'Date', paidBy = 'Paid by', incomeType = 'Type of income';
-  static const repeats = 'Repeat every month';
-  static const repeatsHint = 'You will be asked to confirm it each month.';
+  static const repeats = 'Repeat';
+  static const repeatsHint = 'You will be asked to confirm it each time.';
+  static const howOften = 'How often';
+  static String every(int months) => switch (months) {
+        1 => 'Every month',
+        12 => 'Every year',
+        _ => 'Every $months months',
+      };
+  static const varies = 'Amount changes each time';
+  static const variesHint = 'Uses the average of the last 3 until the real amount is in.';
+  static String about(String a) => 'About $a';
+  static String usually(String a) => 'Usually about $a.';
+  static const enterBill = 'Enter amount';
+
+  // Bills
+  static const bills = 'Bills', addBill = 'Add bill', noBills = 'No bills yet';
+  static const noBillsBody =
+      'Add electricity, gas, water, WiFi or house tax with how often each one comes.';
+  static const billName = 'Name', billNameHint = 'For example, Electricity or House tax';
+  static const usualAmount = 'Usual amount', usualAmountHint = 'A rough figure is fine to start.';
+  static const billsMonthly = 'Works out to, a month';
+  static const billsMonthlyHint = 'Yearly and quarterly bills are spread evenly here.';
+  static const regular = 'Other repeating entries';
   static const nothingHere = 'Nothing in this month';
   static const nothingHereBody = 'Add an expense or income to see where your money goes.';
   static const noMatch = 'No matching entries';
@@ -156,6 +230,95 @@ abstract final class AppStrings {
   static const stopRepeatBody = 'Entries you already confirmed stay.';
   static const others = 'Other categories';
   static String ofBudget(String b) => 'of $b budget';
+
+  static const editRepeat = 'Edit repeating entry', nextOn = 'Next date';
+  static const keepAmount = 'Use this amount from now on';
+  static const duplicateTitle = 'Already added?', addAnyway = 'Add anyway';
+  static String duplicateBody(String what, String a, String d) =>
+      '$what, $a on $d is already there.';
+  static String duplicateBill(String a, String d) => 'A payment of $a on $d is already there.';
+  static String duplicateEmi(String what) =>
+      'This matches $what. EMIs are counted from the loan, so this would count it twice.';
+  static const property = 'Which property?';
+
+  // Cards
+  static const cards = 'Credit cards', addCard = 'Add card', editCard = 'Edit card';
+  static const card = 'Which card?', whichCard = 'Which card did you pay?';
+  static const noCards = 'No cards yet';
+  static const noCardsBody =
+      'Add a card to see what you owe. Purchases paid with it count as spending. '
+      'Paying its bill does not, so nothing is counted twice.';
+  static const cardName = 'Card name', cardNameHint = 'For example, HDFC Regalia';
+  static String owedOn(String d) => 'Owed on $d';
+  static const owedHint =
+      'Copy it from your bank app. Purchases dated before this day are taken as included.';
+  static const statementDay = 'Statement day', dueDay = 'Payment due day';
+  static const statementHint = 'The day of the month your bill is made.';
+  static String dayOfMonth(int d) => 'Day $d';
+  static const owedNow = 'Owed now', billToPay = 'Bill to pay', sinceBill = 'Since the last bill';
+  static const inCredit = 'Paid extra';
+  static const payBill = 'Record bill payment', billPaid = 'Bill payment recorded';
+  static const payBillHint = 'This lowers what you owe. It is not counted as spending.';
+  static const purchases = 'Purchases', payments = 'Payments', nothingYet = 'Nothing yet';
+  static const isCardBill = 'Is this a card bill payment?';
+  static const yesCardBill = 'Yes. Clear what I owe, not spending';
+  static const noCardBill = 'No. Count it as spending';
+  static const deletePayment = 'Delete this payment?';
+  static const deletePaymentBody = 'The amount will be pending again.';
+  static const deleteCard = 'Delete this card?';
+  static String deleteCardBody(String n) =>
+      '$n and its bill payments will be removed. Purchases stay in your spending.';
+  static const errOpening = 'Enter the amount, or 0', errDay = 'Choose a day';
+  static const errSameDay = 'Must differ from the statement day';
+
+  // Lent and borrowed
+  static const ious = 'Lent and borrowed', addIou = 'Add', editIou = 'Edit';
+  static const lent = 'I lent', iBorrowed = 'I borrowed', person = 'Person';
+  static const owedToYou = 'Owed to you', youOwe = 'You owe';
+  static const noIous = 'Nothing lent or borrowed';
+  static const noIousBody =
+      'Keep track of money between you and other people. It is not counted as income or spending.';
+  static const expectedBy = 'Expected back by', repayBy = 'Repay by', noDate = 'No date';
+  static const removeDate = 'Remove date';
+  static const gotBack = 'Record money received', paidBack = 'Record money repaid';
+  static const settled = 'Settled', fullAmount = 'Full amount', leftToSettle = 'Still pending';
+  static const deleteIou = 'Delete this record?';
+  static String deleteIouBody(String n) => 'The record for $n and its payments will be removed.';
+  static String errPaidMore(String a) => '$a is already paid back';
+  static const errDueEarly = 'Must be on or after the date';
+  static String iouKind(IouKind k) => k == IouKind.lent ? lent : iBorrowed;
+
+  // Planner
+  static const planner = 'Prepayment planner';
+  static const plannerIntro = 'If you prepay today';
+  static const plannerHint =
+      'Nothing is saved until you record it. Ask your bank about prepayment charges first.';
+  static const bestChoice = 'Saves the most', interestSaved = 'Interest saved';
+  static const endsEarlier = 'Ends earlier by', recordPrepay = 'Record this prepayment';
+  static const closesLoan = 'Closes the loan', onlyNeeds = 'Only needs';
+  static const loanFree = 'No active loans to prepay';
+
+  // Property
+  static const unlinkLoan = 'Remove loan link';
+  static const loanOnIt = 'Loan on it', noLoan = 'No loan', yourShare = 'Your share';
+  static const rentMonth = 'Rent this month', rentYear = 'Rent in the last 12 months';
+  static const emiMonth = 'EMI each month', yieldLabel = 'Rent against value';
+  static const afterRent = 'EMI left after rent', rentOver = 'Rent left after EMI';
+  static const noProperty = 'No property chosen';
+  static String unlinkedRent(int n) =>
+      n == 1 ? '1 rent entry names no property.' : '$n rent entries name no property.';
+  static const linkRent = 'They are for this one', projection = 'What it could be worth';
+
+  // Financial year
+  static const yearSummary = 'Financial year summary';
+  static String yearName(int y) => 'FY $y-${((y + 1) % 100).toString().padLeft(2, '0')}';
+  static String yearSpan(int y) => 'April $y to March ${y + 1}';
+  static const interestPaidYear = 'Interest paid', principalPaidYear = 'Principal paid';
+  static const loansPaid = 'Loans', rentReceived = 'Rent received', noneInYear = 'None this year';
+  static const spentOutside = 'Spent, not counting loans';
+  static const yearNote =
+      'From EMIs you marked as paid. Check it against your bank certificate before filing tax.';
+  static const savePdf = 'Save as PDF', total = 'Total';
 
   // Categories
   static const categories = 'Categories and budgets';
@@ -251,6 +414,9 @@ abstract final class AppStrings {
   static const unlockReason = 'Unlock FinTrack';
   static const startupFailed = 'Your data could not be opened';
   static const startupFailedBody =
+      'FinTrack could not start. Your data has not been changed. Restart the phone and try again. '
+      'Do not clear the app data unless you have a backup.';
+  static const startupNoKey =
       'The key that unlocks it is unavailable. Restart the phone and try again. '
       'Do not clear the app data unless you have a backup.';
 
@@ -269,6 +435,8 @@ abstract final class AppStrings {
   static String errTooMuch(String p) => 'Only $p is pending';
 
   // Insights
+  static String insCardLate(String n) => '$n bill is late';
+  static String insCardLateBody(String a, String d) => '$a was due on $d.';
   static String insOverdue(String n) => '$n is overdue';
   static String insOverdueBody(int n) =>
       n == 1 ? 'One EMI is not marked as paid.' : '$n EMIs are not marked as paid.';
@@ -300,6 +468,21 @@ abstract final class AppStrings {
           ? '$n EMI is due tomorrow'
           : '$n EMI is due in $d days';
   static String reminderBody(String a, String d) => 'Keep $a ready in your account for $d.';
+  static const billChannel = 'Bills and cards';
+  static String _when(int d) => d == 0
+      ? 'today'
+      : d == 1
+          ? 'tomorrow'
+          : 'in $d days';
+  static String billReminder(String n, int d) => '$n is due ${_when(d)}';
+  static String billReminderBody(String a) => '$a. Open FinTrack to confirm it once it is paid.';
+  static String cardReminder(String n, int d) => '$n bill is due ${_when(d)}';
+  static String cardReminderBody(String a) => '$a to pay.';
+  static const cardReminderLater = 'Check your statement for the amount.';
+  static String lentReminder(String n, int d) => '$n should pay you back ${_when(d)}';
+  static String borrowedReminder(String n, int d) => 'Repay $n ${_when(d)}';
+  static const actionFailed = 'EMI not marked as paid';
+  static const actionFailedBody = 'Open FinTrack and mark it there.';
   static const reminderTestTitle = 'Reminders are working';
   static const reminderTestBody = 'You will hear from FinTrack before each EMI.';
   static const widgetNoDue = 'No EMI due', widgetSpent = 'Spent this month';

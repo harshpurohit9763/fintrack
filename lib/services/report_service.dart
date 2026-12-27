@@ -30,10 +30,71 @@ abstract final class ReportService {
     return utf8.encode(b.toString());
   }
 
-  static Future<Uint8List> loanPdf(LoanView v, DateTime now) async {
+  static Future<pw.Document> _document() async {
     final font = pw.Font.ttf(await rootBundle.load(AppText.pdfRegular));
     final bold = pw.Font.ttf(await rootBundle.load(AppText.pdfBold));
-    final doc = pw.Document(theme: pw.ThemeData.withFont(base: font, bold: bold));
+    return pw.Document(theme: pw.ThemeData.withFont(base: font, bold: bold));
+  }
+
+  static Future<Uint8List> yearPdf(YearSummary y) async {
+    final doc = await _document();
+    pw.Widget table(List<String> head, List<List<String>> rows) => pw.TableHelper.fromTextArray(
+          headers: head,
+          data: rows,
+          headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold),
+          cellAlignments: {
+            for (var i = 1; i < head.length; i++) i: pw.Alignment.centerRight
+          },
+        );
+    pw.Widget heading(String s) => pw.Padding(
+        padding: const pw.EdgeInsets.only(top: AppDimens.lg, bottom: AppDimens.xs),
+        child: pw.Text(s,
+            style: pw.TextStyle(fontSize: AppDimens.tBody, fontWeight: pw.FontWeight.bold)));
+    doc.addPage(pw.MultiPage(
+      pageFormat: PdfPageFormat.a4,
+      build: (_) => [
+        pw.Text('${AppStrings.yearSummary}, ${AppStrings.yearName(y.year)}',
+            style: pw.TextStyle(fontSize: AppDimens.tHeading, fontWeight: pw.FontWeight.bold)),
+        pw.Text(AppStrings.yearSpan(y.year)),
+        heading(AppStrings.loansPaid),
+        if (y.loans.isEmpty)
+          pw.Text(AppStrings.noneInYear)
+        else
+          table([
+            AppStrings.loansPaid,
+            AppStrings.interestPaidYear,
+            AppStrings.principalPaidYear
+          ], [
+            for (final l in y.loans)
+              [
+                '${l.loan.loan.name}, ${l.loan.loan.lender}',
+                Fmt.exact(l.interest),
+                Fmt.exact(l.principal)
+              ],
+            [AppStrings.total, Fmt.exact(y.interest), Fmt.exact(y.principal)],
+          ]),
+        heading(AppStrings.rentReceived),
+        if (y.rent.isEmpty)
+          pw.Text(AppStrings.noneInYear)
+        else
+          table([AppStrings.rentReceived, AppStrings.amount], [
+            for (final r in y.rent.entries) [r.key, Fmt.exact(r.value)],
+            [AppStrings.total, Fmt.exact(y.rentTotal)],
+          ]),
+        heading(AppStrings.money),
+        table([AppStrings.money, AppStrings.amount], [
+          [AppStrings.income, Fmt.exact(y.income)],
+          [AppStrings.spentOutside, Fmt.exact(y.spend)],
+        ]),
+        pw.SizedBox(height: AppDimens.lg),
+        pw.Text(AppStrings.yearNote, style: const pw.TextStyle(fontSize: 9)),
+      ],
+    ));
+    return doc.save();
+  }
+
+  static Future<Uint8List> loanPdf(LoanView v, DateTime now) async {
+    final doc = await _document();
     final s = v.schedule;
     const head = AppStrings.scheduleHeader;
     doc.addPage(pw.MultiPage(

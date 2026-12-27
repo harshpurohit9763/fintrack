@@ -72,22 +72,29 @@ class _Gate extends StatelessWidget {
 }
 
 class StartupFailedApp extends StatelessWidget {
-  const StartupFailedApp({super.key});
+  const StartupFailedApp({super.key, required this.keyMissing});
+
+  /// The database is there but the key that opens it is not.
+  final bool keyMissing;
 
   @override
   Widget build(BuildContext context) => MaterialApp(
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light,
         darkTheme: AppTheme.dark,
-        home: const Scaffold(
+        home: Scaffold(
           body: AppBackground(
-            child: Center(
-              child: Padding(
-                padding: AppDimens.page,
-                child: EmptyState(
-                    icon: Icons.lock_reset_rounded,
-                    title: AppStrings.startupFailed,
-                    body: AppStrings.startupFailedBody),
+            child: SafeArea(
+              child: Center(
+                child: SingleChildScrollView(
+                  padding: AppDimens.page,
+                  child: EmptyState(
+                      icon: Icons.lock_reset_rounded,
+                      title: AppStrings.startupFailed,
+                      body: keyMissing
+                          ? AppStrings.startupNoKey
+                          : AppStrings.startupFailedBody),
+                ),
               ),
             ),
           ),

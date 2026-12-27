@@ -11,6 +11,7 @@ import '../core/widgets/display.dart';
 import '../core/widgets/surfaces.dart';
 import 'loan_form_page.dart';
 import 'loan_page.dart';
+import 'planner_page.dart';
 
 class LoansTab extends StatelessWidget {
   const LoansTab({super.key});
@@ -44,6 +45,14 @@ class LoansTab extends StatelessWidget {
                 FittedBox(child: Text(Fmt.money(store.totalOwed), style: context.t.display)),
               ]),
             ),
+          if (active.isNotEmpty) ...[
+            const SizedBox(height: AppDimens.lg),
+            AppButton(
+                label: AppStrings.planner,
+                icon: Icons.fast_forward_rounded,
+                kind: ButtonKind.soft,
+                onTap: () => Get.to(() => const PlannerPage())),
+          ],
           const SizedBox(height: AppDimens.lg),
           for (final l in active) _LoanCard(l),
           if (closed.isNotEmpty) ...[

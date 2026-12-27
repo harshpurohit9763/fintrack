@@ -6,9 +6,14 @@ import '../controllers/settings_controller.dart';
 import '../core/constants/app_strings.dart';
 import '../core/theme/app_theme.dart';
 import '../core/widgets/surfaces.dart';
+import '../domain/enums.dart';
+import '../services/reminder_plan.dart';
 import 'assets_tab.dart';
+import 'cards_page.dart';
 import 'chat_tab.dart';
+import 'entry_sheet.dart';
 import 'home_tab.dart';
+import 'iou_page.dart';
 import 'loan_page.dart';
 import 'loans_tab.dart';
 import 'money_tab.dart';
@@ -34,11 +39,31 @@ class _ShellState extends State<Shell> {
   @override
   void initState() {
     super.initState();
-    final reminders = Get.find<SettingsController>().reminders;
-    reminders.onOpen = (id) {
-      if (Get.find<FinanceStore>().loan(id) != null) Get.to(() => LoanPage(id));
-    };
+    final settings = Get.find<SettingsController>();
+    final reminders = settings.reminders;
     final store = Get.find<FinanceStore>();
+    reminders.onOpen = (t) {
+      switch (t.kind) {
+        case ReminderKind.emi:
+          if (store.loan(t.id) != null) Get.to(() => LoanPage(t.id));
+        case ReminderKind.card:
+          if (store.card(t.id) != null) Get.to(() => CardPage(t.id));
+        case ReminderKind.iou:
+          Get.to(() => const IouPage());
+        case ReminderKind.bill:
+          Get.until((r) => r.isFirst);
+          Shell.tab.value = 0;
+      }
+    };
+    Future<void> shortcut() async {
+      final kind = await settings.platform.takeShortcut();
+      if (kind == null) return;
+      await settings.whenUnlocked();
+      openEntrySheet(kind: EntryKind.values.byName(kind));
+    }
+
+    settings.platform.onShortcut = shortcut;
+    WidgetsBinding.instance.addPostFrameCallback((_) => shortcut());
     store.ready.value
         ? reminders.openLaunchReminder()
         : once(store.ready, (_) => reminders.openLaunchReminder());

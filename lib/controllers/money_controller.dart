@@ -2,12 +2,14 @@ import 'package:drift/drift.dart' show Value;
 import 'package:flutter/widgets.dart';
 import 'package:get/get.dart' hide Value;
 
+import '../core/constants/app_constants.dart';
 import '../core/constants/app_strings.dart';
 import '../core/utils/dates.dart';
 import '../core/utils/format.dart';
 import '../core/widgets/overlays.dart';
 import '../data/database.dart';
 import '../domain/enums.dart';
+import 'card_controller.dart';
 import 'finance_store.dart';
 import 'form_errors.dart';
 
@@ -48,20 +50,57 @@ class MoneyController extends GetxController {
           }()
       ];
 
-  Future<void> settle(Recurring r, {required bool record}) async {
-    final next = addMonths(r.nextDate, 1, anchorDay: r.day);
-    await store.repo.settleRecurring(r, next, record: record);
+  /// Records or skips one occurrence. Returns false if the user backed out.
+  Future<bool> settle(Recurring r,
+      {required bool record, int? amount, DateTime? date, bool keepAmount = false}) async {
+    if (record &&
+        !await confirmNew(store,
+            kind: r.kind,
+            amount: amount ?? r.amount,
+            categoryId: r.categoryId,
+            date: date ?? r.nextDate,
+            withinDays: AppConstants.duplicateWindowDays)) {
+      return false;
+    }
+    await store.repo.settleRecurring(r, FinanceStore.nextAfter(r, r.nextDate),
+        record: record, amount: amount, date: date, keepAmount: keepAmount);
     if (record) AppOverlay.toast(AppStrings.saved);
+    return true;
   }
 
-  Future<void> stopRecurring(Recurring r) async {
-    if (await AppOverlay.confirm(
+  /// Asks before saving something that looks already recorded.
+  static Future<bool> confirmNew(FinanceStore store,
+      {required EntryKind kind,
+      required int amount,
+      required int categoryId,
+      required DateTime date,
+      int withinDays = 0,
+      int? exceptId}) async {
+    final d = store.findDuplicate(
+        kind: kind,
+        amount: amount,
+        categoryId: categoryId,
+        date: date,
+        withinDays: withinDays,
+        exceptId: exceptId);
+    if (d == null) return true;
+    return AppOverlay.confirm(
+        title: AppStrings.duplicateTitle,
+        body: d.isLoan
+            ? AppStrings.duplicateEmi(d.note)
+            : AppStrings.duplicateBody(
+                d.note.isEmpty ? d.bucket : d.note, Fmt.exact(d.amount), Fmt.dayShort(d.date)),
+        action: AppStrings.addAnyway);
+  }
+
+  Future<bool> stopRecurring(Recurring r) async {
+    final ok = await AppOverlay.confirm(
         title: AppStrings.stopRepeat,
         body: AppStrings.stopRepeatBody,
         action: AppStrings.stop,
-        danger: true)) {
-      await store.repo.deleteRecurring(r.id);
-    }
+        danger: true);
+    if (ok) await store.repo.deleteRecurring(r.id);
+    return ok;
   }
 
   /// Returns an error, or null when saved.
@@ -105,15 +144,35 @@ class EntryForm extends GetxController with FormErrors {
   final category = Rxn<Category>();
   final date = Rxn<DateTime>();
   final mode = Rxn<PaymentMode>();
+  final card = Rxn<CardView>();
+  final property = Rxn<Asset>();
   final repeat = false.obs;
+  final every = 1.obs;
+  final varies = false.obs;
+  final reminders = <int>{...FinanceStore.parseDays(AppConstants.defaultBillReminders)}.obs;
+
+  /// Earlier entries whose description starts like the one being typed.
+  final suggestions = <Entry>[].obs;
+  bool _choseCategory = false, _choseMode = false;
+
+  bool get isExpense => kind.value == EntryKind.expense;
+  bool get needsCard =>
+      isExpense && mode.value == PaymentMode.creditCard && store.cards.isNotEmpty;
+  bool get needsProperty => store.isRent(category.value) && store.properties.isNotEmpty;
 
   @override
   void onInit() {
     super.onInit();
-    watchFields(text: {'amount': amount}, choices: {'category': category});
+    watchFields(
+        text: {'amount': amount}, choices: {'category': category, 'card': card, 'mode': mode});
     final e = editing;
     date.value = e?.date ?? store.now;
-    if (e == null) return;
+    if (e == null) {
+      note.addListener(_suggest);
+      return;
+    }
+    card.value = store.card(e.cardId);
+    property.value = store.asset(e.assetId);
     amount.text = Fmt.input(e.amount);
     note.text = e.note;
     category.value = store.category(e.categoryId);
@@ -133,32 +192,143 @@ class EntryForm extends GetxController with FormErrors {
     category.value = null;
   }
 
+  void pickCategory(Category c) {
+    _choseCategory = true;
+    _setCategory(c);
+  }
+
+  void _setCategory(Category c) {
+    category.value = c;
+    varies.value = store.isBills(c);
+    final homes = store.properties;
+    property.value = store.isRent(c) ? property.value ?? homes.firstWhereOrNull((_) => homes.length == 1) : null;
+  }
+
+  void pickMode(PaymentMode m) {
+    _choseMode = true;
+    _setMode(m);
+  }
+
+  void _setMode(PaymentMode? m, [int? cardId]) {
+    mode.value = m;
+    card.value = m != PaymentMode.creditCard
+        ? null
+        : store.card(cardId) ?? (store.cards.length == 1 ? store.cards.first : null);
+  }
+
+  void _suggest() {
+    final q = note.text.trim().toLowerCase();
+    if (q.isEmpty) {
+      suggestions.clear();
+      return;
+    }
+    final found = <String, Entry>{};
+    for (final e in store.entries) {
+      final n = e.note.toLowerCase();
+      if (e.kind == kind.value && n.startsWith(q)) found.putIfAbsent(n, () => e);
+    }
+    final same = found.remove(q);
+    suggestions.assignAll(found.values.take(AppConstants.suggestionCount));
+    if (same != null) _fill(same);
+  }
+
+  /// Takes category and payment from an earlier entry, but never over a
+  /// choice already made by hand.
+  void _fill(Entry e) {
+    final c = store.category(e.categoryId);
+    if (!_choseCategory && c != null) {
+      _setCategory(c);
+      if (store.isRent(c)) property.value = store.asset(e.assetId) ?? property.value;
+    }
+    if (!_choseMode && isExpense) _setMode(e.mode, e.cardId);
+  }
+
+  void useSuggestion(Entry e) {
+    note.value = TextEditingValue(
+        text: e.note, selection: TextSelection.collapsed(offset: e.note.length));
+  }
+
+  void toggleReminder(int d) => reminders.contains(d) ? reminders.remove(d) : reminders.add(d);
+
+  /// Null when backed out, true when it was saved as a card bill payment.
+  Future<bool?> _asCardBill(int amount) async {
+    if (editing != null ||
+        store.cards.isEmpty ||
+        !store.isCardCategory(category.value) ||
+        mode.value == PaymentMode.creditCard) {
+      return false;
+    }
+    final bill = await AppOverlay.pick<bool>(
+        title: AppStrings.isCardBill,
+        options: const [true, false],
+        label: (b) => b ? AppStrings.yesCardBill : AppStrings.noCardBill);
+    if (bill != true) return bill;
+    final c = store.cards.length == 1
+        ? store.cards.first
+        : await AppOverlay.pick<CardView>(
+            title: AppStrings.whichCard, options: store.cards, label: (c) => c.card.name);
+    if (c == null) return null;
+    return await CardController(store).pay(c, amount, date.value!) ? true : null;
+  }
+
   Future<bool> save() async {
     errors.clear();
     final a = Fmt.parseMoney(amount.text);
     if (a == null || a == 0) errors['amount'] = AppStrings.errAmount;
     if (category.value == null) errors['category'] = AppStrings.errCategory;
+    final keepsNoCard = editing != null &&
+        editing!.mode == PaymentMode.creditCard &&
+        editing!.cardId == null;
+    if (needsCard && card.value == null && !keepsNoCard) errors['card'] = AppStrings.errCategory;
     if (errors.isNotEmpty) return false;
-    final d = date.value!;
-    await store.repo.saveEntry(EntriesCompanion(
+    final d = date.value!, old = editing;
+    final bill = await _asCardBill(a!);
+    if (bill != false) return bill ?? false;
+    final changed = old == null ||
+        old.amount != a ||
+        old.categoryId != category.value!.id ||
+        old.date != d;
+    if (changed &&
+        !await MoneyController.confirmNew(store,
+            kind: kind.value,
+            amount: a,
+            categoryId: category.value!.id,
+            date: d,
+            exceptId: old?.id)) {
+      return false;
+    }
+    final cardId = Value(isExpense ? card.value?.card.id : null);
+    final assetId = Value(store.isRent(category.value) ? property.value?.id : null);
+    final entry = EntriesCompanion(
       id: editing == null ? const Value.absent() : Value(editing!.id),
       kind: Value(kind.value),
-      amount: Value(a!),
+      amount: Value(a),
       categoryId: Value(category.value!.id),
       date: Value(d),
       note: Value(note.text.trim()),
-      mode: Value(kind.value == EntryKind.expense ? mode.value : null),
-    ));
+      mode: Value(isExpense ? mode.value : null),
+      cardId: cardId,
+      assetId: assetId,
+    );
     if (repeat.value && editing == null) {
-      await store.repo.addRecurring(RecurringsCompanion.insert(
-        kind: kind.value,
-        amount: a,
-        categoryId: category.value!.id,
-        note: note.text.trim(),
-        mode: Value(kind.value == EntryKind.expense ? mode.value : null),
-        day: d.day,
-        nextDate: addMonths(d, 1),
-      ));
+      await store.repo.saveRepeating(
+          entry,
+          RecurringsCompanion.insert(
+            kind: kind.value,
+            amount: a,
+            categoryId: category.value!.id,
+            note: note.text.trim(),
+            mode: Value(isExpense ? mode.value : null),
+            day: d.day,
+            nextDate: addMonths(d, every.value),
+            cardId: cardId,
+            assetId: assetId,
+            reminderDays: Value(isExpense ? FinanceStore.joinDays(reminders) : ''),
+            everyMonths: Value(every.value),
+            varies: Value(varies.value),
+          ));
+    } else {
+      await store.repo.saveEntry(entry);
     }
     AppOverlay.toast(AppStrings.saved);
     return true;
@@ -172,5 +342,88 @@ class EntryForm extends GetxController with FormErrors {
         danger: true);
     if (ok) await store.repo.deleteEntry(editing!.id);
     return ok;
+  }
+}
+
+/// Changes a repeating entry from its next date on, or adds a bill that has
+/// not come yet.
+class RecurringForm extends GetxController with FormErrors {
+  RecurringForm(this.store, [this.r]);
+  final FinanceStore store;
+  final Recurring? r;
+
+  late final amount = TextEditingController(text: Fmt.input(r?.amount));
+  late final note = TextEditingController(text: r?.note);
+  late final next = Rxn<DateTime>(r?.nextDate);
+  late final every = (r?.everyMonths ?? 1).obs;
+  late final varies = (r?.varies ?? true).obs;
+  late final category = Rxn<Category>(r == null
+      ? store.categories.firstWhereOrNull(store.isBills)
+      : store.category(r!.categoryId));
+  late final mode = Rxn<PaymentMode>(r?.mode);
+  late final card = Rxn<CardView>(store.card(r?.cardId));
+  late final reminders = <int>{
+    ...FinanceStore.parseDays(r?.reminderDays ?? AppConstants.defaultBillReminders)
+  }.obs;
+
+  bool get isExpense => r == null || r!.kind == EntryKind.expense;
+  bool get needsCard => mode.value == PaymentMode.creditCard && store.cards.isNotEmpty;
+
+  @override
+  void onInit() {
+    super.onInit();
+    watchFields(
+        text: {'amount': amount, 'note': note},
+        choices: {'next': next, 'category': category, 'card': card, 'mode': mode});
+  }
+
+  @override
+  void onClose() {
+    amount.dispose();
+    note.dispose();
+    super.onClose();
+  }
+
+  void toggleReminder(int d) => reminders.contains(d) ? reminders.remove(d) : reminders.add(d);
+
+  void pickMode(PaymentMode m) {
+    mode.value = m;
+    card.value = needsCard && store.cards.length == 1 ? store.cards.first : null;
+  }
+
+  Future<bool> save() async {
+    errors.clear();
+    final a = Fmt.parseMoney(amount.text), n = note.text.trim(), old = r;
+    if (a == null || a == 0) errors['amount'] = AppStrings.errAmount;
+    if (next.value == null) errors['next'] = AppStrings.errDate;
+    if (category.value == null) errors['category'] = AppStrings.errCategory;
+    if (old == null) {
+      if (n.isEmpty) {
+        errors['note'] = AppStrings.errName;
+      } else if (store.recurrings.any((x) => x.note.toLowerCase() == n.toLowerCase())) {
+        errors['note'] = AppStrings.errCategoryExists;
+      }
+    }
+    if (needsCard && card.value == null && old?.mode != PaymentMode.creditCard) {
+      errors['card'] = AppStrings.errCategory;
+    }
+    if (errors.isNotEmpty) return false;
+    final c = RecurringsCompanion(
+      amount: Value(a!),
+      note: Value(n),
+      nextDate: Value(next.value!),
+      day: Value(next.value == old?.nextDate ? old!.day : next.value!.day),
+      reminderDays: Value(FinanceStore.joinDays(reminders)),
+      everyMonths: Value(every.value),
+      varies: Value(varies.value),
+      mode: Value(mode.value),
+      cardId: Value(card.value?.card.id),
+    );
+    old == null
+        ? await store.repo.addRecurring(c.copyWith(
+            kind: const Value(EntryKind.expense), categoryId: Value(category.value!.id)))
+        : await store.repo.editRecurring(old.id, c);
+    AppOverlay.toast(AppStrings.saved);
+    return true;
   }
 }

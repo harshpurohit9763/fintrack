@@ -2011,11 +2011,768 @@ class CategoriesCompanion extends UpdateCompanion<Category> {
   }
 }
 
-class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
+class $CardsTable extends Cards with TableInfo<$CardsTable, CreditCard> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
-  $EntriesTable(this.attachedDatabase, [this._alias]);
+  $CardsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _openingMeta = const VerificationMeta(
+    'opening',
+  );
+  @override
+  late final GeneratedColumn<int> opening = GeneratedColumn<int>(
+    'opening',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> openedOn =
+      GeneratedColumn<int>(
+        'opened_on',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($CardsTable.$converteropenedOn);
+  static const VerificationMeta _statementDayMeta = const VerificationMeta(
+    'statementDay',
+  );
+  @override
+  late final GeneratedColumn<int> statementDay = GeneratedColumn<int>(
+    'statement_day',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dueDayMeta = const VerificationMeta('dueDay');
+  @override
+  late final GeneratedColumn<int> dueDay = GeneratedColumn<int>(
+    'due_day',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _reminderDaysMeta = const VerificationMeta(
+    'reminderDays',
+  );
+  @override
+  late final GeneratedColumn<String> reminderDays = GeneratedColumn<String>(
+    'reminder_days',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    name,
+    opening,
+    openedOn,
+    statementDay,
+    dueDay,
+    reminderDays,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'cards';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CreditCard> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('opening')) {
+      context.handle(
+        _openingMeta,
+        opening.isAcceptableOrUnknown(data['opening']!, _openingMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_openingMeta);
+    }
+    if (data.containsKey('statement_day')) {
+      context.handle(
+        _statementDayMeta,
+        statementDay.isAcceptableOrUnknown(
+          data['statement_day']!,
+          _statementDayMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_statementDayMeta);
+    }
+    if (data.containsKey('due_day')) {
+      context.handle(
+        _dueDayMeta,
+        dueDay.isAcceptableOrUnknown(data['due_day']!, _dueDayMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dueDayMeta);
+    }
+    if (data.containsKey('reminder_days')) {
+      context.handle(
+        _reminderDaysMeta,
+        reminderDays.isAcceptableOrUnknown(
+          data['reminder_days']!,
+          _reminderDaysMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_reminderDaysMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  CreditCard map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CreditCard(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      opening: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}opening'],
+      )!,
+      openedOn: $CardsTable.$converteropenedOn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}opened_on'],
+        )!,
+      ),
+      statementDay: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}statement_day'],
+      )!,
+      dueDay: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}due_day'],
+      )!,
+      reminderDays: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reminder_days'],
+      )!,
+    );
+  }
+
+  @override
+  $CardsTable createAlias(String alias) {
+    return $CardsTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<DateTime, int> $converteropenedOn =
+      const DateConverter();
+}
+
+class CreditCard extends DataClass implements Insertable<CreditCard> {
+  final int id;
+  final String name;
+
+  /// Owed on [openedOn], before the app started counting.
+  final int opening;
+  final DateTime openedOn;
+  final int statementDay;
+  final int dueDay;
+  final String reminderDays;
+  const CreditCard({
+    required this.id,
+    required this.name,
+    required this.opening,
+    required this.openedOn,
+    required this.statementDay,
+    required this.dueDay,
+    required this.reminderDays,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['name'] = Variable<String>(name);
+    map['opening'] = Variable<int>(opening);
+    {
+      map['opened_on'] = Variable<int>(
+        $CardsTable.$converteropenedOn.toSql(openedOn),
+      );
+    }
+    map['statement_day'] = Variable<int>(statementDay);
+    map['due_day'] = Variable<int>(dueDay);
+    map['reminder_days'] = Variable<String>(reminderDays);
+    return map;
+  }
+
+  CardsCompanion toCompanion(bool nullToAbsent) {
+    return CardsCompanion(
+      id: Value(id),
+      name: Value(name),
+      opening: Value(opening),
+      openedOn: Value(openedOn),
+      statementDay: Value(statementDay),
+      dueDay: Value(dueDay),
+      reminderDays: Value(reminderDays),
+    );
+  }
+
+  factory CreditCard.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CreditCard(
+      id: serializer.fromJson<int>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      opening: serializer.fromJson<int>(json['opening']),
+      openedOn: serializer.fromJson<DateTime>(json['openedOn']),
+      statementDay: serializer.fromJson<int>(json['statementDay']),
+      dueDay: serializer.fromJson<int>(json['dueDay']),
+      reminderDays: serializer.fromJson<String>(json['reminderDays']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'name': serializer.toJson<String>(name),
+      'opening': serializer.toJson<int>(opening),
+      'openedOn': serializer.toJson<DateTime>(openedOn),
+      'statementDay': serializer.toJson<int>(statementDay),
+      'dueDay': serializer.toJson<int>(dueDay),
+      'reminderDays': serializer.toJson<String>(reminderDays),
+    };
+  }
+
+  CreditCard copyWith({
+    int? id,
+    String? name,
+    int? opening,
+    DateTime? openedOn,
+    int? statementDay,
+    int? dueDay,
+    String? reminderDays,
+  }) => CreditCard(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    opening: opening ?? this.opening,
+    openedOn: openedOn ?? this.openedOn,
+    statementDay: statementDay ?? this.statementDay,
+    dueDay: dueDay ?? this.dueDay,
+    reminderDays: reminderDays ?? this.reminderDays,
+  );
+  CreditCard copyWithCompanion(CardsCompanion data) {
+    return CreditCard(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      opening: data.opening.present ? data.opening.value : this.opening,
+      openedOn: data.openedOn.present ? data.openedOn.value : this.openedOn,
+      statementDay: data.statementDay.present
+          ? data.statementDay.value
+          : this.statementDay,
+      dueDay: data.dueDay.present ? data.dueDay.value : this.dueDay,
+      reminderDays: data.reminderDays.present
+          ? data.reminderDays.value
+          : this.reminderDays,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CreditCard(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('opening: $opening, ')
+          ..write('openedOn: $openedOn, ')
+          ..write('statementDay: $statementDay, ')
+          ..write('dueDay: $dueDay, ')
+          ..write('reminderDays: $reminderDays')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    name,
+    opening,
+    openedOn,
+    statementDay,
+    dueDay,
+    reminderDays,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CreditCard &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.opening == this.opening &&
+          other.openedOn == this.openedOn &&
+          other.statementDay == this.statementDay &&
+          other.dueDay == this.dueDay &&
+          other.reminderDays == this.reminderDays);
+}
+
+class CardsCompanion extends UpdateCompanion<CreditCard> {
+  final Value<int> id;
+  final Value<String> name;
+  final Value<int> opening;
+  final Value<DateTime> openedOn;
+  final Value<int> statementDay;
+  final Value<int> dueDay;
+  final Value<String> reminderDays;
+  const CardsCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.opening = const Value.absent(),
+    this.openedOn = const Value.absent(),
+    this.statementDay = const Value.absent(),
+    this.dueDay = const Value.absent(),
+    this.reminderDays = const Value.absent(),
+  });
+  CardsCompanion.insert({
+    this.id = const Value.absent(),
+    required String name,
+    required int opening,
+    required DateTime openedOn,
+    required int statementDay,
+    required int dueDay,
+    required String reminderDays,
+  }) : name = Value(name),
+       opening = Value(opening),
+       openedOn = Value(openedOn),
+       statementDay = Value(statementDay),
+       dueDay = Value(dueDay),
+       reminderDays = Value(reminderDays);
+  static Insertable<CreditCard> custom({
+    Expression<int>? id,
+    Expression<String>? name,
+    Expression<int>? opening,
+    Expression<int>? openedOn,
+    Expression<int>? statementDay,
+    Expression<int>? dueDay,
+    Expression<String>? reminderDays,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (opening != null) 'opening': opening,
+      if (openedOn != null) 'opened_on': openedOn,
+      if (statementDay != null) 'statement_day': statementDay,
+      if (dueDay != null) 'due_day': dueDay,
+      if (reminderDays != null) 'reminder_days': reminderDays,
+    });
+  }
+
+  CardsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? name,
+    Value<int>? opening,
+    Value<DateTime>? openedOn,
+    Value<int>? statementDay,
+    Value<int>? dueDay,
+    Value<String>? reminderDays,
+  }) {
+    return CardsCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      opening: opening ?? this.opening,
+      openedOn: openedOn ?? this.openedOn,
+      statementDay: statementDay ?? this.statementDay,
+      dueDay: dueDay ?? this.dueDay,
+      reminderDays: reminderDays ?? this.reminderDays,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (opening.present) {
+      map['opening'] = Variable<int>(opening.value);
+    }
+    if (openedOn.present) {
+      map['opened_on'] = Variable<int>(
+        $CardsTable.$converteropenedOn.toSql(openedOn.value),
+      );
+    }
+    if (statementDay.present) {
+      map['statement_day'] = Variable<int>(statementDay.value);
+    }
+    if (dueDay.present) {
+      map['due_day'] = Variable<int>(dueDay.value);
+    }
+    if (reminderDays.present) {
+      map['reminder_days'] = Variable<String>(reminderDays.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CardsCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('opening: $opening, ')
+          ..write('openedOn: $openedOn, ')
+          ..write('statementDay: $statementDay, ')
+          ..write('dueDay: $dueDay, ')
+          ..write('reminderDays: $reminderDays')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $CardPaymentsTable extends CardPayments
+    with TableInfo<$CardPaymentsTable, CardPayment> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CardPaymentsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _cardIdMeta = const VerificationMeta('cardId');
+  @override
+  late final GeneratedColumn<int> cardId = GeneratedColumn<int>(
+    'card_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES cards (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _amountMeta = const VerificationMeta('amount');
+  @override
+  late final GeneratedColumn<int> amount = GeneratedColumn<int>(
+    'amount',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> date =
+      GeneratedColumn<int>(
+        'date',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($CardPaymentsTable.$converterdate);
+  @override
+  List<GeneratedColumn> get $columns => [id, cardId, amount, date];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'card_payments';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CardPayment> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('card_id')) {
+      context.handle(
+        _cardIdMeta,
+        cardId.isAcceptableOrUnknown(data['card_id']!, _cardIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_cardIdMeta);
+    }
+    if (data.containsKey('amount')) {
+      context.handle(
+        _amountMeta,
+        amount.isAcceptableOrUnknown(data['amount']!, _amountMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_amountMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  CardPayment map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CardPayment(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      cardId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}card_id'],
+      )!,
+      amount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount'],
+      )!,
+      date: $CardPaymentsTable.$converterdate.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}date'],
+        )!,
+      ),
+    );
+  }
+
+  @override
+  $CardPaymentsTable createAlias(String alias) {
+    return $CardPaymentsTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<DateTime, int> $converterdate = const DateConverter();
+}
+
+class CardPayment extends DataClass implements Insertable<CardPayment> {
+  final int id;
+  final int cardId;
+  final int amount;
+  final DateTime date;
+  const CardPayment({
+    required this.id,
+    required this.cardId,
+    required this.amount,
+    required this.date,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['card_id'] = Variable<int>(cardId);
+    map['amount'] = Variable<int>(amount);
+    {
+      map['date'] = Variable<int>(
+        $CardPaymentsTable.$converterdate.toSql(date),
+      );
+    }
+    return map;
+  }
+
+  CardPaymentsCompanion toCompanion(bool nullToAbsent) {
+    return CardPaymentsCompanion(
+      id: Value(id),
+      cardId: Value(cardId),
+      amount: Value(amount),
+      date: Value(date),
+    );
+  }
+
+  factory CardPayment.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CardPayment(
+      id: serializer.fromJson<int>(json['id']),
+      cardId: serializer.fromJson<int>(json['cardId']),
+      amount: serializer.fromJson<int>(json['amount']),
+      date: serializer.fromJson<DateTime>(json['date']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'cardId': serializer.toJson<int>(cardId),
+      'amount': serializer.toJson<int>(amount),
+      'date': serializer.toJson<DateTime>(date),
+    };
+  }
+
+  CardPayment copyWith({int? id, int? cardId, int? amount, DateTime? date}) =>
+      CardPayment(
+        id: id ?? this.id,
+        cardId: cardId ?? this.cardId,
+        amount: amount ?? this.amount,
+        date: date ?? this.date,
+      );
+  CardPayment copyWithCompanion(CardPaymentsCompanion data) {
+    return CardPayment(
+      id: data.id.present ? data.id.value : this.id,
+      cardId: data.cardId.present ? data.cardId.value : this.cardId,
+      amount: data.amount.present ? data.amount.value : this.amount,
+      date: data.date.present ? data.date.value : this.date,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CardPayment(')
+          ..write('id: $id, ')
+          ..write('cardId: $cardId, ')
+          ..write('amount: $amount, ')
+          ..write('date: $date')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, cardId, amount, date);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CardPayment &&
+          other.id == this.id &&
+          other.cardId == this.cardId &&
+          other.amount == this.amount &&
+          other.date == this.date);
+}
+
+class CardPaymentsCompanion extends UpdateCompanion<CardPayment> {
+  final Value<int> id;
+  final Value<int> cardId;
+  final Value<int> amount;
+  final Value<DateTime> date;
+  const CardPaymentsCompanion({
+    this.id = const Value.absent(),
+    this.cardId = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.date = const Value.absent(),
+  });
+  CardPaymentsCompanion.insert({
+    this.id = const Value.absent(),
+    required int cardId,
+    required int amount,
+    required DateTime date,
+  }) : cardId = Value(cardId),
+       amount = Value(amount),
+       date = Value(date);
+  static Insertable<CardPayment> custom({
+    Expression<int>? id,
+    Expression<int>? cardId,
+    Expression<int>? amount,
+    Expression<int>? date,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (cardId != null) 'card_id': cardId,
+      if (amount != null) 'amount': amount,
+      if (date != null) 'date': date,
+    });
+  }
+
+  CardPaymentsCompanion copyWith({
+    Value<int>? id,
+    Value<int>? cardId,
+    Value<int>? amount,
+    Value<DateTime>? date,
+  }) {
+    return CardPaymentsCompanion(
+      id: id ?? this.id,
+      cardId: cardId ?? this.cardId,
+      amount: amount ?? this.amount,
+      date: date ?? this.date,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (cardId.present) {
+      map['card_id'] = Variable<int>(cardId.value);
+    }
+    if (amount.present) {
+      map['amount'] = Variable<int>(amount.value);
+    }
+    if (date.present) {
+      map['date'] = Variable<int>(
+        $CardPaymentsTable.$converterdate.toSql(date.value),
+      );
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CardPaymentsCompanion(')
+          ..write('id: $id, ')
+          ..write('cardId: $cardId, ')
+          ..write('amount: $amount, ')
+          ..write('date: $date')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $IousTable extends Ious with TableInfo<$IousTable, Iou> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $IousTable(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
   late final GeneratedColumn<int> id = GeneratedColumn<int>(
@@ -2030,14 +2787,23 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
     ),
   );
   @override
-  late final GeneratedColumnWithTypeConverter<EntryKind, String> kind =
+  late final GeneratedColumnWithTypeConverter<IouKind, String> kind =
       GeneratedColumn<String>(
         'kind',
         aliasedName,
         false,
         type: DriftSqlType.string,
         requiredDuringInsert: true,
-      ).withConverter<EntryKind>($EntriesTable.$converterkind);
+      ).withConverter<IouKind>($IousTable.$converterkind);
+  static const VerificationMeta _personMeta = const VerificationMeta('person');
+  @override
+  late final GeneratedColumn<String> person = GeneratedColumn<String>(
+    'person',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
   static const VerificationMeta _amountMeta = const VerificationMeta('amount');
   @override
   late final GeneratedColumn<int> amount = GeneratedColumn<int>(
@@ -2047,20 +2813,6 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _categoryIdMeta = const VerificationMeta(
-    'categoryId',
-  );
-  @override
-  late final GeneratedColumn<int> categoryId = GeneratedColumn<int>(
-    'category_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES categories (id)',
-    ),
-  );
   @override
   late final GeneratedColumnWithTypeConverter<DateTime, int> date =
       GeneratedColumn<int>(
@@ -2069,7 +2821,16 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
         false,
         type: DriftSqlType.int,
         requiredDuringInsert: true,
-      ).withConverter<DateTime>($EntriesTable.$converterdate);
+      ).withConverter<DateTime>($IousTable.$converterdate);
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime?, int> dueOn =
+      GeneratedColumn<int>(
+        'due_on',
+        aliasedName,
+        true,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+      ).withConverter<DateTime?>($IousTable.$converterdueOnn);
   static const VerificationMeta _noteMeta = const VerificationMeta('note');
   @override
   late final GeneratedColumn<String> note = GeneratedColumn<String>(
@@ -2080,38 +2841,37 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
     requiredDuringInsert: true,
   );
   @override
-  late final GeneratedColumnWithTypeConverter<PaymentMode?, String> mode =
-      GeneratedColumn<String>(
-        'mode',
-        aliasedName,
-        true,
-        type: DriftSqlType.string,
-        requiredDuringInsert: false,
-      ).withConverter<PaymentMode?>($EntriesTable.$convertermoden);
-  @override
   List<GeneratedColumn> get $columns => [
     id,
     kind,
+    person,
     amount,
-    categoryId,
     date,
+    dueOn,
     note,
-    mode,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
-  static const String $name = 'entries';
+  static const String $name = 'ious';
   @override
   VerificationContext validateIntegrity(
-    Insertable<Entry> instance, {
+    Insertable<Iou> instance, {
     bool isInserting = false,
   }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('person')) {
+      context.handle(
+        _personMeta,
+        person.isAcceptableOrUnknown(data['person']!, _personMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_personMeta);
     }
     if (data.containsKey('amount')) {
       context.handle(
@@ -2120,14 +2880,6 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
       );
     } else if (isInserting) {
       context.missing(_amountMeta);
-    }
-    if (data.containsKey('category_id')) {
-      context.handle(
-        _categoryIdMeta,
-        categoryId.isAcceptableOrUnknown(data['category_id']!, _categoryIdMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_categoryIdMeta);
     }
     if (data.containsKey('note')) {
       context.handle(
@@ -2143,125 +2895,124 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
   @override
   Set<GeneratedColumn> get $primaryKey => {id};
   @override
-  Entry map(Map<String, dynamic> data, {String? tablePrefix}) {
+  Iou map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return Entry(
+    return Iou(
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}id'],
       )!,
-      kind: $EntriesTable.$converterkind.fromSql(
+      kind: $IousTable.$converterkind.fromSql(
         attachedDatabase.typeMapping.read(
           DriftSqlType.string,
           data['${effectivePrefix}kind'],
         )!,
       ),
+      person: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}person'],
+      )!,
       amount: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}amount'],
       )!,
-      categoryId: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}category_id'],
-      )!,
-      date: $EntriesTable.$converterdate.fromSql(
+      date: $IousTable.$converterdate.fromSql(
         attachedDatabase.typeMapping.read(
           DriftSqlType.int,
           data['${effectivePrefix}date'],
         )!,
       ),
+      dueOn: $IousTable.$converterdueOnn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}due_on'],
+        ),
+      ),
       note: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}note'],
       )!,
-      mode: $EntriesTable.$convertermoden.fromSql(
-        attachedDatabase.typeMapping.read(
-          DriftSqlType.string,
-          data['${effectivePrefix}mode'],
-        ),
-      ),
     );
   }
 
   @override
-  $EntriesTable createAlias(String alias) {
-    return $EntriesTable(attachedDatabase, alias);
+  $IousTable createAlias(String alias) {
+    return $IousTable(attachedDatabase, alias);
   }
 
-  static JsonTypeConverter2<EntryKind, String, String> $converterkind =
-      const EnumNameConverter<EntryKind>(EntryKind.values);
+  static JsonTypeConverter2<IouKind, String, String> $converterkind =
+      const EnumNameConverter<IouKind>(IouKind.values);
   static TypeConverter<DateTime, int> $converterdate = const DateConverter();
-  static JsonTypeConverter2<PaymentMode, String, String> $convertermode =
-      const EnumNameConverter<PaymentMode>(PaymentMode.values);
-  static JsonTypeConverter2<PaymentMode?, String?, String?> $convertermoden =
-      JsonTypeConverter2.asNullable($convertermode);
+  static TypeConverter<DateTime, int> $converterdueOn = const DateConverter();
+  static TypeConverter<DateTime?, int?> $converterdueOnn =
+      NullAwareTypeConverter.wrap($converterdueOn);
 }
 
-class Entry extends DataClass implements Insertable<Entry> {
+class Iou extends DataClass implements Insertable<Iou> {
   final int id;
-  final EntryKind kind;
+  final IouKind kind;
+  final String person;
   final int amount;
-  final int categoryId;
   final DateTime date;
+  final DateTime? dueOn;
   final String note;
-  final PaymentMode? mode;
-  const Entry({
+  const Iou({
     required this.id,
     required this.kind,
+    required this.person,
     required this.amount,
-    required this.categoryId,
     required this.date,
+    this.dueOn,
     required this.note,
-    this.mode,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<int>(id);
     {
-      map['kind'] = Variable<String>($EntriesTable.$converterkind.toSql(kind));
+      map['kind'] = Variable<String>($IousTable.$converterkind.toSql(kind));
     }
+    map['person'] = Variable<String>(person);
     map['amount'] = Variable<int>(amount);
-    map['category_id'] = Variable<int>(categoryId);
     {
-      map['date'] = Variable<int>($EntriesTable.$converterdate.toSql(date));
+      map['date'] = Variable<int>($IousTable.$converterdate.toSql(date));
+    }
+    if (!nullToAbsent || dueOn != null) {
+      map['due_on'] = Variable<int>($IousTable.$converterdueOnn.toSql(dueOn));
     }
     map['note'] = Variable<String>(note);
-    if (!nullToAbsent || mode != null) {
-      map['mode'] = Variable<String>($EntriesTable.$convertermoden.toSql(mode));
-    }
     return map;
   }
 
-  EntriesCompanion toCompanion(bool nullToAbsent) {
-    return EntriesCompanion(
+  IousCompanion toCompanion(bool nullToAbsent) {
+    return IousCompanion(
       id: Value(id),
       kind: Value(kind),
+      person: Value(person),
       amount: Value(amount),
-      categoryId: Value(categoryId),
       date: Value(date),
+      dueOn: dueOn == null && nullToAbsent
+          ? const Value.absent()
+          : Value(dueOn),
       note: Value(note),
-      mode: mode == null && nullToAbsent ? const Value.absent() : Value(mode),
     );
   }
 
-  factory Entry.fromJson(
+  factory Iou.fromJson(
     Map<String, dynamic> json, {
     ValueSerializer? serializer,
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
-    return Entry(
+    return Iou(
       id: serializer.fromJson<int>(json['id']),
-      kind: $EntriesTable.$converterkind.fromJson(
+      kind: $IousTable.$converterkind.fromJson(
         serializer.fromJson<String>(json['kind']),
       ),
+      person: serializer.fromJson<String>(json['person']),
       amount: serializer.fromJson<int>(json['amount']),
-      categoryId: serializer.fromJson<int>(json['categoryId']),
       date: serializer.fromJson<DateTime>(json['date']),
+      dueOn: serializer.fromJson<DateTime?>(json['dueOn']),
       note: serializer.fromJson<String>(json['note']),
-      mode: $EntriesTable.$convertermoden.fromJson(
-        serializer.fromJson<String?>(json['mode']),
-      ),
     );
   }
   @override
@@ -2269,147 +3020,140 @@ class Entry extends DataClass implements Insertable<Entry> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
-      'kind': serializer.toJson<String>(
-        $EntriesTable.$converterkind.toJson(kind),
-      ),
+      'kind': serializer.toJson<String>($IousTable.$converterkind.toJson(kind)),
+      'person': serializer.toJson<String>(person),
       'amount': serializer.toJson<int>(amount),
-      'categoryId': serializer.toJson<int>(categoryId),
       'date': serializer.toJson<DateTime>(date),
+      'dueOn': serializer.toJson<DateTime?>(dueOn),
       'note': serializer.toJson<String>(note),
-      'mode': serializer.toJson<String?>(
-        $EntriesTable.$convertermoden.toJson(mode),
-      ),
     };
   }
 
-  Entry copyWith({
+  Iou copyWith({
     int? id,
-    EntryKind? kind,
+    IouKind? kind,
+    String? person,
     int? amount,
-    int? categoryId,
     DateTime? date,
+    Value<DateTime?> dueOn = const Value.absent(),
     String? note,
-    Value<PaymentMode?> mode = const Value.absent(),
-  }) => Entry(
+  }) => Iou(
     id: id ?? this.id,
     kind: kind ?? this.kind,
+    person: person ?? this.person,
     amount: amount ?? this.amount,
-    categoryId: categoryId ?? this.categoryId,
     date: date ?? this.date,
+    dueOn: dueOn.present ? dueOn.value : this.dueOn,
     note: note ?? this.note,
-    mode: mode.present ? mode.value : this.mode,
   );
-  Entry copyWithCompanion(EntriesCompanion data) {
-    return Entry(
+  Iou copyWithCompanion(IousCompanion data) {
+    return Iou(
       id: data.id.present ? data.id.value : this.id,
       kind: data.kind.present ? data.kind.value : this.kind,
+      person: data.person.present ? data.person.value : this.person,
       amount: data.amount.present ? data.amount.value : this.amount,
-      categoryId: data.categoryId.present
-          ? data.categoryId.value
-          : this.categoryId,
       date: data.date.present ? data.date.value : this.date,
+      dueOn: data.dueOn.present ? data.dueOn.value : this.dueOn,
       note: data.note.present ? data.note.value : this.note,
-      mode: data.mode.present ? data.mode.value : this.mode,
     );
   }
 
   @override
   String toString() {
-    return (StringBuffer('Entry(')
+    return (StringBuffer('Iou(')
           ..write('id: $id, ')
           ..write('kind: $kind, ')
+          ..write('person: $person, ')
           ..write('amount: $amount, ')
-          ..write('categoryId: $categoryId, ')
           ..write('date: $date, ')
-          ..write('note: $note, ')
-          ..write('mode: $mode')
+          ..write('dueOn: $dueOn, ')
+          ..write('note: $note')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, kind, amount, categoryId, date, note, mode);
+  int get hashCode => Object.hash(id, kind, person, amount, date, dueOn, note);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      (other is Entry &&
+      (other is Iou &&
           other.id == this.id &&
           other.kind == this.kind &&
+          other.person == this.person &&
           other.amount == this.amount &&
-          other.categoryId == this.categoryId &&
           other.date == this.date &&
-          other.note == this.note &&
-          other.mode == this.mode);
+          other.dueOn == this.dueOn &&
+          other.note == this.note);
 }
 
-class EntriesCompanion extends UpdateCompanion<Entry> {
+class IousCompanion extends UpdateCompanion<Iou> {
   final Value<int> id;
-  final Value<EntryKind> kind;
+  final Value<IouKind> kind;
+  final Value<String> person;
   final Value<int> amount;
-  final Value<int> categoryId;
   final Value<DateTime> date;
+  final Value<DateTime?> dueOn;
   final Value<String> note;
-  final Value<PaymentMode?> mode;
-  const EntriesCompanion({
+  const IousCompanion({
     this.id = const Value.absent(),
     this.kind = const Value.absent(),
+    this.person = const Value.absent(),
     this.amount = const Value.absent(),
-    this.categoryId = const Value.absent(),
     this.date = const Value.absent(),
+    this.dueOn = const Value.absent(),
     this.note = const Value.absent(),
-    this.mode = const Value.absent(),
   });
-  EntriesCompanion.insert({
+  IousCompanion.insert({
     this.id = const Value.absent(),
-    required EntryKind kind,
+    required IouKind kind,
+    required String person,
     required int amount,
-    required int categoryId,
     required DateTime date,
+    this.dueOn = const Value.absent(),
     required String note,
-    this.mode = const Value.absent(),
   }) : kind = Value(kind),
+       person = Value(person),
        amount = Value(amount),
-       categoryId = Value(categoryId),
        date = Value(date),
        note = Value(note);
-  static Insertable<Entry> custom({
+  static Insertable<Iou> custom({
     Expression<int>? id,
     Expression<String>? kind,
+    Expression<String>? person,
     Expression<int>? amount,
-    Expression<int>? categoryId,
     Expression<int>? date,
+    Expression<int>? dueOn,
     Expression<String>? note,
-    Expression<String>? mode,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (kind != null) 'kind': kind,
+      if (person != null) 'person': person,
       if (amount != null) 'amount': amount,
-      if (categoryId != null) 'category_id': categoryId,
       if (date != null) 'date': date,
+      if (dueOn != null) 'due_on': dueOn,
       if (note != null) 'note': note,
-      if (mode != null) 'mode': mode,
     });
   }
 
-  EntriesCompanion copyWith({
+  IousCompanion copyWith({
     Value<int>? id,
-    Value<EntryKind>? kind,
+    Value<IouKind>? kind,
+    Value<String>? person,
     Value<int>? amount,
-    Value<int>? categoryId,
     Value<DateTime>? date,
+    Value<DateTime?>? dueOn,
     Value<String>? note,
-    Value<PaymentMode?>? mode,
   }) {
-    return EntriesCompanion(
+    return IousCompanion(
       id: id ?? this.id,
       kind: kind ?? this.kind,
+      person: person ?? this.person,
       amount: amount ?? this.amount,
-      categoryId: categoryId ?? this.categoryId,
       date: date ?? this.date,
+      dueOn: dueOn ?? this.dueOn,
       note: note ?? this.note,
-      mode: mode ?? this.mode,
     );
   }
 
@@ -2421,26 +3165,320 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
     }
     if (kind.present) {
       map['kind'] = Variable<String>(
-        $EntriesTable.$converterkind.toSql(kind.value),
+        $IousTable.$converterkind.toSql(kind.value),
       );
+    }
+    if (person.present) {
+      map['person'] = Variable<String>(person.value);
     }
     if (amount.present) {
       map['amount'] = Variable<int>(amount.value);
     }
-    if (categoryId.present) {
-      map['category_id'] = Variable<int>(categoryId.value);
-    }
     if (date.present) {
-      map['date'] = Variable<int>(
-        $EntriesTable.$converterdate.toSql(date.value),
+      map['date'] = Variable<int>($IousTable.$converterdate.toSql(date.value));
+    }
+    if (dueOn.present) {
+      map['due_on'] = Variable<int>(
+        $IousTable.$converterdueOnn.toSql(dueOn.value),
       );
     }
     if (note.present) {
       map['note'] = Variable<String>(note.value);
     }
-    if (mode.present) {
-      map['mode'] = Variable<String>(
-        $EntriesTable.$convertermoden.toSql(mode.value),
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('IousCompanion(')
+          ..write('id: $id, ')
+          ..write('kind: $kind, ')
+          ..write('person: $person, ')
+          ..write('amount: $amount, ')
+          ..write('date: $date, ')
+          ..write('dueOn: $dueOn, ')
+          ..write('note: $note')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $IouPaymentsTable extends IouPayments
+    with TableInfo<$IouPaymentsTable, IouPayment> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $IouPaymentsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _iouIdMeta = const VerificationMeta('iouId');
+  @override
+  late final GeneratedColumn<int> iouId = GeneratedColumn<int>(
+    'iou_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES ious (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _amountMeta = const VerificationMeta('amount');
+  @override
+  late final GeneratedColumn<int> amount = GeneratedColumn<int>(
+    'amount',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> date =
+      GeneratedColumn<int>(
+        'date',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($IouPaymentsTable.$converterdate);
+  @override
+  List<GeneratedColumn> get $columns => [id, iouId, amount, date];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'iou_payments';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<IouPayment> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('iou_id')) {
+      context.handle(
+        _iouIdMeta,
+        iouId.isAcceptableOrUnknown(data['iou_id']!, _iouIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_iouIdMeta);
+    }
+    if (data.containsKey('amount')) {
+      context.handle(
+        _amountMeta,
+        amount.isAcceptableOrUnknown(data['amount']!, _amountMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_amountMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  IouPayment map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return IouPayment(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      iouId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}iou_id'],
+      )!,
+      amount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount'],
+      )!,
+      date: $IouPaymentsTable.$converterdate.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}date'],
+        )!,
+      ),
+    );
+  }
+
+  @override
+  $IouPaymentsTable createAlias(String alias) {
+    return $IouPaymentsTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<DateTime, int> $converterdate = const DateConverter();
+}
+
+class IouPayment extends DataClass implements Insertable<IouPayment> {
+  final int id;
+  final int iouId;
+  final int amount;
+  final DateTime date;
+  const IouPayment({
+    required this.id,
+    required this.iouId,
+    required this.amount,
+    required this.date,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['iou_id'] = Variable<int>(iouId);
+    map['amount'] = Variable<int>(amount);
+    {
+      map['date'] = Variable<int>($IouPaymentsTable.$converterdate.toSql(date));
+    }
+    return map;
+  }
+
+  IouPaymentsCompanion toCompanion(bool nullToAbsent) {
+    return IouPaymentsCompanion(
+      id: Value(id),
+      iouId: Value(iouId),
+      amount: Value(amount),
+      date: Value(date),
+    );
+  }
+
+  factory IouPayment.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return IouPayment(
+      id: serializer.fromJson<int>(json['id']),
+      iouId: serializer.fromJson<int>(json['iouId']),
+      amount: serializer.fromJson<int>(json['amount']),
+      date: serializer.fromJson<DateTime>(json['date']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'iouId': serializer.toJson<int>(iouId),
+      'amount': serializer.toJson<int>(amount),
+      'date': serializer.toJson<DateTime>(date),
+    };
+  }
+
+  IouPayment copyWith({int? id, int? iouId, int? amount, DateTime? date}) =>
+      IouPayment(
+        id: id ?? this.id,
+        iouId: iouId ?? this.iouId,
+        amount: amount ?? this.amount,
+        date: date ?? this.date,
+      );
+  IouPayment copyWithCompanion(IouPaymentsCompanion data) {
+    return IouPayment(
+      id: data.id.present ? data.id.value : this.id,
+      iouId: data.iouId.present ? data.iouId.value : this.iouId,
+      amount: data.amount.present ? data.amount.value : this.amount,
+      date: data.date.present ? data.date.value : this.date,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('IouPayment(')
+          ..write('id: $id, ')
+          ..write('iouId: $iouId, ')
+          ..write('amount: $amount, ')
+          ..write('date: $date')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, iouId, amount, date);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is IouPayment &&
+          other.id == this.id &&
+          other.iouId == this.iouId &&
+          other.amount == this.amount &&
+          other.date == this.date);
+}
+
+class IouPaymentsCompanion extends UpdateCompanion<IouPayment> {
+  final Value<int> id;
+  final Value<int> iouId;
+  final Value<int> amount;
+  final Value<DateTime> date;
+  const IouPaymentsCompanion({
+    this.id = const Value.absent(),
+    this.iouId = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.date = const Value.absent(),
+  });
+  IouPaymentsCompanion.insert({
+    this.id = const Value.absent(),
+    required int iouId,
+    required int amount,
+    required DateTime date,
+  }) : iouId = Value(iouId),
+       amount = Value(amount),
+       date = Value(date);
+  static Insertable<IouPayment> custom({
+    Expression<int>? id,
+    Expression<int>? iouId,
+    Expression<int>? amount,
+    Expression<int>? date,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (iouId != null) 'iou_id': iouId,
+      if (amount != null) 'amount': amount,
+      if (date != null) 'date': date,
+    });
+  }
+
+  IouPaymentsCompanion copyWith({
+    Value<int>? id,
+    Value<int>? iouId,
+    Value<int>? amount,
+    Value<DateTime>? date,
+  }) {
+    return IouPaymentsCompanion(
+      id: id ?? this.id,
+      iouId: iouId ?? this.iouId,
+      amount: amount ?? this.amount,
+      date: date ?? this.date,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (iouId.present) {
+      map['iou_id'] = Variable<int>(iouId.value);
+    }
+    if (amount.present) {
+      map['amount'] = Variable<int>(amount.value);
+    }
+    if (date.present) {
+      map['date'] = Variable<int>(
+        $IouPaymentsTable.$converterdate.toSql(date.value),
       );
     }
     return map;
@@ -2448,14 +3486,501 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
 
   @override
   String toString() {
-    return (StringBuffer('EntriesCompanion(')
+    return (StringBuffer('IouPaymentsCompanion(')
           ..write('id: $id, ')
-          ..write('kind: $kind, ')
+          ..write('iouId: $iouId, ')
           ..write('amount: $amount, ')
-          ..write('categoryId: $categoryId, ')
-          ..write('date: $date, ')
+          ..write('date: $date')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $AssetsTable extends Assets with TableInfo<$AssetsTable, Asset> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AssetsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<AssetType, String> type =
+      GeneratedColumn<String>(
+        'type',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<AssetType>($AssetsTable.$convertertype);
+  static const VerificationMeta _valueMeta = const VerificationMeta('value');
+  @override
+  late final GeneratedColumn<int> value = GeneratedColumn<int>(
+    'value',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> valuedOn =
+      GeneratedColumn<int>(
+        'valued_on',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($AssetsTable.$convertervaluedOn);
+  static const VerificationMeta _growthMeta = const VerificationMeta('growth');
+  @override
+  late final GeneratedColumn<double> growth = GeneratedColumn<double>(
+    'growth',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _loanIdMeta = const VerificationMeta('loanId');
+  @override
+  late final GeneratedColumn<int> loanId = GeneratedColumn<int>(
+    'loan_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES loans (id) ON DELETE SET NULL',
+    ),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    name,
+    type,
+    value,
+    valuedOn,
+    growth,
+    note,
+    loanId,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'assets';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Asset> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('value')) {
+      context.handle(
+        _valueMeta,
+        value.isAcceptableOrUnknown(data['value']!, _valueMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_valueMeta);
+    }
+    if (data.containsKey('growth')) {
+      context.handle(
+        _growthMeta,
+        growth.isAcceptableOrUnknown(data['growth']!, _growthMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_growthMeta);
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_noteMeta);
+    }
+    if (data.containsKey('loan_id')) {
+      context.handle(
+        _loanIdMeta,
+        loanId.isAcceptableOrUnknown(data['loan_id']!, _loanIdMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Asset map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Asset(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      type: $AssetsTable.$convertertype.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}type'],
+        )!,
+      ),
+      value: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}value'],
+      )!,
+      valuedOn: $AssetsTable.$convertervaluedOn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}valued_on'],
+        )!,
+      ),
+      growth: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}growth'],
+      )!,
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      )!,
+      loanId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}loan_id'],
+      ),
+    );
+  }
+
+  @override
+  $AssetsTable createAlias(String alias) {
+    return $AssetsTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<AssetType, String, String> $convertertype =
+      const EnumNameConverter<AssetType>(AssetType.values);
+  static TypeConverter<DateTime, int> $convertervaluedOn =
+      const DateConverter();
+}
+
+class Asset extends DataClass implements Insertable<Asset> {
+  final int id;
+  final String name;
+  final AssetType type;
+  final int value;
+  final DateTime valuedOn;
+  final double growth;
+  final String note;
+  final int? loanId;
+  const Asset({
+    required this.id,
+    required this.name,
+    required this.type,
+    required this.value,
+    required this.valuedOn,
+    required this.growth,
+    required this.note,
+    this.loanId,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['name'] = Variable<String>(name);
+    {
+      map['type'] = Variable<String>($AssetsTable.$convertertype.toSql(type));
+    }
+    map['value'] = Variable<int>(value);
+    {
+      map['valued_on'] = Variable<int>(
+        $AssetsTable.$convertervaluedOn.toSql(valuedOn),
+      );
+    }
+    map['growth'] = Variable<double>(growth);
+    map['note'] = Variable<String>(note);
+    if (!nullToAbsent || loanId != null) {
+      map['loan_id'] = Variable<int>(loanId);
+    }
+    return map;
+  }
+
+  AssetsCompanion toCompanion(bool nullToAbsent) {
+    return AssetsCompanion(
+      id: Value(id),
+      name: Value(name),
+      type: Value(type),
+      value: Value(value),
+      valuedOn: Value(valuedOn),
+      growth: Value(growth),
+      note: Value(note),
+      loanId: loanId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(loanId),
+    );
+  }
+
+  factory Asset.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Asset(
+      id: serializer.fromJson<int>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      type: $AssetsTable.$convertertype.fromJson(
+        serializer.fromJson<String>(json['type']),
+      ),
+      value: serializer.fromJson<int>(json['value']),
+      valuedOn: serializer.fromJson<DateTime>(json['valuedOn']),
+      growth: serializer.fromJson<double>(json['growth']),
+      note: serializer.fromJson<String>(json['note']),
+      loanId: serializer.fromJson<int?>(json['loanId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'name': serializer.toJson<String>(name),
+      'type': serializer.toJson<String>(
+        $AssetsTable.$convertertype.toJson(type),
+      ),
+      'value': serializer.toJson<int>(value),
+      'valuedOn': serializer.toJson<DateTime>(valuedOn),
+      'growth': serializer.toJson<double>(growth),
+      'note': serializer.toJson<String>(note),
+      'loanId': serializer.toJson<int?>(loanId),
+    };
+  }
+
+  Asset copyWith({
+    int? id,
+    String? name,
+    AssetType? type,
+    int? value,
+    DateTime? valuedOn,
+    double? growth,
+    String? note,
+    Value<int?> loanId = const Value.absent(),
+  }) => Asset(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    type: type ?? this.type,
+    value: value ?? this.value,
+    valuedOn: valuedOn ?? this.valuedOn,
+    growth: growth ?? this.growth,
+    note: note ?? this.note,
+    loanId: loanId.present ? loanId.value : this.loanId,
+  );
+  Asset copyWithCompanion(AssetsCompanion data) {
+    return Asset(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      type: data.type.present ? data.type.value : this.type,
+      value: data.value.present ? data.value.value : this.value,
+      valuedOn: data.valuedOn.present ? data.valuedOn.value : this.valuedOn,
+      growth: data.growth.present ? data.growth.value : this.growth,
+      note: data.note.present ? data.note.value : this.note,
+      loanId: data.loanId.present ? data.loanId.value : this.loanId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Asset(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('type: $type, ')
+          ..write('value: $value, ')
+          ..write('valuedOn: $valuedOn, ')
+          ..write('growth: $growth, ')
           ..write('note: $note, ')
-          ..write('mode: $mode')
+          ..write('loanId: $loanId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, name, type, value, valuedOn, growth, note, loanId);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Asset &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.type == this.type &&
+          other.value == this.value &&
+          other.valuedOn == this.valuedOn &&
+          other.growth == this.growth &&
+          other.note == this.note &&
+          other.loanId == this.loanId);
+}
+
+class AssetsCompanion extends UpdateCompanion<Asset> {
+  final Value<int> id;
+  final Value<String> name;
+  final Value<AssetType> type;
+  final Value<int> value;
+  final Value<DateTime> valuedOn;
+  final Value<double> growth;
+  final Value<String> note;
+  final Value<int?> loanId;
+  const AssetsCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.type = const Value.absent(),
+    this.value = const Value.absent(),
+    this.valuedOn = const Value.absent(),
+    this.growth = const Value.absent(),
+    this.note = const Value.absent(),
+    this.loanId = const Value.absent(),
+  });
+  AssetsCompanion.insert({
+    this.id = const Value.absent(),
+    required String name,
+    required AssetType type,
+    required int value,
+    required DateTime valuedOn,
+    required double growth,
+    required String note,
+    this.loanId = const Value.absent(),
+  }) : name = Value(name),
+       type = Value(type),
+       value = Value(value),
+       valuedOn = Value(valuedOn),
+       growth = Value(growth),
+       note = Value(note);
+  static Insertable<Asset> custom({
+    Expression<int>? id,
+    Expression<String>? name,
+    Expression<String>? type,
+    Expression<int>? value,
+    Expression<int>? valuedOn,
+    Expression<double>? growth,
+    Expression<String>? note,
+    Expression<int>? loanId,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (type != null) 'type': type,
+      if (value != null) 'value': value,
+      if (valuedOn != null) 'valued_on': valuedOn,
+      if (growth != null) 'growth': growth,
+      if (note != null) 'note': note,
+      if (loanId != null) 'loan_id': loanId,
+    });
+  }
+
+  AssetsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? name,
+    Value<AssetType>? type,
+    Value<int>? value,
+    Value<DateTime>? valuedOn,
+    Value<double>? growth,
+    Value<String>? note,
+    Value<int?>? loanId,
+  }) {
+    return AssetsCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      type: type ?? this.type,
+      value: value ?? this.value,
+      valuedOn: valuedOn ?? this.valuedOn,
+      growth: growth ?? this.growth,
+      note: note ?? this.note,
+      loanId: loanId ?? this.loanId,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (type.present) {
+      map['type'] = Variable<String>(
+        $AssetsTable.$convertertype.toSql(type.value),
+      );
+    }
+    if (value.present) {
+      map['value'] = Variable<int>(value.value);
+    }
+    if (valuedOn.present) {
+      map['valued_on'] = Variable<int>(
+        $AssetsTable.$convertervaluedOn.toSql(valuedOn.value),
+      );
+    }
+    if (growth.present) {
+      map['growth'] = Variable<double>(growth.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (loanId.present) {
+      map['loan_id'] = Variable<int>(loanId.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AssetsCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('type: $type, ')
+          ..write('value: $value, ')
+          ..write('valuedOn: $valuedOn, ')
+          ..write('growth: $growth, ')
+          ..write('note: $note, ')
+          ..write('loanId: $loanId')
           ..write(')'))
         .toString();
   }
@@ -2548,6 +4073,69 @@ class $RecurringsTable extends Recurrings
         type: DriftSqlType.int,
         requiredDuringInsert: true,
       ).withConverter<DateTime>($RecurringsTable.$converternextDate);
+  static const VerificationMeta _cardIdMeta = const VerificationMeta('cardId');
+  @override
+  late final GeneratedColumn<int> cardId = GeneratedColumn<int>(
+    'card_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES cards (id) ON DELETE SET NULL',
+    ),
+  );
+  static const VerificationMeta _assetIdMeta = const VerificationMeta(
+    'assetId',
+  );
+  @override
+  late final GeneratedColumn<int> assetId = GeneratedColumn<int>(
+    'asset_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES assets (id) ON DELETE SET NULL',
+    ),
+  );
+  static const VerificationMeta _reminderDaysMeta = const VerificationMeta(
+    'reminderDays',
+  );
+  @override
+  late final GeneratedColumn<String> reminderDays = GeneratedColumn<String>(
+    'reminder_days',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _everyMonthsMeta = const VerificationMeta(
+    'everyMonths',
+  );
+  @override
+  late final GeneratedColumn<int> everyMonths = GeneratedColumn<int>(
+    'every_months',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _variesMeta = const VerificationMeta('varies');
+  @override
+  late final GeneratedColumn<bool> varies = GeneratedColumn<bool>(
+    'varies',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("varies" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -2558,6 +4146,11 @@ class $RecurringsTable extends Recurrings
     mode,
     day,
     nextDate,
+    cardId,
+    assetId,
+    reminderDays,
+    everyMonths,
+    varies,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2606,6 +4199,42 @@ class $RecurringsTable extends Recurrings
     } else if (isInserting) {
       context.missing(_dayMeta);
     }
+    if (data.containsKey('card_id')) {
+      context.handle(
+        _cardIdMeta,
+        cardId.isAcceptableOrUnknown(data['card_id']!, _cardIdMeta),
+      );
+    }
+    if (data.containsKey('asset_id')) {
+      context.handle(
+        _assetIdMeta,
+        assetId.isAcceptableOrUnknown(data['asset_id']!, _assetIdMeta),
+      );
+    }
+    if (data.containsKey('reminder_days')) {
+      context.handle(
+        _reminderDaysMeta,
+        reminderDays.isAcceptableOrUnknown(
+          data['reminder_days']!,
+          _reminderDaysMeta,
+        ),
+      );
+    }
+    if (data.containsKey('every_months')) {
+      context.handle(
+        _everyMonthsMeta,
+        everyMonths.isAcceptableOrUnknown(
+          data['every_months']!,
+          _everyMonthsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('varies')) {
+      context.handle(
+        _variesMeta,
+        varies.isAcceptableOrUnknown(data['varies']!, _variesMeta),
+      );
+    }
     return context;
   }
 
@@ -2653,6 +4282,26 @@ class $RecurringsTable extends Recurrings
           data['${effectivePrefix}next_date'],
         )!,
       ),
+      cardId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}card_id'],
+      ),
+      assetId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}asset_id'],
+      ),
+      reminderDays: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reminder_days'],
+      )!,
+      everyMonths: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}every_months'],
+      )!,
+      varies: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}varies'],
+      )!,
     );
   }
 
@@ -2680,6 +4329,15 @@ class Recurring extends DataClass implements Insertable<Recurring> {
   final PaymentMode? mode;
   final int day;
   final DateTime nextDate;
+  final int? cardId;
+  final int? assetId;
+  final String reminderDays;
+
+  /// Months between two of them: 1, 2, 3, 6 or 12.
+  final int everyMonths;
+
+  /// The amount differs each time, as with an electricity bill.
+  final bool varies;
   const Recurring({
     required this.id,
     required this.kind,
@@ -2689,6 +4347,11 @@ class Recurring extends DataClass implements Insertable<Recurring> {
     this.mode,
     required this.day,
     required this.nextDate,
+    this.cardId,
+    this.assetId,
+    required this.reminderDays,
+    required this.everyMonths,
+    required this.varies,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2713,6 +4376,15 @@ class Recurring extends DataClass implements Insertable<Recurring> {
         $RecurringsTable.$converternextDate.toSql(nextDate),
       );
     }
+    if (!nullToAbsent || cardId != null) {
+      map['card_id'] = Variable<int>(cardId);
+    }
+    if (!nullToAbsent || assetId != null) {
+      map['asset_id'] = Variable<int>(assetId);
+    }
+    map['reminder_days'] = Variable<String>(reminderDays);
+    map['every_months'] = Variable<int>(everyMonths);
+    map['varies'] = Variable<bool>(varies);
     return map;
   }
 
@@ -2726,6 +4398,15 @@ class Recurring extends DataClass implements Insertable<Recurring> {
       mode: mode == null && nullToAbsent ? const Value.absent() : Value(mode),
       day: Value(day),
       nextDate: Value(nextDate),
+      cardId: cardId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(cardId),
+      assetId: assetId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(assetId),
+      reminderDays: Value(reminderDays),
+      everyMonths: Value(everyMonths),
+      varies: Value(varies),
     );
   }
 
@@ -2747,6 +4428,11 @@ class Recurring extends DataClass implements Insertable<Recurring> {
       ),
       day: serializer.fromJson<int>(json['day']),
       nextDate: serializer.fromJson<DateTime>(json['nextDate']),
+      cardId: serializer.fromJson<int?>(json['cardId']),
+      assetId: serializer.fromJson<int?>(json['assetId']),
+      reminderDays: serializer.fromJson<String>(json['reminderDays']),
+      everyMonths: serializer.fromJson<int>(json['everyMonths']),
+      varies: serializer.fromJson<bool>(json['varies']),
     );
   }
   @override
@@ -2765,6 +4451,11 @@ class Recurring extends DataClass implements Insertable<Recurring> {
       ),
       'day': serializer.toJson<int>(day),
       'nextDate': serializer.toJson<DateTime>(nextDate),
+      'cardId': serializer.toJson<int?>(cardId),
+      'assetId': serializer.toJson<int?>(assetId),
+      'reminderDays': serializer.toJson<String>(reminderDays),
+      'everyMonths': serializer.toJson<int>(everyMonths),
+      'varies': serializer.toJson<bool>(varies),
     };
   }
 
@@ -2777,6 +4468,11 @@ class Recurring extends DataClass implements Insertable<Recurring> {
     Value<PaymentMode?> mode = const Value.absent(),
     int? day,
     DateTime? nextDate,
+    Value<int?> cardId = const Value.absent(),
+    Value<int?> assetId = const Value.absent(),
+    String? reminderDays,
+    int? everyMonths,
+    bool? varies,
   }) => Recurring(
     id: id ?? this.id,
     kind: kind ?? this.kind,
@@ -2786,6 +4482,11 @@ class Recurring extends DataClass implements Insertable<Recurring> {
     mode: mode.present ? mode.value : this.mode,
     day: day ?? this.day,
     nextDate: nextDate ?? this.nextDate,
+    cardId: cardId.present ? cardId.value : this.cardId,
+    assetId: assetId.present ? assetId.value : this.assetId,
+    reminderDays: reminderDays ?? this.reminderDays,
+    everyMonths: everyMonths ?? this.everyMonths,
+    varies: varies ?? this.varies,
   );
   Recurring copyWithCompanion(RecurringsCompanion data) {
     return Recurring(
@@ -2799,6 +4500,15 @@ class Recurring extends DataClass implements Insertable<Recurring> {
       mode: data.mode.present ? data.mode.value : this.mode,
       day: data.day.present ? data.day.value : this.day,
       nextDate: data.nextDate.present ? data.nextDate.value : this.nextDate,
+      cardId: data.cardId.present ? data.cardId.value : this.cardId,
+      assetId: data.assetId.present ? data.assetId.value : this.assetId,
+      reminderDays: data.reminderDays.present
+          ? data.reminderDays.value
+          : this.reminderDays,
+      everyMonths: data.everyMonths.present
+          ? data.everyMonths.value
+          : this.everyMonths,
+      varies: data.varies.present ? data.varies.value : this.varies,
     );
   }
 
@@ -2812,14 +4522,32 @@ class Recurring extends DataClass implements Insertable<Recurring> {
           ..write('note: $note, ')
           ..write('mode: $mode, ')
           ..write('day: $day, ')
-          ..write('nextDate: $nextDate')
+          ..write('nextDate: $nextDate, ')
+          ..write('cardId: $cardId, ')
+          ..write('assetId: $assetId, ')
+          ..write('reminderDays: $reminderDays, ')
+          ..write('everyMonths: $everyMonths, ')
+          ..write('varies: $varies')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, kind, amount, categoryId, note, mode, day, nextDate);
+  int get hashCode => Object.hash(
+    id,
+    kind,
+    amount,
+    categoryId,
+    note,
+    mode,
+    day,
+    nextDate,
+    cardId,
+    assetId,
+    reminderDays,
+    everyMonths,
+    varies,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -2831,7 +4559,12 @@ class Recurring extends DataClass implements Insertable<Recurring> {
           other.note == this.note &&
           other.mode == this.mode &&
           other.day == this.day &&
-          other.nextDate == this.nextDate);
+          other.nextDate == this.nextDate &&
+          other.cardId == this.cardId &&
+          other.assetId == this.assetId &&
+          other.reminderDays == this.reminderDays &&
+          other.everyMonths == this.everyMonths &&
+          other.varies == this.varies);
 }
 
 class RecurringsCompanion extends UpdateCompanion<Recurring> {
@@ -2843,6 +4576,11 @@ class RecurringsCompanion extends UpdateCompanion<Recurring> {
   final Value<PaymentMode?> mode;
   final Value<int> day;
   final Value<DateTime> nextDate;
+  final Value<int?> cardId;
+  final Value<int?> assetId;
+  final Value<String> reminderDays;
+  final Value<int> everyMonths;
+  final Value<bool> varies;
   const RecurringsCompanion({
     this.id = const Value.absent(),
     this.kind = const Value.absent(),
@@ -2852,6 +4590,11 @@ class RecurringsCompanion extends UpdateCompanion<Recurring> {
     this.mode = const Value.absent(),
     this.day = const Value.absent(),
     this.nextDate = const Value.absent(),
+    this.cardId = const Value.absent(),
+    this.assetId = const Value.absent(),
+    this.reminderDays = const Value.absent(),
+    this.everyMonths = const Value.absent(),
+    this.varies = const Value.absent(),
   });
   RecurringsCompanion.insert({
     this.id = const Value.absent(),
@@ -2862,6 +4605,11 @@ class RecurringsCompanion extends UpdateCompanion<Recurring> {
     this.mode = const Value.absent(),
     required int day,
     required DateTime nextDate,
+    this.cardId = const Value.absent(),
+    this.assetId = const Value.absent(),
+    this.reminderDays = const Value.absent(),
+    this.everyMonths = const Value.absent(),
+    this.varies = const Value.absent(),
   }) : kind = Value(kind),
        amount = Value(amount),
        categoryId = Value(categoryId),
@@ -2877,6 +4625,11 @@ class RecurringsCompanion extends UpdateCompanion<Recurring> {
     Expression<String>? mode,
     Expression<int>? day,
     Expression<int>? nextDate,
+    Expression<int>? cardId,
+    Expression<int>? assetId,
+    Expression<String>? reminderDays,
+    Expression<int>? everyMonths,
+    Expression<bool>? varies,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -2887,6 +4640,11 @@ class RecurringsCompanion extends UpdateCompanion<Recurring> {
       if (mode != null) 'mode': mode,
       if (day != null) 'day': day,
       if (nextDate != null) 'next_date': nextDate,
+      if (cardId != null) 'card_id': cardId,
+      if (assetId != null) 'asset_id': assetId,
+      if (reminderDays != null) 'reminder_days': reminderDays,
+      if (everyMonths != null) 'every_months': everyMonths,
+      if (varies != null) 'varies': varies,
     });
   }
 
@@ -2899,6 +4657,11 @@ class RecurringsCompanion extends UpdateCompanion<Recurring> {
     Value<PaymentMode?>? mode,
     Value<int>? day,
     Value<DateTime>? nextDate,
+    Value<int?>? cardId,
+    Value<int?>? assetId,
+    Value<String>? reminderDays,
+    Value<int>? everyMonths,
+    Value<bool>? varies,
   }) {
     return RecurringsCompanion(
       id: id ?? this.id,
@@ -2909,6 +4672,11 @@ class RecurringsCompanion extends UpdateCompanion<Recurring> {
       mode: mode ?? this.mode,
       day: day ?? this.day,
       nextDate: nextDate ?? this.nextDate,
+      cardId: cardId ?? this.cardId,
+      assetId: assetId ?? this.assetId,
+      reminderDays: reminderDays ?? this.reminderDays,
+      everyMonths: everyMonths ?? this.everyMonths,
+      varies: varies ?? this.varies,
     );
   }
 
@@ -2945,6 +4713,21 @@ class RecurringsCompanion extends UpdateCompanion<Recurring> {
         $RecurringsTable.$converternextDate.toSql(nextDate.value),
       );
     }
+    if (cardId.present) {
+      map['card_id'] = Variable<int>(cardId.value);
+    }
+    if (assetId.present) {
+      map['asset_id'] = Variable<int>(assetId.value);
+    }
+    if (reminderDays.present) {
+      map['reminder_days'] = Variable<String>(reminderDays.value);
+    }
+    if (everyMonths.present) {
+      map['every_months'] = Variable<int>(everyMonths.value);
+    }
+    if (varies.present) {
+      map['varies'] = Variable<bool>(varies.value);
+    }
     return map;
   }
 
@@ -2958,17 +4741,22 @@ class RecurringsCompanion extends UpdateCompanion<Recurring> {
           ..write('note: $note, ')
           ..write('mode: $mode, ')
           ..write('day: $day, ')
-          ..write('nextDate: $nextDate')
+          ..write('nextDate: $nextDate, ')
+          ..write('cardId: $cardId, ')
+          ..write('assetId: $assetId, ')
+          ..write('reminderDays: $reminderDays, ')
+          ..write('everyMonths: $everyMonths, ')
+          ..write('varies: $varies')
           ..write(')'))
         .toString();
   }
 }
 
-class $AssetsTable extends Assets with TableInfo<$AssetsTable, Asset> {
+class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
-  $AssetsTable(this.attachedDatabase, [this._alias]);
+  $EntriesTable(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
   late final GeneratedColumn<int> id = GeneratedColumn<int>(
@@ -2982,51 +4770,47 @@ class $AssetsTable extends Assets with TableInfo<$AssetsTable, Asset> {
       'PRIMARY KEY AUTOINCREMENT',
     ),
   );
-  static const VerificationMeta _nameMeta = const VerificationMeta('name');
   @override
-  late final GeneratedColumn<String> name = GeneratedColumn<String>(
-    'name',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  @override
-  late final GeneratedColumnWithTypeConverter<AssetType, String> type =
+  late final GeneratedColumnWithTypeConverter<EntryKind, String> kind =
       GeneratedColumn<String>(
-        'type',
+        'kind',
         aliasedName,
         false,
         type: DriftSqlType.string,
         requiredDuringInsert: true,
-      ).withConverter<AssetType>($AssetsTable.$convertertype);
-  static const VerificationMeta _valueMeta = const VerificationMeta('value');
+      ).withConverter<EntryKind>($EntriesTable.$converterkind);
+  static const VerificationMeta _amountMeta = const VerificationMeta('amount');
   @override
-  late final GeneratedColumn<int> value = GeneratedColumn<int>(
-    'value',
+  late final GeneratedColumn<int> amount = GeneratedColumn<int>(
+    'amount',
     aliasedName,
     false,
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _categoryIdMeta = const VerificationMeta(
+    'categoryId',
+  );
   @override
-  late final GeneratedColumnWithTypeConverter<DateTime, int> valuedOn =
+  late final GeneratedColumn<int> categoryId = GeneratedColumn<int>(
+    'category_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES categories (id)',
+    ),
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> date =
       GeneratedColumn<int>(
-        'valued_on',
+        'date',
         aliasedName,
         false,
         type: DriftSqlType.int,
         requiredDuringInsert: true,
-      ).withConverter<DateTime>($AssetsTable.$convertervaluedOn);
-  static const VerificationMeta _growthMeta = const VerificationMeta('growth');
-  @override
-  late final GeneratedColumn<double> growth = GeneratedColumn<double>(
-    'growth',
-    aliasedName,
-    false,
-    type: DriftSqlType.double,
-    requiredDuringInsert: true,
-  );
+      ).withConverter<DateTime>($EntriesTable.$converterdate);
   static const VerificationMeta _noteMeta = const VerificationMeta('note');
   @override
   late final GeneratedColumn<String> note = GeneratedColumn<String>(
@@ -3037,23 +4821,75 @@ class $AssetsTable extends Assets with TableInfo<$AssetsTable, Asset> {
     requiredDuringInsert: true,
   );
   @override
+  late final GeneratedColumnWithTypeConverter<PaymentMode?, String> mode =
+      GeneratedColumn<String>(
+        'mode',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      ).withConverter<PaymentMode?>($EntriesTable.$convertermoden);
+  static const VerificationMeta _cardIdMeta = const VerificationMeta('cardId');
+  @override
+  late final GeneratedColumn<int> cardId = GeneratedColumn<int>(
+    'card_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES cards (id) ON DELETE SET NULL',
+    ),
+  );
+  static const VerificationMeta _assetIdMeta = const VerificationMeta(
+    'assetId',
+  );
+  @override
+  late final GeneratedColumn<int> assetId = GeneratedColumn<int>(
+    'asset_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES assets (id) ON DELETE SET NULL',
+    ),
+  );
+  static const VerificationMeta _recurringIdMeta = const VerificationMeta(
+    'recurringId',
+  );
+  @override
+  late final GeneratedColumn<int> recurringId = GeneratedColumn<int>(
+    'recurring_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES recurrings (id) ON DELETE SET NULL',
+    ),
+  );
+  @override
   List<GeneratedColumn> get $columns => [
     id,
-    name,
-    type,
-    value,
-    valuedOn,
-    growth,
+    kind,
+    amount,
+    categoryId,
+    date,
     note,
+    mode,
+    cardId,
+    assetId,
+    recurringId,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
-  static const String $name = 'assets';
+  static const String $name = 'entries';
   @override
   VerificationContext validateIntegrity(
-    Insertable<Asset> instance, {
+    Insertable<Entry> instance, {
     bool isInserting = false,
   }) {
     final context = VerificationContext();
@@ -3061,29 +4897,21 @@ class $AssetsTable extends Assets with TableInfo<$AssetsTable, Asset> {
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     }
-    if (data.containsKey('name')) {
+    if (data.containsKey('amount')) {
       context.handle(
-        _nameMeta,
-        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+        _amountMeta,
+        amount.isAcceptableOrUnknown(data['amount']!, _amountMeta),
       );
     } else if (isInserting) {
-      context.missing(_nameMeta);
+      context.missing(_amountMeta);
     }
-    if (data.containsKey('value')) {
+    if (data.containsKey('category_id')) {
       context.handle(
-        _valueMeta,
-        value.isAcceptableOrUnknown(data['value']!, _valueMeta),
+        _categoryIdMeta,
+        categoryId.isAcceptableOrUnknown(data['category_id']!, _categoryIdMeta),
       );
     } else if (isInserting) {
-      context.missing(_valueMeta);
-    }
-    if (data.containsKey('growth')) {
-      context.handle(
-        _growthMeta,
-        growth.isAcceptableOrUnknown(data['growth']!, _growthMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_growthMeta);
+      context.missing(_categoryIdMeta);
     }
     if (data.containsKey('note')) {
       context.handle(
@@ -3093,124 +4921,195 @@ class $AssetsTable extends Assets with TableInfo<$AssetsTable, Asset> {
     } else if (isInserting) {
       context.missing(_noteMeta);
     }
+    if (data.containsKey('card_id')) {
+      context.handle(
+        _cardIdMeta,
+        cardId.isAcceptableOrUnknown(data['card_id']!, _cardIdMeta),
+      );
+    }
+    if (data.containsKey('asset_id')) {
+      context.handle(
+        _assetIdMeta,
+        assetId.isAcceptableOrUnknown(data['asset_id']!, _assetIdMeta),
+      );
+    }
+    if (data.containsKey('recurring_id')) {
+      context.handle(
+        _recurringIdMeta,
+        recurringId.isAcceptableOrUnknown(
+          data['recurring_id']!,
+          _recurringIdMeta,
+        ),
+      );
+    }
     return context;
   }
 
   @override
   Set<GeneratedColumn> get $primaryKey => {id};
   @override
-  Asset map(Map<String, dynamic> data, {String? tablePrefix}) {
+  Entry map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return Asset(
+    return Entry(
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}id'],
       )!,
-      name: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}name'],
-      )!,
-      type: $AssetsTable.$convertertype.fromSql(
+      kind: $EntriesTable.$converterkind.fromSql(
         attachedDatabase.typeMapping.read(
           DriftSqlType.string,
-          data['${effectivePrefix}type'],
+          data['${effectivePrefix}kind'],
         )!,
       ),
-      value: attachedDatabase.typeMapping.read(
+      amount: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
-        data['${effectivePrefix}value'],
+        data['${effectivePrefix}amount'],
       )!,
-      valuedOn: $AssetsTable.$convertervaluedOn.fromSql(
+      categoryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}category_id'],
+      )!,
+      date: $EntriesTable.$converterdate.fromSql(
         attachedDatabase.typeMapping.read(
           DriftSqlType.int,
-          data['${effectivePrefix}valued_on'],
+          data['${effectivePrefix}date'],
         )!,
       ),
-      growth: attachedDatabase.typeMapping.read(
-        DriftSqlType.double,
-        data['${effectivePrefix}growth'],
-      )!,
       note: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}note'],
       )!,
+      mode: $EntriesTable.$convertermoden.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}mode'],
+        ),
+      ),
+      cardId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}card_id'],
+      ),
+      assetId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}asset_id'],
+      ),
+      recurringId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}recurring_id'],
+      ),
     );
   }
 
   @override
-  $AssetsTable createAlias(String alias) {
-    return $AssetsTable(attachedDatabase, alias);
+  $EntriesTable createAlias(String alias) {
+    return $EntriesTable(attachedDatabase, alias);
   }
 
-  static JsonTypeConverter2<AssetType, String, String> $convertertype =
-      const EnumNameConverter<AssetType>(AssetType.values);
-  static TypeConverter<DateTime, int> $convertervaluedOn =
-      const DateConverter();
+  static JsonTypeConverter2<EntryKind, String, String> $converterkind =
+      const EnumNameConverter<EntryKind>(EntryKind.values);
+  static TypeConverter<DateTime, int> $converterdate = const DateConverter();
+  static JsonTypeConverter2<PaymentMode, String, String> $convertermode =
+      const EnumNameConverter<PaymentMode>(PaymentMode.values);
+  static JsonTypeConverter2<PaymentMode?, String?, String?> $convertermoden =
+      JsonTypeConverter2.asNullable($convertermode);
 }
 
-class Asset extends DataClass implements Insertable<Asset> {
+class Entry extends DataClass implements Insertable<Entry> {
   final int id;
-  final String name;
-  final AssetType type;
-  final int value;
-  final DateTime valuedOn;
-  final double growth;
+  final EntryKind kind;
+  final int amount;
+  final int categoryId;
+  final DateTime date;
   final String note;
-  const Asset({
+  final PaymentMode? mode;
+  final int? cardId;
+
+  /// The property a rent entry belongs to.
+  final int? assetId;
+
+  /// The repeating entry this came from. Its estimate is read from these.
+  final int? recurringId;
+  const Entry({
     required this.id,
-    required this.name,
-    required this.type,
-    required this.value,
-    required this.valuedOn,
-    required this.growth,
+    required this.kind,
+    required this.amount,
+    required this.categoryId,
+    required this.date,
     required this.note,
+    this.mode,
+    this.cardId,
+    this.assetId,
+    this.recurringId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<int>(id);
-    map['name'] = Variable<String>(name);
     {
-      map['type'] = Variable<String>($AssetsTable.$convertertype.toSql(type));
+      map['kind'] = Variable<String>($EntriesTable.$converterkind.toSql(kind));
     }
-    map['value'] = Variable<int>(value);
+    map['amount'] = Variable<int>(amount);
+    map['category_id'] = Variable<int>(categoryId);
     {
-      map['valued_on'] = Variable<int>(
-        $AssetsTable.$convertervaluedOn.toSql(valuedOn),
-      );
+      map['date'] = Variable<int>($EntriesTable.$converterdate.toSql(date));
     }
-    map['growth'] = Variable<double>(growth);
     map['note'] = Variable<String>(note);
+    if (!nullToAbsent || mode != null) {
+      map['mode'] = Variable<String>($EntriesTable.$convertermoden.toSql(mode));
+    }
+    if (!nullToAbsent || cardId != null) {
+      map['card_id'] = Variable<int>(cardId);
+    }
+    if (!nullToAbsent || assetId != null) {
+      map['asset_id'] = Variable<int>(assetId);
+    }
+    if (!nullToAbsent || recurringId != null) {
+      map['recurring_id'] = Variable<int>(recurringId);
+    }
     return map;
   }
 
-  AssetsCompanion toCompanion(bool nullToAbsent) {
-    return AssetsCompanion(
+  EntriesCompanion toCompanion(bool nullToAbsent) {
+    return EntriesCompanion(
       id: Value(id),
-      name: Value(name),
-      type: Value(type),
-      value: Value(value),
-      valuedOn: Value(valuedOn),
-      growth: Value(growth),
+      kind: Value(kind),
+      amount: Value(amount),
+      categoryId: Value(categoryId),
+      date: Value(date),
       note: Value(note),
+      mode: mode == null && nullToAbsent ? const Value.absent() : Value(mode),
+      cardId: cardId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(cardId),
+      assetId: assetId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(assetId),
+      recurringId: recurringId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(recurringId),
     );
   }
 
-  factory Asset.fromJson(
+  factory Entry.fromJson(
     Map<String, dynamic> json, {
     ValueSerializer? serializer,
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
-    return Asset(
+    return Entry(
       id: serializer.fromJson<int>(json['id']),
-      name: serializer.fromJson<String>(json['name']),
-      type: $AssetsTable.$convertertype.fromJson(
-        serializer.fromJson<String>(json['type']),
+      kind: $EntriesTable.$converterkind.fromJson(
+        serializer.fromJson<String>(json['kind']),
       ),
-      value: serializer.fromJson<int>(json['value']),
-      valuedOn: serializer.fromJson<DateTime>(json['valuedOn']),
-      growth: serializer.fromJson<double>(json['growth']),
+      amount: serializer.fromJson<int>(json['amount']),
+      categoryId: serializer.fromJson<int>(json['categoryId']),
+      date: serializer.fromJson<DateTime>(json['date']),
       note: serializer.fromJson<String>(json['note']),
+      mode: $EntriesTable.$convertermoden.fromJson(
+        serializer.fromJson<String?>(json['mode']),
+      ),
+      cardId: serializer.fromJson<int?>(json['cardId']),
+      assetId: serializer.fromJson<int?>(json['assetId']),
+      recurringId: serializer.fromJson<int?>(json['recurringId']),
     );
   }
   @override
@@ -3218,144 +5117,198 @@ class Asset extends DataClass implements Insertable<Asset> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
-      'name': serializer.toJson<String>(name),
-      'type': serializer.toJson<String>(
-        $AssetsTable.$convertertype.toJson(type),
+      'kind': serializer.toJson<String>(
+        $EntriesTable.$converterkind.toJson(kind),
       ),
-      'value': serializer.toJson<int>(value),
-      'valuedOn': serializer.toJson<DateTime>(valuedOn),
-      'growth': serializer.toJson<double>(growth),
+      'amount': serializer.toJson<int>(amount),
+      'categoryId': serializer.toJson<int>(categoryId),
+      'date': serializer.toJson<DateTime>(date),
       'note': serializer.toJson<String>(note),
+      'mode': serializer.toJson<String?>(
+        $EntriesTable.$convertermoden.toJson(mode),
+      ),
+      'cardId': serializer.toJson<int?>(cardId),
+      'assetId': serializer.toJson<int?>(assetId),
+      'recurringId': serializer.toJson<int?>(recurringId),
     };
   }
 
-  Asset copyWith({
+  Entry copyWith({
     int? id,
-    String? name,
-    AssetType? type,
-    int? value,
-    DateTime? valuedOn,
-    double? growth,
+    EntryKind? kind,
+    int? amount,
+    int? categoryId,
+    DateTime? date,
     String? note,
-  }) => Asset(
+    Value<PaymentMode?> mode = const Value.absent(),
+    Value<int?> cardId = const Value.absent(),
+    Value<int?> assetId = const Value.absent(),
+    Value<int?> recurringId = const Value.absent(),
+  }) => Entry(
     id: id ?? this.id,
-    name: name ?? this.name,
-    type: type ?? this.type,
-    value: value ?? this.value,
-    valuedOn: valuedOn ?? this.valuedOn,
-    growth: growth ?? this.growth,
+    kind: kind ?? this.kind,
+    amount: amount ?? this.amount,
+    categoryId: categoryId ?? this.categoryId,
+    date: date ?? this.date,
     note: note ?? this.note,
+    mode: mode.present ? mode.value : this.mode,
+    cardId: cardId.present ? cardId.value : this.cardId,
+    assetId: assetId.present ? assetId.value : this.assetId,
+    recurringId: recurringId.present ? recurringId.value : this.recurringId,
   );
-  Asset copyWithCompanion(AssetsCompanion data) {
-    return Asset(
+  Entry copyWithCompanion(EntriesCompanion data) {
+    return Entry(
       id: data.id.present ? data.id.value : this.id,
-      name: data.name.present ? data.name.value : this.name,
-      type: data.type.present ? data.type.value : this.type,
-      value: data.value.present ? data.value.value : this.value,
-      valuedOn: data.valuedOn.present ? data.valuedOn.value : this.valuedOn,
-      growth: data.growth.present ? data.growth.value : this.growth,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      amount: data.amount.present ? data.amount.value : this.amount,
+      categoryId: data.categoryId.present
+          ? data.categoryId.value
+          : this.categoryId,
+      date: data.date.present ? data.date.value : this.date,
       note: data.note.present ? data.note.value : this.note,
+      mode: data.mode.present ? data.mode.value : this.mode,
+      cardId: data.cardId.present ? data.cardId.value : this.cardId,
+      assetId: data.assetId.present ? data.assetId.value : this.assetId,
+      recurringId: data.recurringId.present
+          ? data.recurringId.value
+          : this.recurringId,
     );
   }
 
   @override
   String toString() {
-    return (StringBuffer('Asset(')
+    return (StringBuffer('Entry(')
           ..write('id: $id, ')
-          ..write('name: $name, ')
-          ..write('type: $type, ')
-          ..write('value: $value, ')
-          ..write('valuedOn: $valuedOn, ')
-          ..write('growth: $growth, ')
-          ..write('note: $note')
+          ..write('kind: $kind, ')
+          ..write('amount: $amount, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('date: $date, ')
+          ..write('note: $note, ')
+          ..write('mode: $mode, ')
+          ..write('cardId: $cardId, ')
+          ..write('assetId: $assetId, ')
+          ..write('recurringId: $recurringId')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, name, type, value, valuedOn, growth, note);
+  int get hashCode => Object.hash(
+    id,
+    kind,
+    amount,
+    categoryId,
+    date,
+    note,
+    mode,
+    cardId,
+    assetId,
+    recurringId,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      (other is Asset &&
+      (other is Entry &&
           other.id == this.id &&
-          other.name == this.name &&
-          other.type == this.type &&
-          other.value == this.value &&
-          other.valuedOn == this.valuedOn &&
-          other.growth == this.growth &&
-          other.note == this.note);
+          other.kind == this.kind &&
+          other.amount == this.amount &&
+          other.categoryId == this.categoryId &&
+          other.date == this.date &&
+          other.note == this.note &&
+          other.mode == this.mode &&
+          other.cardId == this.cardId &&
+          other.assetId == this.assetId &&
+          other.recurringId == this.recurringId);
 }
 
-class AssetsCompanion extends UpdateCompanion<Asset> {
+class EntriesCompanion extends UpdateCompanion<Entry> {
   final Value<int> id;
-  final Value<String> name;
-  final Value<AssetType> type;
-  final Value<int> value;
-  final Value<DateTime> valuedOn;
-  final Value<double> growth;
+  final Value<EntryKind> kind;
+  final Value<int> amount;
+  final Value<int> categoryId;
+  final Value<DateTime> date;
   final Value<String> note;
-  const AssetsCompanion({
+  final Value<PaymentMode?> mode;
+  final Value<int?> cardId;
+  final Value<int?> assetId;
+  final Value<int?> recurringId;
+  const EntriesCompanion({
     this.id = const Value.absent(),
-    this.name = const Value.absent(),
-    this.type = const Value.absent(),
-    this.value = const Value.absent(),
-    this.valuedOn = const Value.absent(),
-    this.growth = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.categoryId = const Value.absent(),
+    this.date = const Value.absent(),
     this.note = const Value.absent(),
+    this.mode = const Value.absent(),
+    this.cardId = const Value.absent(),
+    this.assetId = const Value.absent(),
+    this.recurringId = const Value.absent(),
   });
-  AssetsCompanion.insert({
+  EntriesCompanion.insert({
     this.id = const Value.absent(),
-    required String name,
-    required AssetType type,
-    required int value,
-    required DateTime valuedOn,
-    required double growth,
+    required EntryKind kind,
+    required int amount,
+    required int categoryId,
+    required DateTime date,
     required String note,
-  }) : name = Value(name),
-       type = Value(type),
-       value = Value(value),
-       valuedOn = Value(valuedOn),
-       growth = Value(growth),
+    this.mode = const Value.absent(),
+    this.cardId = const Value.absent(),
+    this.assetId = const Value.absent(),
+    this.recurringId = const Value.absent(),
+  }) : kind = Value(kind),
+       amount = Value(amount),
+       categoryId = Value(categoryId),
+       date = Value(date),
        note = Value(note);
-  static Insertable<Asset> custom({
+  static Insertable<Entry> custom({
     Expression<int>? id,
-    Expression<String>? name,
-    Expression<String>? type,
-    Expression<int>? value,
-    Expression<int>? valuedOn,
-    Expression<double>? growth,
+    Expression<String>? kind,
+    Expression<int>? amount,
+    Expression<int>? categoryId,
+    Expression<int>? date,
     Expression<String>? note,
+    Expression<String>? mode,
+    Expression<int>? cardId,
+    Expression<int>? assetId,
+    Expression<int>? recurringId,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
-      if (name != null) 'name': name,
-      if (type != null) 'type': type,
-      if (value != null) 'value': value,
-      if (valuedOn != null) 'valued_on': valuedOn,
-      if (growth != null) 'growth': growth,
+      if (kind != null) 'kind': kind,
+      if (amount != null) 'amount': amount,
+      if (categoryId != null) 'category_id': categoryId,
+      if (date != null) 'date': date,
       if (note != null) 'note': note,
+      if (mode != null) 'mode': mode,
+      if (cardId != null) 'card_id': cardId,
+      if (assetId != null) 'asset_id': assetId,
+      if (recurringId != null) 'recurring_id': recurringId,
     });
   }
 
-  AssetsCompanion copyWith({
+  EntriesCompanion copyWith({
     Value<int>? id,
-    Value<String>? name,
-    Value<AssetType>? type,
-    Value<int>? value,
-    Value<DateTime>? valuedOn,
-    Value<double>? growth,
+    Value<EntryKind>? kind,
+    Value<int>? amount,
+    Value<int>? categoryId,
+    Value<DateTime>? date,
     Value<String>? note,
+    Value<PaymentMode?>? mode,
+    Value<int?>? cardId,
+    Value<int?>? assetId,
+    Value<int?>? recurringId,
   }) {
-    return AssetsCompanion(
+    return EntriesCompanion(
       id: id ?? this.id,
-      name: name ?? this.name,
-      type: type ?? this.type,
-      value: value ?? this.value,
-      valuedOn: valuedOn ?? this.valuedOn,
-      growth: growth ?? this.growth,
+      kind: kind ?? this.kind,
+      amount: amount ?? this.amount,
+      categoryId: categoryId ?? this.categoryId,
+      date: date ?? this.date,
       note: note ?? this.note,
+      mode: mode ?? this.mode,
+      cardId: cardId ?? this.cardId,
+      assetId: assetId ?? this.assetId,
+      recurringId: recurringId ?? this.recurringId,
     );
   }
 
@@ -3365,41 +5318,55 @@ class AssetsCompanion extends UpdateCompanion<Asset> {
     if (id.present) {
       map['id'] = Variable<int>(id.value);
     }
-    if (name.present) {
-      map['name'] = Variable<String>(name.value);
-    }
-    if (type.present) {
-      map['type'] = Variable<String>(
-        $AssetsTable.$convertertype.toSql(type.value),
+    if (kind.present) {
+      map['kind'] = Variable<String>(
+        $EntriesTable.$converterkind.toSql(kind.value),
       );
     }
-    if (value.present) {
-      map['value'] = Variable<int>(value.value);
+    if (amount.present) {
+      map['amount'] = Variable<int>(amount.value);
     }
-    if (valuedOn.present) {
-      map['valued_on'] = Variable<int>(
-        $AssetsTable.$convertervaluedOn.toSql(valuedOn.value),
+    if (categoryId.present) {
+      map['category_id'] = Variable<int>(categoryId.value);
+    }
+    if (date.present) {
+      map['date'] = Variable<int>(
+        $EntriesTable.$converterdate.toSql(date.value),
       );
-    }
-    if (growth.present) {
-      map['growth'] = Variable<double>(growth.value);
     }
     if (note.present) {
       map['note'] = Variable<String>(note.value);
+    }
+    if (mode.present) {
+      map['mode'] = Variable<String>(
+        $EntriesTable.$convertermoden.toSql(mode.value),
+      );
+    }
+    if (cardId.present) {
+      map['card_id'] = Variable<int>(cardId.value);
+    }
+    if (assetId.present) {
+      map['asset_id'] = Variable<int>(assetId.value);
+    }
+    if (recurringId.present) {
+      map['recurring_id'] = Variable<int>(recurringId.value);
     }
     return map;
   }
 
   @override
   String toString() {
-    return (StringBuffer('AssetsCompanion(')
+    return (StringBuffer('EntriesCompanion(')
           ..write('id: $id, ')
-          ..write('name: $name, ')
-          ..write('type: $type, ')
-          ..write('value: $value, ')
-          ..write('valuedOn: $valuedOn, ')
-          ..write('growth: $growth, ')
-          ..write('note: $note')
+          ..write('kind: $kind, ')
+          ..write('amount: $amount, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('date: $date, ')
+          ..write('note: $note, ')
+          ..write('mode: $mode, ')
+          ..write('cardId: $cardId, ')
+          ..write('assetId: $assetId, ')
+          ..write('recurringId: $recurringId')
           ..write(')'))
         .toString();
   }
@@ -3617,9 +5584,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $LoanEventsTable loanEvents = $LoanEventsTable(this);
   late final $LoanPaymentsTable loanPayments = $LoanPaymentsTable(this);
   late final $CategoriesTable categories = $CategoriesTable(this);
-  late final $EntriesTable entries = $EntriesTable(this);
-  late final $RecurringsTable recurrings = $RecurringsTable(this);
+  late final $CardsTable cards = $CardsTable(this);
+  late final $CardPaymentsTable cardPayments = $CardPaymentsTable(this);
+  late final $IousTable ious = $IousTable(this);
+  late final $IouPaymentsTable iouPayments = $IouPaymentsTable(this);
   late final $AssetsTable assets = $AssetsTable(this);
+  late final $RecurringsTable recurrings = $RecurringsTable(this);
+  late final $EntriesTable entries = $EntriesTable(this);
   late final $SettingsTable settings = $SettingsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
@@ -3630,9 +5601,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     loanEvents,
     loanPayments,
     categories,
-    entries,
-    recurrings,
+    cards,
+    cardPayments,
+    ious,
+    iouPayments,
     assets,
+    recurrings,
+    entries,
     settings,
   ];
   @override
@@ -3657,6 +5632,62 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('loan_payments', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'cards',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('card_payments', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'ious',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('iou_payments', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'loans',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('assets', kind: UpdateKind.update)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'cards',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('recurrings', kind: UpdateKind.update)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'assets',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('recurrings', kind: UpdateKind.update)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'cards',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('entries', kind: UpdateKind.update)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'assets',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('entries', kind: UpdateKind.update)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'recurrings',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('entries', kind: UpdateKind.update)],
     ),
   ]);
 }
@@ -3748,6 +5779,25 @@ final class $$LoansTableReferences
     ).filter((f) => f.loanId.id.sqlEquals($_itemColumn<int>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_loanPaymentsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$AssetsTable, List<Asset>> _assetsRefsTable(
+    _$AppDatabase db,
+  ) => MultiTypedResultKey.fromTable(
+    db.assets,
+    aliasName: 'loans__id__assets__loan_id',
+  );
+
+  $$AssetsTableProcessedTableManager get assetsRefs {
+    final manager = $$AssetsTableTableManager(
+      $_db,
+      $_db.assets,
+    ).filter((f) => f.loanId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_assetsRefsTable($_db));
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -3896,6 +5946,31 @@ class $$LoansTableFilterComposer extends Composer<_$AppDatabase, $LoansTable> {
           }) => $$LoanPaymentsTableFilterComposer(
             $db: $db,
             $table: $db.loanPayments,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> assetsRefs(
+    Expression<bool> Function($$AssetsTableFilterComposer f) f,
+  ) {
+    final $$AssetsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.assets,
+      getReferencedColumn: (t) => t.loanId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AssetsTableFilterComposer(
+            $db: $db,
+            $table: $db.assets,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -4128,6 +6203,31 @@ class $$LoansTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> assetsRefs<T extends Object>(
+    Expression<T> Function($$AssetsTableAnnotationComposer a) f,
+  ) {
+    final $$AssetsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.assets,
+      getReferencedColumn: (t) => t.loanId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AssetsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.assets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$LoansTableTableManager
@@ -4147,6 +6247,7 @@ class $$LoansTableTableManager
             bool parentId,
             bool loanEventsRefs,
             bool loanPaymentsRefs,
+            bool assetsRefs,
           })
         > {
   $$LoansTableTableManager(_$AppDatabase db, $LoansTable table)
@@ -4237,12 +6338,14 @@ class $$LoansTableTableManager
                 parentId = false,
                 loanEventsRefs = false,
                 loanPaymentsRefs = false,
+                assetsRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
                     if (loanEventsRefs) db.loanEvents,
                     if (loanPaymentsRefs) db.loanPayments,
+                    if (assetsRefs) db.assets,
                   ],
                   addJoins:
                       <
@@ -4318,6 +6421,22 @@ class $$LoansTableTableManager
                           referencedColumn: 'loan_id',
                           typedResults: items,
                         ),
+                      if (assetsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Loan,
+                          $LoansTable,
+                          Asset,
+                          $AssetsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$LoansTableReferences
+                              ._assetsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$LoansTableReferences(db, table, p0).assetsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'loan_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -4342,6 +6461,7 @@ typedef $$LoansTableProcessedTableManager =
         bool parentId,
         bool loanEventsRefs,
         bool loanPaymentsRefs,
+        bool assetsRefs,
       })
     >;
 typedef $$LoanEventsTableCreateCompanionBuilder =
@@ -5037,6 +7157,24 @@ final class $$CategoriesTableReferences
     extends BaseReferences<_$AppDatabase, $CategoriesTable, Category> {
   $$CategoriesTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
+  static MultiTypedResultKey<$RecurringsTable, List<Recurring>>
+  _recurringsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.recurrings,
+    aliasName: 'categories__id__recurrings__category_id',
+  );
+
+  $$RecurringsTableProcessedTableManager get recurringsRefs {
+    final manager = $$RecurringsTableTableManager(
+      $_db,
+      $_db.recurrings,
+    ).filter((f) => f.categoryId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_recurringsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
   static MultiTypedResultKey<$EntriesTable, List<Entry>> _entriesRefsTable(
     _$AppDatabase db,
   ) => MultiTypedResultKey.fromTable(
@@ -5051,24 +7189,6 @@ final class $$CategoriesTableReferences
     ).filter((f) => f.categoryId.id.sqlEquals($_itemColumn<int>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_entriesRefsTable($_db));
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: cache),
-    );
-  }
-
-  static MultiTypedResultKey<$RecurringsTable, List<Recurring>>
-  _recurringsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
-    db.recurrings,
-    aliasName: 'categories__id__recurrings__category_id',
-  );
-
-  $$RecurringsTableProcessedTableManager get recurringsRefs {
-    final manager = $$RecurringsTableTableManager(
-      $_db,
-      $_db.recurrings,
-    ).filter((f) => f.categoryId.id.sqlEquals($_itemColumn<int>('id')!));
-
-    final cache = $_typedResult.readTableOrNull(_recurringsRefsTable($_db));
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -5115,31 +7235,6 @@ class $$CategoriesTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  Expression<bool> entriesRefs(
-    Expression<bool> Function($$EntriesTableFilterComposer f) f,
-  ) {
-    final $$EntriesTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.entries,
-      getReferencedColumn: (t) => t.categoryId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$EntriesTableFilterComposer(
-            $db: $db,
-            $table: $db.entries,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
-
   Expression<bool> recurringsRefs(
     Expression<bool> Function($$RecurringsTableFilterComposer f) f,
   ) {
@@ -5156,6 +7251,31 @@ class $$CategoriesTableFilterComposer
           }) => $$RecurringsTableFilterComposer(
             $db: $db,
             $table: $db.recurrings,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> entriesRefs(
+    Expression<bool> Function($$EntriesTableFilterComposer f) f,
+  ) {
+    final $$EntriesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.entries,
+      getReferencedColumn: (t) => t.categoryId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$EntriesTableFilterComposer(
+            $db: $db,
+            $table: $db.entries,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -5233,31 +7353,6 @@ class $$CategoriesTableAnnotationComposer
   GeneratedColumn<int> get budget =>
       $composableBuilder(column: $table.budget, builder: (column) => column);
 
-  Expression<T> entriesRefs<T extends Object>(
-    Expression<T> Function($$EntriesTableAnnotationComposer a) f,
-  ) {
-    final $$EntriesTableAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.entries,
-      getReferencedColumn: (t) => t.categoryId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$EntriesTableAnnotationComposer(
-            $db: $db,
-            $table: $db.entries,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
-
   Expression<T> recurringsRefs<T extends Object>(
     Expression<T> Function($$RecurringsTableAnnotationComposer a) f,
   ) {
@@ -5282,6 +7377,31 @@ class $$CategoriesTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> entriesRefs<T extends Object>(
+    Expression<T> Function($$EntriesTableAnnotationComposer a) f,
+  ) {
+    final $$EntriesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.entries,
+      getReferencedColumn: (t) => t.categoryId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$EntriesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.entries,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$CategoriesTableTableManager
@@ -5297,7 +7417,7 @@ class $$CategoriesTableTableManager
           $$CategoriesTableUpdateCompanionBuilder,
           (Category, $$CategoriesTableReferences),
           Category,
-          PrefetchHooks Function({bool entriesRefs, bool recurringsRefs})
+          PrefetchHooks Function({bool recurringsRefs, bool entriesRefs})
         > {
   $$CategoriesTableTableManager(_$AppDatabase db, $CategoriesTable table)
     : super(
@@ -5351,36 +7471,16 @@ class $$CategoriesTableTableManager
               )
               .toList(),
           prefetchHooksCallback:
-              ({entriesRefs = false, recurringsRefs = false}) {
+              ({recurringsRefs = false, entriesRefs = false}) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
-                    if (entriesRefs) db.entries,
                     if (recurringsRefs) db.recurrings,
+                    if (entriesRefs) db.entries,
                   ],
                   addJoins: null,
                   getPrefetchedDataCallback: (items) async {
                     return [
-                      if (entriesRefs)
-                        await $_getPrefetchedDataByColumns<
-                          Category,
-                          $CategoriesTable,
-                          Entry,
-                          $EntriesTable
-                        >(
-                          currentTable: table,
-                          referencedTable: $$CategoriesTableReferences
-                              ._entriesRefsTable(db),
-                          managerFromTypedResult: (p0) =>
-                              $$CategoriesTableReferences(
-                                db,
-                                table,
-                                p0,
-                              ).entriesRefs,
-                          currentColumn: 'id',
-                          referencedColumn: 'category_id',
-                          typedResults: items,
-                        ),
                       if (recurringsRefs)
                         await $_getPrefetchedDataByColumns<
                           Category,
@@ -5397,6 +7497,26 @@ class $$CategoriesTableTableManager
                                 table,
                                 p0,
                               ).recurringsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'category_id',
+                          typedResults: items,
+                        ),
+                      if (entriesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Category,
+                          $CategoriesTable,
+                          Entry,
+                          $EntriesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$CategoriesTableReferences
+                              ._entriesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$CategoriesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).entriesRefs,
                           currentColumn: 'id',
                           referencedColumn: 'category_id',
                           typedResults: items,
@@ -5421,7 +7541,2763 @@ typedef $$CategoriesTableProcessedTableManager =
       $$CategoriesTableUpdateCompanionBuilder,
       (Category, $$CategoriesTableReferences),
       Category,
-      PrefetchHooks Function({bool entriesRefs, bool recurringsRefs})
+      PrefetchHooks Function({bool recurringsRefs, bool entriesRefs})
+    >;
+typedef $$CardsTableCreateCompanionBuilder =
+    CardsCompanion Function({
+      Value<int> id,
+      required String name,
+      required int opening,
+      required DateTime openedOn,
+      required int statementDay,
+      required int dueDay,
+      required String reminderDays,
+    });
+typedef $$CardsTableUpdateCompanionBuilder =
+    CardsCompanion Function({
+      Value<int> id,
+      Value<String> name,
+      Value<int> opening,
+      Value<DateTime> openedOn,
+      Value<int> statementDay,
+      Value<int> dueDay,
+      Value<String> reminderDays,
+    });
+
+final class $$CardsTableReferences
+    extends BaseReferences<_$AppDatabase, $CardsTable, CreditCard> {
+  $$CardsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<$CardPaymentsTable, List<CardPayment>>
+  _cardPaymentsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.cardPayments,
+    aliasName: 'cards__id__card_payments__card_id',
+  );
+
+  $$CardPaymentsTableProcessedTableManager get cardPaymentsRefs {
+    final manager = $$CardPaymentsTableTableManager(
+      $_db,
+      $_db.cardPayments,
+    ).filter((f) => f.cardId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_cardPaymentsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$RecurringsTable, List<Recurring>>
+  _recurringsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.recurrings,
+    aliasName: 'cards__id__recurrings__card_id',
+  );
+
+  $$RecurringsTableProcessedTableManager get recurringsRefs {
+    final manager = $$RecurringsTableTableManager(
+      $_db,
+      $_db.recurrings,
+    ).filter((f) => f.cardId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_recurringsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$EntriesTable, List<Entry>> _entriesRefsTable(
+    _$AppDatabase db,
+  ) => MultiTypedResultKey.fromTable(
+    db.entries,
+    aliasName: 'cards__id__entries__card_id',
+  );
+
+  $$EntriesTableProcessedTableManager get entriesRefs {
+    final manager = $$EntriesTableTableManager(
+      $_db,
+      $_db.entries,
+    ).filter((f) => f.cardId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_entriesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$CardsTableFilterComposer extends Composer<_$AppDatabase, $CardsTable> {
+  $$CardsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get opening => $composableBuilder(
+    column: $table.opening,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<DateTime, DateTime, int> get openedOn =>
+      $composableBuilder(
+        column: $table.openedOn,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<int> get statementDay => $composableBuilder(
+    column: $table.statementDay,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get dueDay => $composableBuilder(
+    column: $table.dueDay,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get reminderDays => $composableBuilder(
+    column: $table.reminderDays,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> cardPaymentsRefs(
+    Expression<bool> Function($$CardPaymentsTableFilterComposer f) f,
+  ) {
+    final $$CardPaymentsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.cardPayments,
+      getReferencedColumn: (t) => t.cardId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CardPaymentsTableFilterComposer(
+            $db: $db,
+            $table: $db.cardPayments,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> recurringsRefs(
+    Expression<bool> Function($$RecurringsTableFilterComposer f) f,
+  ) {
+    final $$RecurringsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.recurrings,
+      getReferencedColumn: (t) => t.cardId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RecurringsTableFilterComposer(
+            $db: $db,
+            $table: $db.recurrings,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> entriesRefs(
+    Expression<bool> Function($$EntriesTableFilterComposer f) f,
+  ) {
+    final $$EntriesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.entries,
+      getReferencedColumn: (t) => t.cardId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$EntriesTableFilterComposer(
+            $db: $db,
+            $table: $db.entries,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$CardsTableOrderingComposer
+    extends Composer<_$AppDatabase, $CardsTable> {
+  $$CardsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get opening => $composableBuilder(
+    column: $table.opening,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get openedOn => $composableBuilder(
+    column: $table.openedOn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get statementDay => $composableBuilder(
+    column: $table.statementDay,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get dueDay => $composableBuilder(
+    column: $table.dueDay,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get reminderDays => $composableBuilder(
+    column: $table.reminderDays,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$CardsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $CardsTable> {
+  $$CardsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<int> get opening =>
+      $composableBuilder(column: $table.opening, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<DateTime, int> get openedOn =>
+      $composableBuilder(column: $table.openedOn, builder: (column) => column);
+
+  GeneratedColumn<int> get statementDay => $composableBuilder(
+    column: $table.statementDay,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get dueDay =>
+      $composableBuilder(column: $table.dueDay, builder: (column) => column);
+
+  GeneratedColumn<String> get reminderDays => $composableBuilder(
+    column: $table.reminderDays,
+    builder: (column) => column,
+  );
+
+  Expression<T> cardPaymentsRefs<T extends Object>(
+    Expression<T> Function($$CardPaymentsTableAnnotationComposer a) f,
+  ) {
+    final $$CardPaymentsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.cardPayments,
+      getReferencedColumn: (t) => t.cardId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CardPaymentsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.cardPayments,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> recurringsRefs<T extends Object>(
+    Expression<T> Function($$RecurringsTableAnnotationComposer a) f,
+  ) {
+    final $$RecurringsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.recurrings,
+      getReferencedColumn: (t) => t.cardId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RecurringsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.recurrings,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> entriesRefs<T extends Object>(
+    Expression<T> Function($$EntriesTableAnnotationComposer a) f,
+  ) {
+    final $$EntriesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.entries,
+      getReferencedColumn: (t) => t.cardId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$EntriesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.entries,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$CardsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $CardsTable,
+          CreditCard,
+          $$CardsTableFilterComposer,
+          $$CardsTableOrderingComposer,
+          $$CardsTableAnnotationComposer,
+          $$CardsTableCreateCompanionBuilder,
+          $$CardsTableUpdateCompanionBuilder,
+          (CreditCard, $$CardsTableReferences),
+          CreditCard,
+          PrefetchHooks Function({
+            bool cardPaymentsRefs,
+            bool recurringsRefs,
+            bool entriesRefs,
+          })
+        > {
+  $$CardsTableTableManager(_$AppDatabase db, $CardsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CardsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CardsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CardsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<int> opening = const Value.absent(),
+                Value<DateTime> openedOn = const Value.absent(),
+                Value<int> statementDay = const Value.absent(),
+                Value<int> dueDay = const Value.absent(),
+                Value<String> reminderDays = const Value.absent(),
+              }) => CardsCompanion(
+                id: id,
+                name: name,
+                opening: opening,
+                openedOn: openedOn,
+                statementDay: statementDay,
+                dueDay: dueDay,
+                reminderDays: reminderDays,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String name,
+                required int opening,
+                required DateTime openedOn,
+                required int statementDay,
+                required int dueDay,
+                required String reminderDays,
+              }) => CardsCompanion.insert(
+                id: id,
+                name: name,
+                opening: opening,
+                openedOn: openedOn,
+                statementDay: statementDay,
+                dueDay: dueDay,
+                reminderDays: reminderDays,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$CardsTable, CreditCard>(table),
+                  $$CardsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({
+                cardPaymentsRefs = false,
+                recurringsRefs = false,
+                entriesRefs = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (cardPaymentsRefs) db.cardPayments,
+                    if (recurringsRefs) db.recurrings,
+                    if (entriesRefs) db.entries,
+                  ],
+                  addJoins: null,
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (cardPaymentsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          CreditCard,
+                          $CardsTable,
+                          CardPayment,
+                          $CardPaymentsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$CardsTableReferences
+                              ._cardPaymentsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$CardsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).cardPaymentsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'card_id',
+                          typedResults: items,
+                        ),
+                      if (recurringsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          CreditCard,
+                          $CardsTable,
+                          Recurring,
+                          $RecurringsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$CardsTableReferences
+                              ._recurringsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$CardsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).recurringsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'card_id',
+                          typedResults: items,
+                        ),
+                      if (entriesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          CreditCard,
+                          $CardsTable,
+                          Entry,
+                          $EntriesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$CardsTableReferences
+                              ._entriesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$CardsTableReferences(db, table, p0).entriesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'card_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$CardsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $CardsTable,
+      CreditCard,
+      $$CardsTableFilterComposer,
+      $$CardsTableOrderingComposer,
+      $$CardsTableAnnotationComposer,
+      $$CardsTableCreateCompanionBuilder,
+      $$CardsTableUpdateCompanionBuilder,
+      (CreditCard, $$CardsTableReferences),
+      CreditCard,
+      PrefetchHooks Function({
+        bool cardPaymentsRefs,
+        bool recurringsRefs,
+        bool entriesRefs,
+      })
+    >;
+typedef $$CardPaymentsTableCreateCompanionBuilder =
+    CardPaymentsCompanion Function({
+      Value<int> id,
+      required int cardId,
+      required int amount,
+      required DateTime date,
+    });
+typedef $$CardPaymentsTableUpdateCompanionBuilder =
+    CardPaymentsCompanion Function({
+      Value<int> id,
+      Value<int> cardId,
+      Value<int> amount,
+      Value<DateTime> date,
+    });
+
+final class $$CardPaymentsTableReferences
+    extends BaseReferences<_$AppDatabase, $CardPaymentsTable, CardPayment> {
+  $$CardPaymentsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $CardsTable _cardIdTable(_$AppDatabase db) =>
+      db.cards.createAlias('card_payments__card_id__cards__id');
+
+  $$CardsTableProcessedTableManager get cardId {
+    final $_column = $_itemColumn<int>('card_id')!;
+
+    final manager = $$CardsTableTableManager(
+      $_db,
+      $_db.cards,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_cardIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$CardPaymentsTableFilterComposer
+    extends Composer<_$AppDatabase, $CardPaymentsTable> {
+  $$CardPaymentsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<DateTime, DateTime, int> get date =>
+      $composableBuilder(
+        column: $table.date,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  $$CardsTableFilterComposer get cardId {
+    final $$CardsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.cardId,
+      referencedTable: $db.cards,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CardsTableFilterComposer(
+            $db: $db,
+            $table: $db.cards,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$CardPaymentsTableOrderingComposer
+    extends Composer<_$AppDatabase, $CardPaymentsTable> {
+  $$CardPaymentsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get date => $composableBuilder(
+    column: $table.date,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$CardsTableOrderingComposer get cardId {
+    final $$CardsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.cardId,
+      referencedTable: $db.cards,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CardsTableOrderingComposer(
+            $db: $db,
+            $table: $db.cards,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$CardPaymentsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $CardPaymentsTable> {
+  $$CardPaymentsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get amount =>
+      $composableBuilder(column: $table.amount, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<DateTime, int> get date =>
+      $composableBuilder(column: $table.date, builder: (column) => column);
+
+  $$CardsTableAnnotationComposer get cardId {
+    final $$CardsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.cardId,
+      referencedTable: $db.cards,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CardsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.cards,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$CardPaymentsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $CardPaymentsTable,
+          CardPayment,
+          $$CardPaymentsTableFilterComposer,
+          $$CardPaymentsTableOrderingComposer,
+          $$CardPaymentsTableAnnotationComposer,
+          $$CardPaymentsTableCreateCompanionBuilder,
+          $$CardPaymentsTableUpdateCompanionBuilder,
+          (CardPayment, $$CardPaymentsTableReferences),
+          CardPayment,
+          PrefetchHooks Function({bool cardId})
+        > {
+  $$CardPaymentsTableTableManager(_$AppDatabase db, $CardPaymentsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CardPaymentsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CardPaymentsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CardPaymentsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> cardId = const Value.absent(),
+                Value<int> amount = const Value.absent(),
+                Value<DateTime> date = const Value.absent(),
+              }) => CardPaymentsCompanion(
+                id: id,
+                cardId: cardId,
+                amount: amount,
+                date: date,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int cardId,
+                required int amount,
+                required DateTime date,
+              }) => CardPaymentsCompanion.insert(
+                id: id,
+                cardId: cardId,
+                amount: amount,
+                date: date,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$CardPaymentsTable, CardPayment>(table),
+                  $$CardPaymentsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({cardId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (cardId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.cardId,
+                                referencedTable: $$CardPaymentsTableReferences
+                                    ._cardIdTable(db),
+                                referencedColumn: $$CardPaymentsTableReferences
+                                    ._cardIdTable(db)
+                                    .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$CardPaymentsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $CardPaymentsTable,
+      CardPayment,
+      $$CardPaymentsTableFilterComposer,
+      $$CardPaymentsTableOrderingComposer,
+      $$CardPaymentsTableAnnotationComposer,
+      $$CardPaymentsTableCreateCompanionBuilder,
+      $$CardPaymentsTableUpdateCompanionBuilder,
+      (CardPayment, $$CardPaymentsTableReferences),
+      CardPayment,
+      PrefetchHooks Function({bool cardId})
+    >;
+typedef $$IousTableCreateCompanionBuilder =
+    IousCompanion Function({
+      Value<int> id,
+      required IouKind kind,
+      required String person,
+      required int amount,
+      required DateTime date,
+      Value<DateTime?> dueOn,
+      required String note,
+    });
+typedef $$IousTableUpdateCompanionBuilder =
+    IousCompanion Function({
+      Value<int> id,
+      Value<IouKind> kind,
+      Value<String> person,
+      Value<int> amount,
+      Value<DateTime> date,
+      Value<DateTime?> dueOn,
+      Value<String> note,
+    });
+
+final class $$IousTableReferences
+    extends BaseReferences<_$AppDatabase, $IousTable, Iou> {
+  $$IousTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<$IouPaymentsTable, List<IouPayment>>
+  _iouPaymentsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.iouPayments,
+    aliasName: 'ious__id__iou_payments__iou_id',
+  );
+
+  $$IouPaymentsTableProcessedTableManager get iouPaymentsRefs {
+    final manager = $$IouPaymentsTableTableManager(
+      $_db,
+      $_db.iouPayments,
+    ).filter((f) => f.iouId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_iouPaymentsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$IousTableFilterComposer extends Composer<_$AppDatabase, $IousTable> {
+  $$IousTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<IouKind, IouKind, String> get kind =>
+      $composableBuilder(
+        column: $table.kind,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<String> get person => $composableBuilder(
+    column: $table.person,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<DateTime, DateTime, int> get date =>
+      $composableBuilder(
+        column: $table.date,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnWithTypeConverterFilters<DateTime?, DateTime, int> get dueOn =>
+      $composableBuilder(
+        column: $table.dueOn,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> iouPaymentsRefs(
+    Expression<bool> Function($$IouPaymentsTableFilterComposer f) f,
+  ) {
+    final $$IouPaymentsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.iouPayments,
+      getReferencedColumn: (t) => t.iouId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$IouPaymentsTableFilterComposer(
+            $db: $db,
+            $table: $db.iouPayments,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$IousTableOrderingComposer extends Composer<_$AppDatabase, $IousTable> {
+  $$IousTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get person => $composableBuilder(
+    column: $table.person,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get date => $composableBuilder(
+    column: $table.date,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get dueOn => $composableBuilder(
+    column: $table.dueOn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$IousTableAnnotationComposer
+    extends Composer<_$AppDatabase, $IousTable> {
+  $$IousTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<IouKind, String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get person =>
+      $composableBuilder(column: $table.person, builder: (column) => column);
+
+  GeneratedColumn<int> get amount =>
+      $composableBuilder(column: $table.amount, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<DateTime, int> get date =>
+      $composableBuilder(column: $table.date, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<DateTime?, int> get dueOn =>
+      $composableBuilder(column: $table.dueOn, builder: (column) => column);
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
+  Expression<T> iouPaymentsRefs<T extends Object>(
+    Expression<T> Function($$IouPaymentsTableAnnotationComposer a) f,
+  ) {
+    final $$IouPaymentsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.iouPayments,
+      getReferencedColumn: (t) => t.iouId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$IouPaymentsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.iouPayments,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$IousTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $IousTable,
+          Iou,
+          $$IousTableFilterComposer,
+          $$IousTableOrderingComposer,
+          $$IousTableAnnotationComposer,
+          $$IousTableCreateCompanionBuilder,
+          $$IousTableUpdateCompanionBuilder,
+          (Iou, $$IousTableReferences),
+          Iou,
+          PrefetchHooks Function({bool iouPaymentsRefs})
+        > {
+  $$IousTableTableManager(_$AppDatabase db, $IousTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$IousTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$IousTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$IousTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<IouKind> kind = const Value.absent(),
+                Value<String> person = const Value.absent(),
+                Value<int> amount = const Value.absent(),
+                Value<DateTime> date = const Value.absent(),
+                Value<DateTime?> dueOn = const Value.absent(),
+                Value<String> note = const Value.absent(),
+              }) => IousCompanion(
+                id: id,
+                kind: kind,
+                person: person,
+                amount: amount,
+                date: date,
+                dueOn: dueOn,
+                note: note,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required IouKind kind,
+                required String person,
+                required int amount,
+                required DateTime date,
+                Value<DateTime?> dueOn = const Value.absent(),
+                required String note,
+              }) => IousCompanion.insert(
+                id: id,
+                kind: kind,
+                person: person,
+                amount: amount,
+                date: date,
+                dueOn: dueOn,
+                note: note,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$IousTable, Iou>(table),
+                  $$IousTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({iouPaymentsRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [if (iouPaymentsRefs) db.iouPayments],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (iouPaymentsRefs)
+                    await $_getPrefetchedDataByColumns<
+                      Iou,
+                      $IousTable,
+                      IouPayment,
+                      $IouPaymentsTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$IousTableReferences
+                          ._iouPaymentsRefsTable(db),
+                      managerFromTypedResult: (p0) =>
+                          $$IousTableReferences(db, table, p0).iouPaymentsRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'iou_id',
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$IousTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $IousTable,
+      Iou,
+      $$IousTableFilterComposer,
+      $$IousTableOrderingComposer,
+      $$IousTableAnnotationComposer,
+      $$IousTableCreateCompanionBuilder,
+      $$IousTableUpdateCompanionBuilder,
+      (Iou, $$IousTableReferences),
+      Iou,
+      PrefetchHooks Function({bool iouPaymentsRefs})
+    >;
+typedef $$IouPaymentsTableCreateCompanionBuilder =
+    IouPaymentsCompanion Function({
+      Value<int> id,
+      required int iouId,
+      required int amount,
+      required DateTime date,
+    });
+typedef $$IouPaymentsTableUpdateCompanionBuilder =
+    IouPaymentsCompanion Function({
+      Value<int> id,
+      Value<int> iouId,
+      Value<int> amount,
+      Value<DateTime> date,
+    });
+
+final class $$IouPaymentsTableReferences
+    extends BaseReferences<_$AppDatabase, $IouPaymentsTable, IouPayment> {
+  $$IouPaymentsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $IousTable _iouIdTable(_$AppDatabase db) =>
+      db.ious.createAlias('iou_payments__iou_id__ious__id');
+
+  $$IousTableProcessedTableManager get iouId {
+    final $_column = $_itemColumn<int>('iou_id')!;
+
+    final manager = $$IousTableTableManager(
+      $_db,
+      $_db.ious,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_iouIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$IouPaymentsTableFilterComposer
+    extends Composer<_$AppDatabase, $IouPaymentsTable> {
+  $$IouPaymentsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<DateTime, DateTime, int> get date =>
+      $composableBuilder(
+        column: $table.date,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  $$IousTableFilterComposer get iouId {
+    final $$IousTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.iouId,
+      referencedTable: $db.ious,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$IousTableFilterComposer(
+            $db: $db,
+            $table: $db.ious,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$IouPaymentsTableOrderingComposer
+    extends Composer<_$AppDatabase, $IouPaymentsTable> {
+  $$IouPaymentsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get date => $composableBuilder(
+    column: $table.date,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$IousTableOrderingComposer get iouId {
+    final $$IousTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.iouId,
+      referencedTable: $db.ious,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$IousTableOrderingComposer(
+            $db: $db,
+            $table: $db.ious,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$IouPaymentsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $IouPaymentsTable> {
+  $$IouPaymentsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get amount =>
+      $composableBuilder(column: $table.amount, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<DateTime, int> get date =>
+      $composableBuilder(column: $table.date, builder: (column) => column);
+
+  $$IousTableAnnotationComposer get iouId {
+    final $$IousTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.iouId,
+      referencedTable: $db.ious,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$IousTableAnnotationComposer(
+            $db: $db,
+            $table: $db.ious,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$IouPaymentsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $IouPaymentsTable,
+          IouPayment,
+          $$IouPaymentsTableFilterComposer,
+          $$IouPaymentsTableOrderingComposer,
+          $$IouPaymentsTableAnnotationComposer,
+          $$IouPaymentsTableCreateCompanionBuilder,
+          $$IouPaymentsTableUpdateCompanionBuilder,
+          (IouPayment, $$IouPaymentsTableReferences),
+          IouPayment,
+          PrefetchHooks Function({bool iouId})
+        > {
+  $$IouPaymentsTableTableManager(_$AppDatabase db, $IouPaymentsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$IouPaymentsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$IouPaymentsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$IouPaymentsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> iouId = const Value.absent(),
+                Value<int> amount = const Value.absent(),
+                Value<DateTime> date = const Value.absent(),
+              }) => IouPaymentsCompanion(
+                id: id,
+                iouId: iouId,
+                amount: amount,
+                date: date,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int iouId,
+                required int amount,
+                required DateTime date,
+              }) => IouPaymentsCompanion.insert(
+                id: id,
+                iouId: iouId,
+                amount: amount,
+                date: date,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$IouPaymentsTable, IouPayment>(table),
+                  $$IouPaymentsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({iouId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (iouId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.iouId,
+                                referencedTable: $$IouPaymentsTableReferences
+                                    ._iouIdTable(db),
+                                referencedColumn: $$IouPaymentsTableReferences
+                                    ._iouIdTable(db)
+                                    .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$IouPaymentsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $IouPaymentsTable,
+      IouPayment,
+      $$IouPaymentsTableFilterComposer,
+      $$IouPaymentsTableOrderingComposer,
+      $$IouPaymentsTableAnnotationComposer,
+      $$IouPaymentsTableCreateCompanionBuilder,
+      $$IouPaymentsTableUpdateCompanionBuilder,
+      (IouPayment, $$IouPaymentsTableReferences),
+      IouPayment,
+      PrefetchHooks Function({bool iouId})
+    >;
+typedef $$AssetsTableCreateCompanionBuilder =
+    AssetsCompanion Function({
+      Value<int> id,
+      required String name,
+      required AssetType type,
+      required int value,
+      required DateTime valuedOn,
+      required double growth,
+      required String note,
+      Value<int?> loanId,
+    });
+typedef $$AssetsTableUpdateCompanionBuilder =
+    AssetsCompanion Function({
+      Value<int> id,
+      Value<String> name,
+      Value<AssetType> type,
+      Value<int> value,
+      Value<DateTime> valuedOn,
+      Value<double> growth,
+      Value<String> note,
+      Value<int?> loanId,
+    });
+
+final class $$AssetsTableReferences
+    extends BaseReferences<_$AppDatabase, $AssetsTable, Asset> {
+  $$AssetsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $LoansTable _loanIdTable(_$AppDatabase db) =>
+      db.loans.createAlias('assets__loan_id__loans__id');
+
+  $$LoansTableProcessedTableManager? get loanId {
+    final $_column = $_itemColumn<int>('loan_id');
+    if ($_column == null) return null;
+    final manager = $$LoansTableTableManager(
+      $_db,
+      $_db.loans,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_loanIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<$RecurringsTable, List<Recurring>>
+  _recurringsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.recurrings,
+    aliasName: 'assets__id__recurrings__asset_id',
+  );
+
+  $$RecurringsTableProcessedTableManager get recurringsRefs {
+    final manager = $$RecurringsTableTableManager(
+      $_db,
+      $_db.recurrings,
+    ).filter((f) => f.assetId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_recurringsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$EntriesTable, List<Entry>> _entriesRefsTable(
+    _$AppDatabase db,
+  ) => MultiTypedResultKey.fromTable(
+    db.entries,
+    aliasName: 'assets__id__entries__asset_id',
+  );
+
+  $$EntriesTableProcessedTableManager get entriesRefs {
+    final manager = $$EntriesTableTableManager(
+      $_db,
+      $_db.entries,
+    ).filter((f) => f.assetId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_entriesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$AssetsTableFilterComposer
+    extends Composer<_$AppDatabase, $AssetsTable> {
+  $$AssetsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<AssetType, AssetType, String> get type =>
+      $composableBuilder(
+        column: $table.type,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<int> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<DateTime, DateTime, int> get valuedOn =>
+      $composableBuilder(
+        column: $table.valuedOn,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<double> get growth => $composableBuilder(
+    column: $table.growth,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$LoansTableFilterComposer get loanId {
+    final $$LoansTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.loanId,
+      referencedTable: $db.loans,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LoansTableFilterComposer(
+            $db: $db,
+            $table: $db.loans,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<bool> recurringsRefs(
+    Expression<bool> Function($$RecurringsTableFilterComposer f) f,
+  ) {
+    final $$RecurringsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.recurrings,
+      getReferencedColumn: (t) => t.assetId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RecurringsTableFilterComposer(
+            $db: $db,
+            $table: $db.recurrings,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> entriesRefs(
+    Expression<bool> Function($$EntriesTableFilterComposer f) f,
+  ) {
+    final $$EntriesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.entries,
+      getReferencedColumn: (t) => t.assetId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$EntriesTableFilterComposer(
+            $db: $db,
+            $table: $db.entries,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$AssetsTableOrderingComposer
+    extends Composer<_$AppDatabase, $AssetsTable> {
+  $$AssetsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get valuedOn => $composableBuilder(
+    column: $table.valuedOn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get growth => $composableBuilder(
+    column: $table.growth,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$LoansTableOrderingComposer get loanId {
+    final $$LoansTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.loanId,
+      referencedTable: $db.loans,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LoansTableOrderingComposer(
+            $db: $db,
+            $table: $db.loans,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$AssetsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $AssetsTable> {
+  $$AssetsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<AssetType, String> get type =>
+      $composableBuilder(column: $table.type, builder: (column) => column);
+
+  GeneratedColumn<int> get value =>
+      $composableBuilder(column: $table.value, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<DateTime, int> get valuedOn =>
+      $composableBuilder(column: $table.valuedOn, builder: (column) => column);
+
+  GeneratedColumn<double> get growth =>
+      $composableBuilder(column: $table.growth, builder: (column) => column);
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
+  $$LoansTableAnnotationComposer get loanId {
+    final $$LoansTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.loanId,
+      referencedTable: $db.loans,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LoansTableAnnotationComposer(
+            $db: $db,
+            $table: $db.loans,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<T> recurringsRefs<T extends Object>(
+    Expression<T> Function($$RecurringsTableAnnotationComposer a) f,
+  ) {
+    final $$RecurringsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.recurrings,
+      getReferencedColumn: (t) => t.assetId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RecurringsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.recurrings,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> entriesRefs<T extends Object>(
+    Expression<T> Function($$EntriesTableAnnotationComposer a) f,
+  ) {
+    final $$EntriesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.entries,
+      getReferencedColumn: (t) => t.assetId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$EntriesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.entries,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$AssetsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $AssetsTable,
+          Asset,
+          $$AssetsTableFilterComposer,
+          $$AssetsTableOrderingComposer,
+          $$AssetsTableAnnotationComposer,
+          $$AssetsTableCreateCompanionBuilder,
+          $$AssetsTableUpdateCompanionBuilder,
+          (Asset, $$AssetsTableReferences),
+          Asset,
+          PrefetchHooks Function({
+            bool loanId,
+            bool recurringsRefs,
+            bool entriesRefs,
+          })
+        > {
+  $$AssetsTableTableManager(_$AppDatabase db, $AssetsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$AssetsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$AssetsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$AssetsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<AssetType> type = const Value.absent(),
+                Value<int> value = const Value.absent(),
+                Value<DateTime> valuedOn = const Value.absent(),
+                Value<double> growth = const Value.absent(),
+                Value<String> note = const Value.absent(),
+                Value<int?> loanId = const Value.absent(),
+              }) => AssetsCompanion(
+                id: id,
+                name: name,
+                type: type,
+                value: value,
+                valuedOn: valuedOn,
+                growth: growth,
+                note: note,
+                loanId: loanId,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String name,
+                required AssetType type,
+                required int value,
+                required DateTime valuedOn,
+                required double growth,
+                required String note,
+                Value<int?> loanId = const Value.absent(),
+              }) => AssetsCompanion.insert(
+                id: id,
+                name: name,
+                type: type,
+                value: value,
+                valuedOn: valuedOn,
+                growth: growth,
+                note: note,
+                loanId: loanId,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$AssetsTable, Asset>(table),
+                  $$AssetsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({loanId = false, recurringsRefs = false, entriesRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (recurringsRefs) db.recurrings,
+                    if (entriesRefs) db.entries,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (loanId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.loanId,
+                                    referencedTable: $$AssetsTableReferences
+                                        ._loanIdTable(db),
+                                    referencedColumn: $$AssetsTableReferences
+                                        ._loanIdTable(db)
+                                        .id,
+                                  )
+                                  as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (recurringsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Asset,
+                          $AssetsTable,
+                          Recurring,
+                          $RecurringsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$AssetsTableReferences
+                              ._recurringsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$AssetsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).recurringsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'asset_id',
+                          typedResults: items,
+                        ),
+                      if (entriesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Asset,
+                          $AssetsTable,
+                          Entry,
+                          $EntriesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$AssetsTableReferences
+                              ._entriesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$AssetsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).entriesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'asset_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$AssetsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $AssetsTable,
+      Asset,
+      $$AssetsTableFilterComposer,
+      $$AssetsTableOrderingComposer,
+      $$AssetsTableAnnotationComposer,
+      $$AssetsTableCreateCompanionBuilder,
+      $$AssetsTableUpdateCompanionBuilder,
+      (Asset, $$AssetsTableReferences),
+      Asset,
+      PrefetchHooks Function({
+        bool loanId,
+        bool recurringsRefs,
+        bool entriesRefs,
+      })
+    >;
+typedef $$RecurringsTableCreateCompanionBuilder =
+    RecurringsCompanion Function({
+      Value<int> id,
+      required EntryKind kind,
+      required int amount,
+      required int categoryId,
+      required String note,
+      Value<PaymentMode?> mode,
+      required int day,
+      required DateTime nextDate,
+      Value<int?> cardId,
+      Value<int?> assetId,
+      Value<String> reminderDays,
+      Value<int> everyMonths,
+      Value<bool> varies,
+    });
+typedef $$RecurringsTableUpdateCompanionBuilder =
+    RecurringsCompanion Function({
+      Value<int> id,
+      Value<EntryKind> kind,
+      Value<int> amount,
+      Value<int> categoryId,
+      Value<String> note,
+      Value<PaymentMode?> mode,
+      Value<int> day,
+      Value<DateTime> nextDate,
+      Value<int?> cardId,
+      Value<int?> assetId,
+      Value<String> reminderDays,
+      Value<int> everyMonths,
+      Value<bool> varies,
+    });
+
+final class $$RecurringsTableReferences
+    extends BaseReferences<_$AppDatabase, $RecurringsTable, Recurring> {
+  $$RecurringsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $CategoriesTable _categoryIdTable(_$AppDatabase db) =>
+      db.categories.createAlias('recurrings__category_id__categories__id');
+
+  $$CategoriesTableProcessedTableManager get categoryId {
+    final $_column = $_itemColumn<int>('category_id')!;
+
+    final manager = $$CategoriesTableTableManager(
+      $_db,
+      $_db.categories,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_categoryIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $CardsTable _cardIdTable(_$AppDatabase db) =>
+      db.cards.createAlias('recurrings__card_id__cards__id');
+
+  $$CardsTableProcessedTableManager? get cardId {
+    final $_column = $_itemColumn<int>('card_id');
+    if ($_column == null) return null;
+    final manager = $$CardsTableTableManager(
+      $_db,
+      $_db.cards,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_cardIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $AssetsTable _assetIdTable(_$AppDatabase db) =>
+      db.assets.createAlias('recurrings__asset_id__assets__id');
+
+  $$AssetsTableProcessedTableManager? get assetId {
+    final $_column = $_itemColumn<int>('asset_id');
+    if ($_column == null) return null;
+    final manager = $$AssetsTableTableManager(
+      $_db,
+      $_db.assets,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_assetIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<$EntriesTable, List<Entry>> _entriesRefsTable(
+    _$AppDatabase db,
+  ) => MultiTypedResultKey.fromTable(
+    db.entries,
+    aliasName: 'recurrings__id__entries__recurring_id',
+  );
+
+  $$EntriesTableProcessedTableManager get entriesRefs {
+    final manager = $$EntriesTableTableManager(
+      $_db,
+      $_db.entries,
+    ).filter((f) => f.recurringId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_entriesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$RecurringsTableFilterComposer
+    extends Composer<_$AppDatabase, $RecurringsTable> {
+  $$RecurringsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<EntryKind, EntryKind, String> get kind =>
+      $composableBuilder(
+        column: $table.kind,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<int> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<PaymentMode?, PaymentMode, String> get mode =>
+      $composableBuilder(
+        column: $table.mode,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<int> get day => $composableBuilder(
+    column: $table.day,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<DateTime, DateTime, int> get nextDate =>
+      $composableBuilder(
+        column: $table.nextDate,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<String> get reminderDays => $composableBuilder(
+    column: $table.reminderDays,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get everyMonths => $composableBuilder(
+    column: $table.everyMonths,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get varies => $composableBuilder(
+    column: $table.varies,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$CategoriesTableFilterComposer get categoryId {
+    final $$CategoriesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.categoryId,
+      referencedTable: $db.categories,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CategoriesTableFilterComposer(
+            $db: $db,
+            $table: $db.categories,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$CardsTableFilterComposer get cardId {
+    final $$CardsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.cardId,
+      referencedTable: $db.cards,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CardsTableFilterComposer(
+            $db: $db,
+            $table: $db.cards,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$AssetsTableFilterComposer get assetId {
+    final $$AssetsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.assetId,
+      referencedTable: $db.assets,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AssetsTableFilterComposer(
+            $db: $db,
+            $table: $db.assets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<bool> entriesRefs(
+    Expression<bool> Function($$EntriesTableFilterComposer f) f,
+  ) {
+    final $$EntriesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.entries,
+      getReferencedColumn: (t) => t.recurringId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$EntriesTableFilterComposer(
+            $db: $db,
+            $table: $db.entries,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$RecurringsTableOrderingComposer
+    extends Composer<_$AppDatabase, $RecurringsTable> {
+  $$RecurringsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get mode => $composableBuilder(
+    column: $table.mode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get day => $composableBuilder(
+    column: $table.day,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get nextDate => $composableBuilder(
+    column: $table.nextDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get reminderDays => $composableBuilder(
+    column: $table.reminderDays,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get everyMonths => $composableBuilder(
+    column: $table.everyMonths,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get varies => $composableBuilder(
+    column: $table.varies,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$CategoriesTableOrderingComposer get categoryId {
+    final $$CategoriesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.categoryId,
+      referencedTable: $db.categories,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CategoriesTableOrderingComposer(
+            $db: $db,
+            $table: $db.categories,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$CardsTableOrderingComposer get cardId {
+    final $$CardsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.cardId,
+      referencedTable: $db.cards,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CardsTableOrderingComposer(
+            $db: $db,
+            $table: $db.cards,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$AssetsTableOrderingComposer get assetId {
+    final $$AssetsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.assetId,
+      referencedTable: $db.assets,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AssetsTableOrderingComposer(
+            $db: $db,
+            $table: $db.assets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$RecurringsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $RecurringsTable> {
+  $$RecurringsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<EntryKind, String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<int> get amount =>
+      $composableBuilder(column: $table.amount, builder: (column) => column);
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<PaymentMode?, String> get mode =>
+      $composableBuilder(column: $table.mode, builder: (column) => column);
+
+  GeneratedColumn<int> get day =>
+      $composableBuilder(column: $table.day, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<DateTime, int> get nextDate =>
+      $composableBuilder(column: $table.nextDate, builder: (column) => column);
+
+  GeneratedColumn<String> get reminderDays => $composableBuilder(
+    column: $table.reminderDays,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get everyMonths => $composableBuilder(
+    column: $table.everyMonths,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get varies =>
+      $composableBuilder(column: $table.varies, builder: (column) => column);
+
+  $$CategoriesTableAnnotationComposer get categoryId {
+    final $$CategoriesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.categoryId,
+      referencedTable: $db.categories,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CategoriesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.categories,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$CardsTableAnnotationComposer get cardId {
+    final $$CardsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.cardId,
+      referencedTable: $db.cards,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CardsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.cards,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$AssetsTableAnnotationComposer get assetId {
+    final $$AssetsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.assetId,
+      referencedTable: $db.assets,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AssetsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.assets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<T> entriesRefs<T extends Object>(
+    Expression<T> Function($$EntriesTableAnnotationComposer a) f,
+  ) {
+    final $$EntriesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.entries,
+      getReferencedColumn: (t) => t.recurringId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$EntriesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.entries,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$RecurringsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $RecurringsTable,
+          Recurring,
+          $$RecurringsTableFilterComposer,
+          $$RecurringsTableOrderingComposer,
+          $$RecurringsTableAnnotationComposer,
+          $$RecurringsTableCreateCompanionBuilder,
+          $$RecurringsTableUpdateCompanionBuilder,
+          (Recurring, $$RecurringsTableReferences),
+          Recurring,
+          PrefetchHooks Function({
+            bool categoryId,
+            bool cardId,
+            bool assetId,
+            bool entriesRefs,
+          })
+        > {
+  $$RecurringsTableTableManager(_$AppDatabase db, $RecurringsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$RecurringsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$RecurringsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$RecurringsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<EntryKind> kind = const Value.absent(),
+                Value<int> amount = const Value.absent(),
+                Value<int> categoryId = const Value.absent(),
+                Value<String> note = const Value.absent(),
+                Value<PaymentMode?> mode = const Value.absent(),
+                Value<int> day = const Value.absent(),
+                Value<DateTime> nextDate = const Value.absent(),
+                Value<int?> cardId = const Value.absent(),
+                Value<int?> assetId = const Value.absent(),
+                Value<String> reminderDays = const Value.absent(),
+                Value<int> everyMonths = const Value.absent(),
+                Value<bool> varies = const Value.absent(),
+              }) => RecurringsCompanion(
+                id: id,
+                kind: kind,
+                amount: amount,
+                categoryId: categoryId,
+                note: note,
+                mode: mode,
+                day: day,
+                nextDate: nextDate,
+                cardId: cardId,
+                assetId: assetId,
+                reminderDays: reminderDays,
+                everyMonths: everyMonths,
+                varies: varies,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required EntryKind kind,
+                required int amount,
+                required int categoryId,
+                required String note,
+                Value<PaymentMode?> mode = const Value.absent(),
+                required int day,
+                required DateTime nextDate,
+                Value<int?> cardId = const Value.absent(),
+                Value<int?> assetId = const Value.absent(),
+                Value<String> reminderDays = const Value.absent(),
+                Value<int> everyMonths = const Value.absent(),
+                Value<bool> varies = const Value.absent(),
+              }) => RecurringsCompanion.insert(
+                id: id,
+                kind: kind,
+                amount: amount,
+                categoryId: categoryId,
+                note: note,
+                mode: mode,
+                day: day,
+                nextDate: nextDate,
+                cardId: cardId,
+                assetId: assetId,
+                reminderDays: reminderDays,
+                everyMonths: everyMonths,
+                varies: varies,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$RecurringsTable, Recurring>(table),
+                  $$RecurringsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({
+                categoryId = false,
+                cardId = false,
+                assetId = false,
+                entriesRefs = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [if (entriesRefs) db.entries],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (categoryId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.categoryId,
+                                    referencedTable: $$RecurringsTableReferences
+                                        ._categoryIdTable(db),
+                                    referencedColumn:
+                                        $$RecurringsTableReferences
+                                            ._categoryIdTable(db)
+                                            .id,
+                                  )
+                                  as T;
+                        }
+                        if (cardId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.cardId,
+                                    referencedTable: $$RecurringsTableReferences
+                                        ._cardIdTable(db),
+                                    referencedColumn:
+                                        $$RecurringsTableReferences
+                                            ._cardIdTable(db)
+                                            .id,
+                                  )
+                                  as T;
+                        }
+                        if (assetId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.assetId,
+                                    referencedTable: $$RecurringsTableReferences
+                                        ._assetIdTable(db),
+                                    referencedColumn:
+                                        $$RecurringsTableReferences
+                                            ._assetIdTable(db)
+                                            .id,
+                                  )
+                                  as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (entriesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Recurring,
+                          $RecurringsTable,
+                          Entry,
+                          $EntriesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$RecurringsTableReferences
+                              ._entriesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$RecurringsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).entriesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'recurring_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$RecurringsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $RecurringsTable,
+      Recurring,
+      $$RecurringsTableFilterComposer,
+      $$RecurringsTableOrderingComposer,
+      $$RecurringsTableAnnotationComposer,
+      $$RecurringsTableCreateCompanionBuilder,
+      $$RecurringsTableUpdateCompanionBuilder,
+      (Recurring, $$RecurringsTableReferences),
+      Recurring,
+      PrefetchHooks Function({
+        bool categoryId,
+        bool cardId,
+        bool assetId,
+        bool entriesRefs,
+      })
     >;
 typedef $$EntriesTableCreateCompanionBuilder =
     EntriesCompanion Function({
@@ -5432,6 +10308,9 @@ typedef $$EntriesTableCreateCompanionBuilder =
       required DateTime date,
       required String note,
       Value<PaymentMode?> mode,
+      Value<int?> cardId,
+      Value<int?> assetId,
+      Value<int?> recurringId,
     });
 typedef $$EntriesTableUpdateCompanionBuilder =
     EntriesCompanion Function({
@@ -5442,6 +10321,9 @@ typedef $$EntriesTableUpdateCompanionBuilder =
       Value<DateTime> date,
       Value<String> note,
       Value<PaymentMode?> mode,
+      Value<int?> cardId,
+      Value<int?> assetId,
+      Value<int?> recurringId,
     });
 
 final class $$EntriesTableReferences
@@ -5459,6 +10341,57 @@ final class $$EntriesTableReferences
       $_db.categories,
     ).filter((f) => f.id.sqlEquals($_column));
     final item = $_typedResult.readTableOrNull(_categoryIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $CardsTable _cardIdTable(_$AppDatabase db) =>
+      db.cards.createAlias('entries__card_id__cards__id');
+
+  $$CardsTableProcessedTableManager? get cardId {
+    final $_column = $_itemColumn<int>('card_id');
+    if ($_column == null) return null;
+    final manager = $$CardsTableTableManager(
+      $_db,
+      $_db.cards,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_cardIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $AssetsTable _assetIdTable(_$AppDatabase db) =>
+      db.assets.createAlias('entries__asset_id__assets__id');
+
+  $$AssetsTableProcessedTableManager? get assetId {
+    final $_column = $_itemColumn<int>('asset_id');
+    if ($_column == null) return null;
+    final manager = $$AssetsTableTableManager(
+      $_db,
+      $_db.assets,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_assetIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $RecurringsTable _recurringIdTable(_$AppDatabase db) =>
+      db.recurrings.createAlias('entries__recurring_id__recurrings__id');
+
+  $$RecurringsTableProcessedTableManager? get recurringId {
+    final $_column = $_itemColumn<int>('recurring_id');
+    if ($_column == null) return null;
+    final manager = $$RecurringsTableTableManager(
+      $_db,
+      $_db.recurrings,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_recurringIdTable($_db));
     if (item == null) return manager;
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: [item]),
@@ -5530,6 +10463,75 @@ class $$EntriesTableFilterComposer
     );
     return composer;
   }
+
+  $$CardsTableFilterComposer get cardId {
+    final $$CardsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.cardId,
+      referencedTable: $db.cards,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CardsTableFilterComposer(
+            $db: $db,
+            $table: $db.cards,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$AssetsTableFilterComposer get assetId {
+    final $$AssetsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.assetId,
+      referencedTable: $db.assets,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AssetsTableFilterComposer(
+            $db: $db,
+            $table: $db.assets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$RecurringsTableFilterComposer get recurringId {
+    final $$RecurringsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.recurringId,
+      referencedTable: $db.recurrings,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RecurringsTableFilterComposer(
+            $db: $db,
+            $table: $db.recurrings,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$EntriesTableOrderingComposer
@@ -5593,6 +10595,75 @@ class $$EntriesTableOrderingComposer
     );
     return composer;
   }
+
+  $$CardsTableOrderingComposer get cardId {
+    final $$CardsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.cardId,
+      referencedTable: $db.cards,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CardsTableOrderingComposer(
+            $db: $db,
+            $table: $db.cards,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$AssetsTableOrderingComposer get assetId {
+    final $$AssetsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.assetId,
+      referencedTable: $db.assets,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AssetsTableOrderingComposer(
+            $db: $db,
+            $table: $db.assets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$RecurringsTableOrderingComposer get recurringId {
+    final $$RecurringsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.recurringId,
+      referencedTable: $db.recurrings,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RecurringsTableOrderingComposer(
+            $db: $db,
+            $table: $db.recurrings,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$EntriesTableAnnotationComposer
@@ -5644,6 +10715,75 @@ class $$EntriesTableAnnotationComposer
     );
     return composer;
   }
+
+  $$CardsTableAnnotationComposer get cardId {
+    final $$CardsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.cardId,
+      referencedTable: $db.cards,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CardsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.cards,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$AssetsTableAnnotationComposer get assetId {
+    final $$AssetsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.assetId,
+      referencedTable: $db.assets,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AssetsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.assets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$RecurringsTableAnnotationComposer get recurringId {
+    final $$RecurringsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.recurringId,
+      referencedTable: $db.recurrings,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RecurringsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.recurrings,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$EntriesTableTableManager
@@ -5659,7 +10799,12 @@ class $$EntriesTableTableManager
           $$EntriesTableUpdateCompanionBuilder,
           (Entry, $$EntriesTableReferences),
           Entry,
-          PrefetchHooks Function({bool categoryId})
+          PrefetchHooks Function({
+            bool categoryId,
+            bool cardId,
+            bool assetId,
+            bool recurringId,
+          })
         > {
   $$EntriesTableTableManager(_$AppDatabase db, $EntriesTable table)
     : super(
@@ -5681,6 +10826,9 @@ class $$EntriesTableTableManager
                 Value<DateTime> date = const Value.absent(),
                 Value<String> note = const Value.absent(),
                 Value<PaymentMode?> mode = const Value.absent(),
+                Value<int?> cardId = const Value.absent(),
+                Value<int?> assetId = const Value.absent(),
+                Value<int?> recurringId = const Value.absent(),
               }) => EntriesCompanion(
                 id: id,
                 kind: kind,
@@ -5689,6 +10837,9 @@ class $$EntriesTableTableManager
                 date: date,
                 note: note,
                 mode: mode,
+                cardId: cardId,
+                assetId: assetId,
+                recurringId: recurringId,
               ),
           createCompanionCallback:
               ({
@@ -5699,6 +10850,9 @@ class $$EntriesTableTableManager
                 required DateTime date,
                 required String note,
                 Value<PaymentMode?> mode = const Value.absent(),
+                Value<int?> cardId = const Value.absent(),
+                Value<int?> assetId = const Value.absent(),
+                Value<int?> recurringId = const Value.absent(),
               }) => EntriesCompanion.insert(
                 id: id,
                 kind: kind,
@@ -5707,6 +10861,9 @@ class $$EntriesTableTableManager
                 date: date,
                 note: note,
                 mode: mode,
+                cardId: cardId,
+                assetId: assetId,
+                recurringId: recurringId,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -5716,47 +10873,92 @@ class $$EntriesTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({categoryId = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [],
-              addJoins:
-                  <
-                    T extends TableManagerState<
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic
-                    >
-                  >(state) {
-                    if (categoryId) {
-                      state =
-                          state.withJoin(
-                                currentTable: table,
-                                currentColumn: table.categoryId,
-                                referencedTable: $$EntriesTableReferences
-                                    ._categoryIdTable(db),
-                                referencedColumn: $$EntriesTableReferences
-                                    ._categoryIdTable(db)
-                                    .id,
-                              )
-                              as T;
-                    }
+          prefetchHooksCallback:
+              ({
+                categoryId = false,
+                cardId = false,
+                assetId = false,
+                recurringId = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (categoryId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.categoryId,
+                                    referencedTable: $$EntriesTableReferences
+                                        ._categoryIdTable(db),
+                                    referencedColumn: $$EntriesTableReferences
+                                        ._categoryIdTable(db)
+                                        .id,
+                                  )
+                                  as T;
+                        }
+                        if (cardId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.cardId,
+                                    referencedTable: $$EntriesTableReferences
+                                        ._cardIdTable(db),
+                                    referencedColumn: $$EntriesTableReferences
+                                        ._cardIdTable(db)
+                                        .id,
+                                  )
+                                  as T;
+                        }
+                        if (assetId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.assetId,
+                                    referencedTable: $$EntriesTableReferences
+                                        ._assetIdTable(db),
+                                    referencedColumn: $$EntriesTableReferences
+                                        ._assetIdTable(db)
+                                        .id,
+                                  )
+                                  as T;
+                        }
+                        if (recurringId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.recurringId,
+                                    referencedTable: $$EntriesTableReferences
+                                        ._recurringIdTable(db),
+                                    referencedColumn: $$EntriesTableReferences
+                                        ._recurringIdTable(db)
+                                        .id,
+                                  )
+                                  as T;
+                        }
 
-                    return state;
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [];
                   },
-              getPrefetchedDataCallback: (items) async {
-                return [];
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -5773,615 +10975,12 @@ typedef $$EntriesTableProcessedTableManager =
       $$EntriesTableUpdateCompanionBuilder,
       (Entry, $$EntriesTableReferences),
       Entry,
-      PrefetchHooks Function({bool categoryId})
-    >;
-typedef $$RecurringsTableCreateCompanionBuilder =
-    RecurringsCompanion Function({
-      Value<int> id,
-      required EntryKind kind,
-      required int amount,
-      required int categoryId,
-      required String note,
-      Value<PaymentMode?> mode,
-      required int day,
-      required DateTime nextDate,
-    });
-typedef $$RecurringsTableUpdateCompanionBuilder =
-    RecurringsCompanion Function({
-      Value<int> id,
-      Value<EntryKind> kind,
-      Value<int> amount,
-      Value<int> categoryId,
-      Value<String> note,
-      Value<PaymentMode?> mode,
-      Value<int> day,
-      Value<DateTime> nextDate,
-    });
-
-final class $$RecurringsTableReferences
-    extends BaseReferences<_$AppDatabase, $RecurringsTable, Recurring> {
-  $$RecurringsTableReferences(super.$_db, super.$_table, super.$_typedResult);
-
-  static $CategoriesTable _categoryIdTable(_$AppDatabase db) =>
-      db.categories.createAlias('recurrings__category_id__categories__id');
-
-  $$CategoriesTableProcessedTableManager get categoryId {
-    final $_column = $_itemColumn<int>('category_id')!;
-
-    final manager = $$CategoriesTableTableManager(
-      $_db,
-      $_db.categories,
-    ).filter((f) => f.id.sqlEquals($_column));
-    final item = $_typedResult.readTableOrNull(_categoryIdTable($_db));
-    if (item == null) return manager;
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: [item]),
-    );
-  }
-}
-
-class $$RecurringsTableFilterComposer
-    extends Composer<_$AppDatabase, $RecurringsTable> {
-  $$RecurringsTableFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<int> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnWithTypeConverterFilters<EntryKind, EntryKind, String> get kind =>
-      $composableBuilder(
-        column: $table.kind,
-        builder: (column) => ColumnWithTypeConverterFilters(column),
-      );
-
-  ColumnFilters<int> get amount => $composableBuilder(
-    column: $table.amount,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get note => $composableBuilder(
-    column: $table.note,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnWithTypeConverterFilters<PaymentMode?, PaymentMode, String> get mode =>
-      $composableBuilder(
-        column: $table.mode,
-        builder: (column) => ColumnWithTypeConverterFilters(column),
-      );
-
-  ColumnFilters<int> get day => $composableBuilder(
-    column: $table.day,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnWithTypeConverterFilters<DateTime, DateTime, int> get nextDate =>
-      $composableBuilder(
-        column: $table.nextDate,
-        builder: (column) => ColumnWithTypeConverterFilters(column),
-      );
-
-  $$CategoriesTableFilterComposer get categoryId {
-    final $$CategoriesTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.categoryId,
-      referencedTable: $db.categories,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$CategoriesTableFilterComposer(
-            $db: $db,
-            $table: $db.categories,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-}
-
-class $$RecurringsTableOrderingComposer
-    extends Composer<_$AppDatabase, $RecurringsTable> {
-  $$RecurringsTableOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<int> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get kind => $composableBuilder(
-    column: $table.kind,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<int> get amount => $composableBuilder(
-    column: $table.amount,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get note => $composableBuilder(
-    column: $table.note,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get mode => $composableBuilder(
-    column: $table.mode,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<int> get day => $composableBuilder(
-    column: $table.day,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<int> get nextDate => $composableBuilder(
-    column: $table.nextDate,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  $$CategoriesTableOrderingComposer get categoryId {
-    final $$CategoriesTableOrderingComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.categoryId,
-      referencedTable: $db.categories,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$CategoriesTableOrderingComposer(
-            $db: $db,
-            $table: $db.categories,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-}
-
-class $$RecurringsTableAnnotationComposer
-    extends Composer<_$AppDatabase, $RecurringsTable> {
-  $$RecurringsTableAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<int> get id =>
-      $composableBuilder(column: $table.id, builder: (column) => column);
-
-  GeneratedColumnWithTypeConverter<EntryKind, String> get kind =>
-      $composableBuilder(column: $table.kind, builder: (column) => column);
-
-  GeneratedColumn<int> get amount =>
-      $composableBuilder(column: $table.amount, builder: (column) => column);
-
-  GeneratedColumn<String> get note =>
-      $composableBuilder(column: $table.note, builder: (column) => column);
-
-  GeneratedColumnWithTypeConverter<PaymentMode?, String> get mode =>
-      $composableBuilder(column: $table.mode, builder: (column) => column);
-
-  GeneratedColumn<int> get day =>
-      $composableBuilder(column: $table.day, builder: (column) => column);
-
-  GeneratedColumnWithTypeConverter<DateTime, int> get nextDate =>
-      $composableBuilder(column: $table.nextDate, builder: (column) => column);
-
-  $$CategoriesTableAnnotationComposer get categoryId {
-    final $$CategoriesTableAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.categoryId,
-      referencedTable: $db.categories,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$CategoriesTableAnnotationComposer(
-            $db: $db,
-            $table: $db.categories,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-}
-
-class $$RecurringsTableTableManager
-    extends
-        RootTableManager<
-          _$AppDatabase,
-          $RecurringsTable,
-          Recurring,
-          $$RecurringsTableFilterComposer,
-          $$RecurringsTableOrderingComposer,
-          $$RecurringsTableAnnotationComposer,
-          $$RecurringsTableCreateCompanionBuilder,
-          $$RecurringsTableUpdateCompanionBuilder,
-          (Recurring, $$RecurringsTableReferences),
-          Recurring,
-          PrefetchHooks Function({bool categoryId})
-        > {
-  $$RecurringsTableTableManager(_$AppDatabase db, $RecurringsTable table)
-    : super(
-        TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $$RecurringsTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $$RecurringsTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $$RecurringsTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<int> id = const Value.absent(),
-                Value<EntryKind> kind = const Value.absent(),
-                Value<int> amount = const Value.absent(),
-                Value<int> categoryId = const Value.absent(),
-                Value<String> note = const Value.absent(),
-                Value<PaymentMode?> mode = const Value.absent(),
-                Value<int> day = const Value.absent(),
-                Value<DateTime> nextDate = const Value.absent(),
-              }) => RecurringsCompanion(
-                id: id,
-                kind: kind,
-                amount: amount,
-                categoryId: categoryId,
-                note: note,
-                mode: mode,
-                day: day,
-                nextDate: nextDate,
-              ),
-          createCompanionCallback:
-              ({
-                Value<int> id = const Value.absent(),
-                required EntryKind kind,
-                required int amount,
-                required int categoryId,
-                required String note,
-                Value<PaymentMode?> mode = const Value.absent(),
-                required int day,
-                required DateTime nextDate,
-              }) => RecurringsCompanion.insert(
-                id: id,
-                kind: kind,
-                amount: amount,
-                categoryId: categoryId,
-                note: note,
-                mode: mode,
-                day: day,
-                nextDate: nextDate,
-              ),
-          withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<$RecurringsTable, Recurring>(table),
-                  $$RecurringsTableReferences(db, table, e),
-                ),
-              )
-              .toList(),
-          prefetchHooksCallback: ({categoryId = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [],
-              addJoins:
-                  <
-                    T extends TableManagerState<
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic
-                    >
-                  >(state) {
-                    if (categoryId) {
-                      state =
-                          state.withJoin(
-                                currentTable: table,
-                                currentColumn: table.categoryId,
-                                referencedTable: $$RecurringsTableReferences
-                                    ._categoryIdTable(db),
-                                referencedColumn: $$RecurringsTableReferences
-                                    ._categoryIdTable(db)
-                                    .id,
-                              )
-                              as T;
-                    }
-
-                    return state;
-                  },
-              getPrefetchedDataCallback: (items) async {
-                return [];
-              },
-            );
-          },
-        ),
-      );
-}
-
-typedef $$RecurringsTableProcessedTableManager =
-    ProcessedTableManager<
-      _$AppDatabase,
-      $RecurringsTable,
-      Recurring,
-      $$RecurringsTableFilterComposer,
-      $$RecurringsTableOrderingComposer,
-      $$RecurringsTableAnnotationComposer,
-      $$RecurringsTableCreateCompanionBuilder,
-      $$RecurringsTableUpdateCompanionBuilder,
-      (Recurring, $$RecurringsTableReferences),
-      Recurring,
-      PrefetchHooks Function({bool categoryId})
-    >;
-typedef $$AssetsTableCreateCompanionBuilder =
-    AssetsCompanion Function({
-      Value<int> id,
-      required String name,
-      required AssetType type,
-      required int value,
-      required DateTime valuedOn,
-      required double growth,
-      required String note,
-    });
-typedef $$AssetsTableUpdateCompanionBuilder =
-    AssetsCompanion Function({
-      Value<int> id,
-      Value<String> name,
-      Value<AssetType> type,
-      Value<int> value,
-      Value<DateTime> valuedOn,
-      Value<double> growth,
-      Value<String> note,
-    });
-
-class $$AssetsTableFilterComposer
-    extends Composer<_$AppDatabase, $AssetsTable> {
-  $$AssetsTableFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<int> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get name => $composableBuilder(
-    column: $table.name,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnWithTypeConverterFilters<AssetType, AssetType, String> get type =>
-      $composableBuilder(
-        column: $table.type,
-        builder: (column) => ColumnWithTypeConverterFilters(column),
-      );
-
-  ColumnFilters<int> get value => $composableBuilder(
-    column: $table.value,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnWithTypeConverterFilters<DateTime, DateTime, int> get valuedOn =>
-      $composableBuilder(
-        column: $table.valuedOn,
-        builder: (column) => ColumnWithTypeConverterFilters(column),
-      );
-
-  ColumnFilters<double> get growth => $composableBuilder(
-    column: $table.growth,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get note => $composableBuilder(
-    column: $table.note,
-    builder: (column) => ColumnFilters(column),
-  );
-}
-
-class $$AssetsTableOrderingComposer
-    extends Composer<_$AppDatabase, $AssetsTable> {
-  $$AssetsTableOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<int> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get name => $composableBuilder(
-    column: $table.name,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get type => $composableBuilder(
-    column: $table.type,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<int> get value => $composableBuilder(
-    column: $table.value,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<int> get valuedOn => $composableBuilder(
-    column: $table.valuedOn,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<double> get growth => $composableBuilder(
-    column: $table.growth,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get note => $composableBuilder(
-    column: $table.note,
-    builder: (column) => ColumnOrderings(column),
-  );
-}
-
-class $$AssetsTableAnnotationComposer
-    extends Composer<_$AppDatabase, $AssetsTable> {
-  $$AssetsTableAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<int> get id =>
-      $composableBuilder(column: $table.id, builder: (column) => column);
-
-  GeneratedColumn<String> get name =>
-      $composableBuilder(column: $table.name, builder: (column) => column);
-
-  GeneratedColumnWithTypeConverter<AssetType, String> get type =>
-      $composableBuilder(column: $table.type, builder: (column) => column);
-
-  GeneratedColumn<int> get value =>
-      $composableBuilder(column: $table.value, builder: (column) => column);
-
-  GeneratedColumnWithTypeConverter<DateTime, int> get valuedOn =>
-      $composableBuilder(column: $table.valuedOn, builder: (column) => column);
-
-  GeneratedColumn<double> get growth =>
-      $composableBuilder(column: $table.growth, builder: (column) => column);
-
-  GeneratedColumn<String> get note =>
-      $composableBuilder(column: $table.note, builder: (column) => column);
-}
-
-class $$AssetsTableTableManager
-    extends
-        RootTableManager<
-          _$AppDatabase,
-          $AssetsTable,
-          Asset,
-          $$AssetsTableFilterComposer,
-          $$AssetsTableOrderingComposer,
-          $$AssetsTableAnnotationComposer,
-          $$AssetsTableCreateCompanionBuilder,
-          $$AssetsTableUpdateCompanionBuilder,
-          (Asset, BaseReferences<_$AppDatabase, $AssetsTable, Asset>),
-          Asset,
-          PrefetchHooks Function()
-        > {
-  $$AssetsTableTableManager(_$AppDatabase db, $AssetsTable table)
-    : super(
-        TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $$AssetsTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $$AssetsTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $$AssetsTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<int> id = const Value.absent(),
-                Value<String> name = const Value.absent(),
-                Value<AssetType> type = const Value.absent(),
-                Value<int> value = const Value.absent(),
-                Value<DateTime> valuedOn = const Value.absent(),
-                Value<double> growth = const Value.absent(),
-                Value<String> note = const Value.absent(),
-              }) => AssetsCompanion(
-                id: id,
-                name: name,
-                type: type,
-                value: value,
-                valuedOn: valuedOn,
-                growth: growth,
-                note: note,
-              ),
-          createCompanionCallback:
-              ({
-                Value<int> id = const Value.absent(),
-                required String name,
-                required AssetType type,
-                required int value,
-                required DateTime valuedOn,
-                required double growth,
-                required String note,
-              }) => AssetsCompanion.insert(
-                id: id,
-                name: name,
-                type: type,
-                value: value,
-                valuedOn: valuedOn,
-                growth: growth,
-                note: note,
-              ),
-          withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<$AssetsTable, Asset>(table),
-                  BaseReferences<_$AppDatabase, $AssetsTable, Asset>(
-                    db,
-                    table,
-                    e,
-                  ),
-                ),
-              )
-              .toList(),
-          prefetchHooksCallback: null,
-        ),
-      );
-}
-
-typedef $$AssetsTableProcessedTableManager =
-    ProcessedTableManager<
-      _$AppDatabase,
-      $AssetsTable,
-      Asset,
-      $$AssetsTableFilterComposer,
-      $$AssetsTableOrderingComposer,
-      $$AssetsTableAnnotationComposer,
-      $$AssetsTableCreateCompanionBuilder,
-      $$AssetsTableUpdateCompanionBuilder,
-      (Asset, BaseReferences<_$AppDatabase, $AssetsTable, Asset>),
-      Asset,
-      PrefetchHooks Function()
+      PrefetchHooks Function({
+        bool categoryId,
+        bool cardId,
+        bool assetId,
+        bool recurringId,
+      })
     >;
 typedef $$SettingsTableCreateCompanionBuilder =
     SettingsCompanion Function({
@@ -6537,12 +11136,19 @@ class $AppDatabaseManager {
       $$LoanPaymentsTableTableManager(_db, _db.loanPayments);
   $$CategoriesTableTableManager get categories =>
       $$CategoriesTableTableManager(_db, _db.categories);
-  $$EntriesTableTableManager get entries =>
-      $$EntriesTableTableManager(_db, _db.entries);
-  $$RecurringsTableTableManager get recurrings =>
-      $$RecurringsTableTableManager(_db, _db.recurrings);
+  $$CardsTableTableManager get cards =>
+      $$CardsTableTableManager(_db, _db.cards);
+  $$CardPaymentsTableTableManager get cardPayments =>
+      $$CardPaymentsTableTableManager(_db, _db.cardPayments);
+  $$IousTableTableManager get ious => $$IousTableTableManager(_db, _db.ious);
+  $$IouPaymentsTableTableManager get iouPayments =>
+      $$IouPaymentsTableTableManager(_db, _db.iouPayments);
   $$AssetsTableTableManager get assets =>
       $$AssetsTableTableManager(_db, _db.assets);
+  $$RecurringsTableTableManager get recurrings =>
+      $$RecurringsTableTableManager(_db, _db.recurrings);
+  $$EntriesTableTableManager get entries =>
+      $$EntriesTableTableManager(_db, _db.entries);
   $$SettingsTableTableManager get settings =>
       $$SettingsTableTableManager(_db, _db.settings);
 }

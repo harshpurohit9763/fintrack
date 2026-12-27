@@ -4,8 +4,10 @@ import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:fintrack/app.dart';
 import 'package:fintrack/controllers/asset_controller.dart';
+import 'package:fintrack/controllers/card_controller.dart';
 import 'package:fintrack/controllers/chat_controller.dart';
 import 'package:fintrack/controllers/finance_store.dart';
+import 'package:fintrack/controllers/iou_controller.dart';
 import 'package:fintrack/controllers/loan_controller.dart';
 import 'package:fintrack/controllers/money_controller.dart';
 import 'package:fintrack/controllers/settings_controller.dart';
@@ -16,19 +18,29 @@ import 'package:fintrack/core/widgets/overlays.dart';
 import 'package:fintrack/data/database.dart';
 import 'package:fintrack/data/repository.dart';
 import 'package:fintrack/domain/enums.dart';
+import 'package:fintrack/domain/income_split.dart';
 import 'package:fintrack/services/ai_service.dart';
 import 'package:fintrack/services/backup_service.dart';
 import 'package:fintrack/services/finance_tools.dart';
 import 'package:fintrack/services/lock_service.dart';
 import 'package:fintrack/services/platform_service.dart';
 import 'package:fintrack/services/reminder_service.dart';
+import 'package:fintrack/ui/assets_tab.dart';
+import 'package:fintrack/ui/bills_page.dart';
+import 'package:fintrack/ui/cards_page.dart';
 import 'package:fintrack/ui/categories_page.dart';
 import 'package:fintrack/ui/entry_sheet.dart';
+import 'package:fintrack/ui/iou_page.dart';
 import 'package:fintrack/ui/loan_event_sheet.dart';
 import 'package:fintrack/ui/loan_form_page.dart';
 import 'package:fintrack/ui/loan_page.dart';
+import 'package:fintrack/ui/planner_page.dart';
+import 'package:fintrack/ui/property_page.dart';
+import 'package:fintrack/ui/recurring_sheet.dart';
 import 'package:fintrack/ui/settings_page.dart';
 import 'package:fintrack/ui/shell.dart';
+import 'package:fintrack/ui/split_page.dart';
+import 'package:fintrack/ui/year_page.dart';
 import 'package:flutter/material.dart' hide Column;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -40,7 +52,7 @@ class FakeReminders extends ReminderService {
   @override
   Future<bool> allowed() async => false;
   @override
-  Future<void> sync(List<LoanView> loans, int hour) async {}
+  Future<void> sync(FinanceStore store, int hour) async {}
 }
 
 void main() {
@@ -99,6 +111,11 @@ void main() {
         await repo.saveEntry(EntriesCompanion.insert(
             kind: EntryKind.expense, amount: 145050, categoryId: 1, date: now, note: 'Dinner'));
         await repo.setBudget(1, 100000);
+        await repo.saveSplitRules(const [
+          SplitRule(id: 1, name: 'EMIs', percent: 10, emis: true),
+          SplitRule(id: 2, name: 'Savings and other long goals', percent: 20),
+          SplitRule(id: 3, name: 'Home', percent: 12.5, categories: {1, 2, 4, 5}, coverFrom: 2),
+        ]);
         await repo.addRecurring(RecurringsCompanion.insert(
             kind: EntryKind.expense,
             amount: 1500000,
@@ -113,6 +130,43 @@ void main() {
             valuedOn: now,
             growth: 5,
             note: ''));
+        await repo.saveCard(CardsCompanion.insert(
+            name: 'My credit card',
+            opening: 1234500,
+            openedOn: dateOf(2026, 11, 1),
+            statementDay: 5,
+            dueDay: 20,
+            reminderDays: '1'));
+        await repo.addCardPayment(1, 50000, now);
+        await repo.saveEntry(EntriesCompanion.insert(
+            kind: EntryKind.expense,
+            amount: 99900,
+            categoryId: 2,
+            date: now,
+            note: 'Big Bazaar',
+            mode: const Value(PaymentMode.creditCard),
+            cardId: const Value(1)));
+        await repo.saveEntry(EntriesCompanion.insert(
+            kind: EntryKind.income, amount: 12000000, categoryId: 13, date: now, note: ''));
+        await repo.saveEntry(EntriesCompanion.insert(
+            kind: EntryKind.income, amount: 2000000, categoryId: 14, date: now, note: ''));
+        await repo.addRecurring(RecurringsCompanion.insert(
+            kind: EntryKind.expense,
+            amount: 99900,
+            categoryId: 5,
+            note: 'Internet',
+            day: 30,
+            nextDate: dateOf(2026, 12, 30),
+            everyMonths: const Value(3),
+            varies: const Value(true)));
+        await repo.saveIou(IousCompanion.insert(
+            kind: IouKind.lent,
+            person: 'Ravi',
+            amount: 1000000,
+            date: now,
+            dueOn: Value(dateOf(2027, 1, 5)),
+            note: 'Trip'));
+        await repo.addIouPayment(1, 100000, now);
         final platform = PlatformService();
         final store = Get.put(FinanceStore(repo, clock: () => now));
         final settings = Get.put(SettingsController(
@@ -120,6 +174,8 @@ void main() {
         Get.put(LoanController(store));
         Get.put(MoneyController(store));
         Get.put(AssetController(store));
+        Get.put(CardController(store));
+        Get.put(IouController(store));
         Get.put(ChatController(AiService(FinanceTools(store)), platform, settings));
         if (!store.ready.value) await store.ready.stream.first;
       });
@@ -160,6 +216,14 @@ void main() {
         const LoanPage(1),
         const SettingsPage(),
         const CategoriesPage(),
+        const CardsPage(),
+        const CardPage(1),
+        const IouPage(),
+        const PlannerPage(),
+        const PropertyPage(1),
+        const YearPage(),
+        const SplitPage(),
+        const BillsPage(),
       ]) {
         Get.to(() => page);
         await scan();
@@ -168,6 +232,15 @@ void main() {
       for (final open in [
         openEntrySheet,
         () => openEntrySheet(editing: store.entries.first),
+        openCardSheet,
+        openRecurringSheet,
+        openSplitRule,
+        () => openSplitRule(store.splitRules.last),
+        () => openCardSheet(store.cards.first.card),
+        () => openCardPayment(store.cards.first),
+        () => openIou(1),
+        () => openRecurringSheet(store.recurrings.first),
+        openAssetSheet,
         for (final e in LoanEventType.values) () => openLoanEventSheet(store.loans.first, e),
         () => AppOverlay.date(title: 'Date', initial: now, first: dateOf(2020, 1, 1), last: now),
         () => AppOverlay.confirm(title: 'T', body: 'B', action: AppStrings.delete, danger: true),

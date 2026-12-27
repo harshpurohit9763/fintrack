@@ -131,19 +131,37 @@ class SectionTitle extends StatelessWidget {
     child: Row(
       children: [
         Expanded(child: Text(text, style: context.t.heading)),
-        if (action != null)
-          Semantics(
-            button: true,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: onAction,
-              child: Padding(
-                padding: const EdgeInsets.all(AppDimens.xs),
-                child: Text(action!, style: context.t.label.copyWith(color: context.c.primary)),
-              ),
-            ),
-          ),
+        if (action != null) SectionLink(action!, onTap: onAction),
       ],
+    ),
+  );
+}
+
+/// A quiet text button.
+class SectionLink extends StatelessWidget {
+  const SectionLink(this.text, {super.key, this.onTap});
+  final String text;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: AppDimens.touch),
+        padding: const EdgeInsets.symmetric(horizontal: AppDimens.xs),
+        child: Center(
+          widthFactor: 1,
+          heightFactor: 1,
+          child: Text(
+            text,
+            textAlign: TextAlign.center,
+            style: context.t.label.copyWith(color: context.c.primary),
+          ),
+        ),
+      ),
     ),
   );
 }
@@ -353,6 +371,7 @@ class EmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Neu(
     child: Column(
+      mainAxisSize: MainAxisSize.min,
       children: [
         SizedBox.square(
           dimension: AppDimens.emptyIcon,

@@ -18,4 +18,6 @@ enum EntryKind { expense, income }
 
 enum PaymentMode { upi, cash, debitCard, creditCard, netBanking, other }
 
+enum IouKind { lent, borrowed }
+
 enum AssetType { property, gold, fixedDeposit, mutualFund, stocks, vehicle, other }

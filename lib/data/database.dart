@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 
+import '../core/constants/app_constants.dart';
 import '../core/utils/dates.dart';
 import '../domain/enums.dart';
 import 'seed.dart';
@@ -69,6 +70,47 @@ class Categories extends Table {
   IntColumn get budget => integer().nullable()();
 }
 
+/// A credit card. What is owed is derived from entries paid with it.
+@DataClassName('CreditCard')
+class Cards extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get name => text()();
+
+  /// Owed on [openedOn], before the app started counting.
+  IntColumn get opening => integer()();
+  IntColumn get openedOn => integer().map(const DateConverter())();
+  IntColumn get statementDay => integer()();
+  IntColumn get dueDay => integer()();
+  TextColumn get reminderDays => text()();
+}
+
+/// Bill payments. Never spending: the purchases already are.
+class CardPayments extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get cardId => integer().references(Cards, #id, onDelete: KeyAction.cascade)();
+  IntColumn get amount => integer()();
+  IntColumn get date => integer().map(const DateConverter())();
+}
+
+/// Money lent or borrowed. Never income or spending.
+@DataClassName('Iou')
+class Ious extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get kind => textEnum<IouKind>()();
+  TextColumn get person => text()();
+  IntColumn get amount => integer()();
+  IntColumn get date => integer().map(const DateConverter())();
+  IntColumn get dueOn => integer().map(const DateConverter()).nullable()();
+  TextColumn get note => text()();
+}
+
+class IouPayments extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get iouId => integer().references(Ious, #id, onDelete: KeyAction.cascade)();
+  IntColumn get amount => integer()();
+  IntColumn get date => integer().map(const DateConverter())();
+}
+
 @DataClassName('Entry')
 class Entries extends Table {
   IntColumn get id => integer().autoIncrement()();
@@ -78,6 +120,16 @@ class Entries extends Table {
   IntColumn get date => integer().map(const DateConverter())();
   TextColumn get note => text()();
   TextColumn get mode => textEnum<PaymentMode>().nullable()();
+  IntColumn get cardId =>
+      integer().nullable().references(Cards, #id, onDelete: KeyAction.setNull)();
+
+  /// The property a rent entry belongs to.
+  IntColumn get assetId =>
+      integer().nullable().references(Assets, #id, onDelete: KeyAction.setNull)();
+
+  /// The repeating entry this came from. Its estimate is read from these.
+  IntColumn get recurringId =>
+      integer().nullable().references(Recurrings, #id, onDelete: KeyAction.setNull)();
 }
 
 @DataClassName('Recurring')
@@ -90,6 +142,17 @@ class Recurrings extends Table {
   TextColumn get mode => textEnum<PaymentMode>().nullable()();
   IntColumn get day => integer()();
   IntColumn get nextDate => integer().map(const DateConverter())();
+  IntColumn get cardId =>
+      integer().nullable().references(Cards, #id, onDelete: KeyAction.setNull)();
+  IntColumn get assetId =>
+      integer().nullable().references(Assets, #id, onDelete: KeyAction.setNull)();
+  TextColumn get reminderDays => text().withDefault(const Constant(''))();
+
+  /// Months between two of them: 1, 2, 3, 6 or 12.
+  IntColumn get everyMonths => integer().withDefault(const Constant(1))();
+
+  /// The amount differs each time, as with an electricity bill.
+  BoolColumn get varies => boolean().withDefault(const Constant(false))();
 }
 
 class Assets extends Table {
@@ -100,6 +163,8 @@ class Assets extends Table {
   IntColumn get valuedOn => integer().map(const DateConverter())();
   RealColumn get growth => real()();
   TextColumn get note => text()();
+  IntColumn get loanId =>
+      integer().nullable().references(Loans, #id, onDelete: KeyAction.setNull)();
 }
 
 class Settings extends Table {
@@ -114,6 +179,10 @@ class Settings extends Table {
   LoanEvents,
   LoanPayments,
   Categories,
+  Cards,
+  CardPayments,
+  Ious,
+  IouPayments,
   Entries,
   Recurrings,
   Assets,
@@ -130,10 +199,12 @@ class AppDatabase extends _$AppDatabase {
         }
         raw.execute("PRAGMA key = '$hexKey'");
         raw.select('SELECT count(*) FROM sqlite_master');
+        // A reminder button can write while the app is open.
+        raw.execute('PRAGMA busy_timeout = 5000');
       }));
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -141,6 +212,42 @@ class AppDatabase extends _$AppDatabase {
           await m.createAll();
           await batch((b) => b.insertAll(categories, defaultCategories));
         },
+        // One transaction: an interrupted update leaves the old data as it was.
+        onUpgrade: (m, from, to) => transaction(() async {
+          if (from < 2) {
+            for (final t in <TableInfo>[cards, cardPayments, ious, iouPayments]) {
+              await m.createTable(t);
+            }
+            await m.addColumn(assets, assets.loanId);
+            await m.addColumn(entries, entries.cardId);
+            await m.addColumn(entries, entries.assetId);
+            await m.addColumn(recurrings, recurrings.cardId);
+            await m.addColumn(recurrings, recurrings.assetId);
+            await m.addColumn(recurrings, recurrings.reminderDays);
+            await remindOldBills();
+          }
+          if (from < 3) {
+            await m.addColumn(recurrings, recurrings.everyMonths);
+            await m.addColumn(recurrings, recurrings.varies);
+            await m.addColumn(entries, entries.recurringId);
+            await linkOldBills();
+          }
+        }),
         beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),
       );
+
+  /// Repeating expenses from version 1 had no reminders to choose.
+  Future<void> remindOldBills() => customStatement(
+      "UPDATE recurrings SET reminder_days = '${AppConstants.defaultBillReminders}' "
+      "WHERE kind = 'expense'");
+
+  /// Before version 3 nothing tied an entry to the repeating entry it came
+  /// from, and bills had no sign that their amount changes.
+  Future<void> linkOldBills() async {
+    await customStatement('UPDATE entries SET recurring_id = (SELECT r.id FROM recurrings r '
+        'WHERE r.kind = entries.kind AND r.category_id = entries.category_id '
+        "AND r.note <> '' AND lower(r.note) = lower(entries.note) LIMIT 1)");
+    await customStatement("UPDATE recurrings SET varies = 1 WHERE kind = 'expense' "
+        "AND category_id IN (SELECT id FROM categories WHERE locked = 1 AND icon = 'bills')");
+  }
 }

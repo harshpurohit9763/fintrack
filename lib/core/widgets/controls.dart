@@ -278,6 +278,7 @@ class AppSelect<T> extends StatelessWidget {
     this.icon,
     this.error,
     this.hint,
+    this.empty = AppStrings.choose,
   });
   final String label;
   final T? value;
@@ -287,10 +288,13 @@ class AppSelect<T> extends StatelessWidget {
   final ValueChanged<T> onChanged;
   final String? error, hint;
 
+  /// Shown while nothing is chosen.
+  final String empty;
+
   @override
   Widget build(BuildContext context) => _TapField(
         label: label,
-        text: value == null ? AppStrings.choose : text(value as T),
+        text: value == null ? empty : text(value as T),
         icon: Icons.expand_more_rounded,
         error: error,
         hint: hint,
@@ -454,6 +458,45 @@ class AppChoiceChip extends StatelessWidget {
           ],
           Text(label, style: context.t.label.copyWith(color: fg)),
         ]),
+      ),
+    );
+  }
+}
+
+class AppSlider extends StatelessWidget {
+  const AppSlider({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.max,
+    required this.text,
+    required this.onChanged,
+  });
+  final String label, text;
+  final double value, max;
+  final ValueChanged<double> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return MergeSemantics(
+      child: Semantics(
+        label: label,
+        child: SliderTheme(
+          data: SliderThemeData(
+            trackHeight: AppDimens.progress,
+            activeTrackColor: c.primary,
+            inactiveTrackColor: c.inkFaint.withValues(alpha: 0.3),
+            thumbColor: c.primary,
+            overlayColor: c.primary.withValues(alpha: 0.13),
+          ),
+          child: Slider(
+            value: value.clamp(0, max),
+            max: max,
+            semanticFormatterCallback: (_) => text,
+            onChanged: onChanged,
+          ),
+        ),
       ),
     );
   }

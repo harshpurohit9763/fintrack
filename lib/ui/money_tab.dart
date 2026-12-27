@@ -12,9 +12,13 @@ import '../core/widgets/controls.dart';
 import '../core/widgets/display.dart';
 import '../core/widgets/surfaces.dart';
 import '../domain/enums.dart';
+import 'bills_page.dart';
+import 'cards_page.dart';
 import 'categories_page.dart';
 import 'entry_sheet.dart';
+import 'iou_page.dart';
 import 'loan_page.dart';
+import 'year_page.dart';
 
 class MoneyTab extends StatefulWidget {
   const MoneyTab({super.key});
@@ -77,8 +81,11 @@ class _MoneyTabState extends State<MoneyTab> {
                   title: AppStrings.nothingHere,
                   body: AppStrings.nothingHereBody,
                   action: AppStrings.addExpense,
-                  onAction: openEntrySheet)
-            else ...[
+                  onAction: openEntrySheet),
+            if (s.items.isEmpty) ...[
+              const SizedBox(height: AppDimens.lg),
+              const _Accounts(),
+            ] else ...[
               if (s.buckets.isNotEmpty) _Breakdown(s),
               const SectionTitle(AppStrings.trend),
               Neu(
@@ -95,6 +102,8 @@ class _MoneyTabState extends State<MoneyTab> {
                   ]),
                 ]),
               ),
+              const SizedBox(height: AppDimens.lg),
+              const _Accounts(),
               const SectionTitle(AppStrings.entries),
               AppSegmented<MoneyFilter>(
                   options: MoneyFilter.values,
@@ -136,6 +145,58 @@ class _MoneyTabState extends State<MoneyTab> {
                 ),
             ],
           ],
+        );
+      });
+}
+
+/// Money that is tracked but is not spending or income by itself.
+class _Accounts extends StatelessWidget {
+  const _Accounts();
+
+  @override
+  Widget build(BuildContext context) => Obx(() {
+        final store = Get.find<FinanceStore>();
+        store.version.value;
+        final people = store.lentOut - store.borrowed;
+        return Neu(
+          child: Column(children: [
+            ListRow(
+              icon: Icons.receipt_long_rounded,
+              title: AppStrings.bills,
+              subtitle: store.recurrings.isEmpty ? null : AppStrings.billsMonthly,
+              trailing: store.recurrings.isEmpty
+                  ? null
+                  : Text(Fmt.money(store.billsPerMonth()), style: context.t.amount),
+              onTap: () => Get.to(() => const BillsPage()),
+            ),
+            ListRow(
+              icon: Icons.credit_card_rounded,
+              title: AppStrings.cards,
+              subtitle: store.cards.isEmpty ? null : AppStrings.owedNow,
+              trailing: store.cards.isEmpty
+                  ? null
+                  : Text(Fmt.money(store.cardsOwed), style: context.t.amount),
+              onTap: () => Get.to(() => const CardsPage()),
+            ),
+            ListRow(
+              icon: Icons.handshake_rounded,
+              title: AppStrings.ious,
+              subtitle: people == 0
+                  ? null
+                  : people > 0
+                      ? AppStrings.owedToYou
+                      : AppStrings.youOwe,
+              trailing: people == 0
+                  ? null
+                  : Text(Fmt.money(people.abs()), style: context.t.amount),
+              onTap: () => Get.to(() => const IouPage()),
+            ),
+            ListRow(
+              icon: Icons.summarize_rounded,
+              title: AppStrings.yearSummary,
+              onTap: () => Get.to(() => const YearPage()),
+            ),
+          ]),
         );
       });
 }

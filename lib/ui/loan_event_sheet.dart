@@ -11,14 +11,16 @@ import '../core/widgets/overlays.dart';
 import '../core/widgets/surfaces.dart';
 import '../domain/enums.dart';
 
-Future<void> openLoanEventSheet(LoanView v, LoanEventType type) => AppOverlay.sheet(
+Future<void> openLoanEventSheet(LoanView v, LoanEventType type,
+        {int? amount, EmiEffect? effect}) =>
+    AppOverlay.sheet(
       title: switch (type) {
         LoanEventType.rateChange => AppStrings.changeRoi,
         LoanEventType.prepayment => AppStrings.prepay,
         LoanEventType.correction => AppStrings.correct,
       },
       child: GetBuilder<LoanEventForm>(
-        init: LoanEventForm(Get.find(), v, type),
+        init: LoanEventForm(Get.find(), v, type, initial: amount, initialEffect: effect),
         global: false,
         builder: (f) => Obx(() {
           final e = f.errors;

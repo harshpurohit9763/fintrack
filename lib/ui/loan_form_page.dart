@@ -13,6 +13,7 @@ import '../core/widgets/controls.dart';
 import '../core/widgets/display.dart';
 import '../core/widgets/surfaces.dart';
 import '../domain/enums.dart';
+import 'form_parts.dart';
 
 class LoanFormPage extends StatelessWidget {
   const LoanFormPage({super.key, this.editing});
@@ -162,16 +163,7 @@ class LoanFormPage extends StatelessWidget {
                           p == PastEmis.allPaid ? AppStrings.pastAll : AppStrings.pastMe,
                       onChanged: (v) => f.past.value = v),
                 ),
-              FieldShell(
-                label: AppStrings.remindMe,
-                child: Wrap(spacing: AppDimens.sm, runSpacing: AppDimens.sm, children: [
-                  for (final d in AppConstants.reminderChoices)
-                    AppChoiceChip(
-                        label: AppStrings.remindDay(d),
-                        selected: f.reminders.contains(d),
-                        onTap: () => f.toggleReminder(d)),
-                ]),
-              ),
+              RemindField(selected: f.reminders.toSet(), onToggle: f.toggleReminder),
             ],
           );
         }),

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../controllers/finance_store.dart';
-import '../controllers/money_controller.dart';
 import '../controllers/settings_controller.dart';
 import '../core/constants/app_strings.dart';
 import '../core/theme/app_icons.dart';
@@ -13,11 +12,15 @@ import '../core/widgets/controls.dart';
 import '../core/widgets/display.dart';
 import '../core/widgets/surfaces.dart';
 import '../domain/enums.dart';
+import '../domain/income_split.dart';
+import 'cards_page.dart';
 import 'entry_sheet.dart';
 import 'loan_form_page.dart';
 import 'loan_page.dart';
+import 'recurring_sheet.dart';
 import 'settings_page.dart';
 import 'shell.dart';
+import 'split_page.dart';
 
 class HomeTab extends StatelessWidget {
   const HomeTab({super.key});
@@ -25,11 +28,15 @@ class HomeTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final store = Get.find<FinanceStore>();
-    final money = Get.find<MoneyController>();
     final settings = Get.find<SettingsController>();
     return Obx(() {
       store.version.value;
-      final empty = store.loans.isEmpty && store.entries.isEmpty && store.assets.isEmpty;
+      final empty = store.loans.isEmpty &&
+          store.entries.isEmpty &&
+          store.assets.isEmpty &&
+          store.cards.isEmpty &&
+          store.ious.isEmpty;
+      final free = store.guiltFree;
       final m = store.summary(store.now);
       final due = store.dues.firstOrNull;
       final insights = store.insights;
@@ -106,7 +113,27 @@ class HomeTab extends StatelessWidget {
                       onTap: () => openEntrySheet(kind: EntryKind.income))),
             ]),
           ],
-          if (store.activeLoans.isNotEmpty && !settings.remindersAllowed.value) ...[
+          if (free != null) ...[
+            const SizedBox(height: AppDimens.lg),
+            _GuiltFreeCard(free),
+          ] else if (!empty && store.splitRules.isEmpty) ...[
+            const SizedBox(height: AppDimens.lg),
+            Neu(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Text(AppStrings.noRules, style: context.t.strong),
+                Text(AppStrings.noRulesBody, style: context.t.caption),
+                const SizedBox(height: AppDimens.sm),
+                AppButton(
+                    label: AppStrings.setRules,
+                    kind: ButtonKind.soft,
+                    onTap: () => Get.to(() => const SplitPage())),
+              ]),
+            ),
+          ],
+          if ((store.activeLoans.isNotEmpty ||
+                  store.recurrings.isNotEmpty ||
+                  store.cards.isNotEmpty) &&
+              !settings.remindersAllowed.value) ...[
             const SizedBox(height: AppDimens.lg),
             Neu(
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -119,33 +146,19 @@ class HomeTab extends StatelessWidget {
           ],
           if (store.toConfirm.isNotEmpty) ...[
             const SectionTitle(AppStrings.confirmTitle),
-            for (final r in store.toConfirm)
+            for (final r in store.toConfirm) RecurringCard(r),
+          ],
+          if (store.cardsDue.isNotEmpty) ...[
+            const SectionTitle(AppStrings.cardBillDue),
+            for (final c in store.cardsDue)
               Padding(
                 padding: const EdgeInsets.only(bottom: AppDimens.md),
-                child: Neu(
-                  child: Column(children: [
-                    ListRow(
-                      icon: AppIcons.named(store.category(r.categoryId)?.icon ?? ''),
-                      title: r.note.isEmpty ? store.category(r.categoryId)?.name ?? '' : r.note,
-                      subtitle: Fmt.day(r.nextDate),
-                      trailing: Text(Fmt.money(r.amount), style: context.t.amount),
-                    ),
-                    const SizedBox(height: AppDimens.xs),
-                    Row(children: [
-                      Expanded(
-                          child: AppButton(
-                              label: AppStrings.confirmSkip,
-                              kind: ButtonKind.soft,
-                              onTap: () => money.settle(r, record: false))),
-                      const SizedBox(width: AppDimens.md),
-                      Expanded(
-                          child: AppButton(
-                              label: AppStrings.confirmYes,
-                              onTap: () => money.settle(r, record: true))),
-                    ]),
-                  ]),
-                ),
+                child: CardSummary(c, onTap: () => Get.to(() => CardPage(c.card.id))),
               ),
+          ],
+          if (store.comingUp.isNotEmpty) ...[
+            const SectionTitle(AppStrings.comingUp),
+            for (final r in store.comingUp) RecurringCard(r),
           ],
           if (due != null) ...[
             SectionTitle(AppStrings.nextDue,
@@ -156,15 +169,15 @@ class HomeTab extends StatelessWidget {
             const SectionTitle(AppStrings.insights),
             InsightList(insights),
           ],
-          if (store.assets.isNotEmpty || store.loans.isNotEmpty) ...[
+          if (store.totalOwned != 0 || store.totalDebt != 0) ...[
             const SectionTitle(AppStrings.netWorth),
             Neu(
               onTap: () => Shell.tab.value = 3,
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 FittedBox(child: Text(Fmt.money(store.netWorth), style: context.t.title)),
                 const SizedBox(height: AppDimens.xs),
-                Fact(AppStrings.owned, Fmt.money(store.totalAssets), color: context.c.income),
-                Fact(AppStrings.owed, Fmt.money(store.totalOwed), color: context.c.spend),
+                Fact(AppStrings.owned, Fmt.money(store.totalOwned), color: context.c.income),
+                Fact(AppStrings.owed, Fmt.money(store.totalDebt), color: context.c.spend),
               ]),
             ),
           ],
@@ -172,6 +185,20 @@ class HomeTab extends StatelessWidget {
       );
     });
   }
+}
+
+class _GuiltFreeCard extends StatelessWidget {
+  const _GuiltFreeCard(this.s);
+  final IncomeSplit s;
+
+  @override
+  Widget build(BuildContext context) => Neu(
+        onTap: () => Get.to(() => const SplitPage()),
+        child: Row(children: [
+          Expanded(child: GuiltFreeAmount(s)),
+          Icon(Icons.chevron_right_rounded, color: context.c.inkFaint),
+        ]),
+      );
 }
 
 /// The most urgent EMI of a loan, coloured by its status.

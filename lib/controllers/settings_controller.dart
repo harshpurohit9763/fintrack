@@ -6,6 +6,7 @@ import 'package:get/get.dart';
 
 import '../core/constants/app_constants.dart';
 import '../core/constants/app_strings.dart';
+import '../core/theme/app_dimens.dart';
 import '../core/utils/format.dart';
 import '../core/widgets/overlays.dart';
 import '../services/backup_service.dart';
@@ -69,6 +70,7 @@ class SettingsController extends GetxController with WidgetsBindingObserver {
     remindersAllowed.value = await reminders.allowed();
     if (locked.value) unlock();
     platform.onLateResult = _lateResult;
+    reminders.onChanged = store.repo.refresh;
     WidgetsBinding.instance.addPostFrameCallback((_) => _lateResult());
   }
 
@@ -85,7 +87,7 @@ class SettingsController extends GetxController with WidgetsBindingObserver {
 
   Future<void> _sync() async {
     if (!store.ready.value) return;
-    await reminders.sync(store.activeLoans, reminderHour);
+    await reminders.sync(store, reminderHour);
     final due = store.dues.firstOrNull;
     final m = store.summary(store.now);
     await platform.updateWidget(!widgetOn
@@ -107,6 +109,8 @@ class SettingsController extends GetxController with WidgetsBindingObserver {
       final left = _leftAt;
       _leftAt = null;
       reminders.allowed().then((v) => remindersAllowed.value = v);
+      // The day may have changed, or a reminder button may have been used.
+      store.repo.refresh();
       if (_external) return;
       if (lockOn &&
           !locked.value &&
@@ -131,6 +135,13 @@ class SettingsController extends GetxController with WidgetsBindingObserver {
 
   Future<void> unlock() async {
     if (await lock.unlock()) locked.value = false;
+  }
+
+  /// Waits until the owner is in, so nothing opens on top of the lock.
+  Future<void> whenUnlocked() async {
+    if (!store.ready.value) await store.ready.stream.firstWhere((v) => v);
+    await Future<void>.delayed(AppDimens.medium);
+    if (locked.value) await locked.stream.firstWhere((v) => !v);
   }
 
   Future<void> setTheme(ThemeMode m) => _set('theme', m.name);
@@ -195,6 +206,11 @@ class SettingsController extends GetxController with WidgetsBindingObserver {
 
   Future<void> exportCsv() => _job(() async {
         await _save('fintrack-${Fmt.iso(store.now)}.csv', 'text/csv', ReportService.csv(store));
+      }, AppStrings.exportFailed);
+
+  Future<void> exportYearPdf(YearSummary y) => _job(() async {
+        await _save('fintrack-fy-${y.year}.pdf', 'application/pdf',
+            await ReportService.yearPdf(y));
       }, AppStrings.exportFailed);
 
   Future<void> exportLoanPdf(LoanView v) => _job(() async {

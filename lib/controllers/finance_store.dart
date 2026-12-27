@@ -9,7 +9,10 @@ import '../core/utils/dates.dart';
 import '../core/utils/format.dart';
 import '../data/database.dart';
 import '../data/repository.dart';
+import '../domain/card_bill.dart';
 import '../domain/enums.dart';
+import '../domain/financial_year.dart';
+import '../domain/income_split.dart';
 import '../domain/loan_engine.dart';
 
 class LoanView {
@@ -23,6 +26,69 @@ class LoanView {
       ? 0
       : (1 - schedule.outstanding / loan.principal).clamp(0, 1).toDouble();
   List<int> get reminderDays => FinanceStore.parseDays(loan.reminderDays);
+}
+
+class CardView {
+  const CardView(this.card, this.bill, this.purchases, this.payments);
+  final CreditCard card;
+  final CardBill bill;
+
+  /// Counted purchases, newest first.
+  final List<Entry> purchases;
+  final List<CardPayment> payments;
+  List<int> get reminderDays => FinanceStore.parseDays(card.reminderDays);
+}
+
+class IouView {
+  const IouView(this.iou, this.payments);
+  final Iou iou;
+  final List<IouPayment> payments;
+  int get left => iou.amount - payments.fold(0, (s, p) => s + p.amount);
+  bool get settled => left <= 0;
+}
+
+/// A home or vehicle with the loan on it and the rent it brings in.
+class PropertyView {
+  const PropertyView({
+    required this.asset,
+    required this.loans,
+    required this.rentThisMonth,
+    required this.rentLastYear,
+  });
+  final Asset asset;
+
+  /// The linked loan and any top-ups on it.
+  final List<LoanView> loans;
+  final int rentThisMonth;
+
+  /// Rent received in the last 12 months.
+  final int rentLastYear;
+  int get owed => loans.fold(0, (s, l) => s + l.schedule.outstanding);
+  int get share => asset.value - owed;
+  double get shareRatio => asset.value == 0 ? 0 : (share / asset.value).clamp(0, 1).toDouble();
+  int get emi => loans.fold(0, (s, l) => s + (l.schedule.next?.emi ?? 0));
+  double get rentYield => asset.value == 0 ? 0 : rentLastYear / asset.value;
+}
+
+class YearSummary {
+  const YearSummary({
+    required this.year,
+    required this.income,
+    required this.spend,
+    required this.loans,
+    required this.rent,
+  });
+
+  /// The financial year starting in April of this year.
+  final int year;
+  final int income, spend;
+  final List<({LoanView loan, int interest, int principal})> loans;
+
+  /// Rent received by property name.
+  final Map<String, int> rent;
+  int get interest => loans.fold(0, (s, l) => s + l.interest);
+  int get principal => loans.fold(0, (s, l) => s + l.principal);
+  int get rentTotal => rent.values.fold(0, (s, v) => s + v);
 }
 
 /// One line of money in or out. EMI lines are derived from the loan, never
@@ -99,6 +165,8 @@ class FinanceStore extends GetxController {
   final recurrings = <Recurring>[].obs;
   final assets = <Asset>[].obs;
   final settings = <String, String>{}.obs;
+  final cards = <CardView>[].obs;
+  final ious = <IouView>[].obs;
   final loans = <LoanView>[].obs;
   final ready = false.obs;
 
@@ -108,6 +176,10 @@ class FinanceStore extends GetxController {
   List<Loan> _loans = [];
   List<LoanEvent> _events = [];
   List<LoanPayment> _payments = [];
+  List<CreditCard> _cards = [];
+  List<CardPayment> _cardPayments = [];
+  List<Iou> _ious = [];
+  List<IouPayment> _iouPayments = [];
   final _subs = <StreamSubscription>[];
   final _seen = <String>{};
   Timer? _debounce;
@@ -130,6 +202,10 @@ class FinanceStore extends GetxController {
     on('entries', repo.entries(), entries.assignAll);
     on('recurrings', repo.recurrings(), recurrings.assignAll);
     on('assets', repo.assets(), assets.assignAll);
+    on('cards', repo.cards(), (v) => _cards = v);
+    on('cardPayments', repo.cardPayments(), (v) => _cardPayments = v);
+    on('ious', repo.ious(), (v) => _ious = v);
+    on('iouPayments', repo.iouPayments(), (v) => _iouPayments = v);
     on('settings', repo.settings(), (v) => settings.assignAll(v));
   }
 
@@ -144,12 +220,19 @@ class FinanceStore extends GetxController {
 
   void recompute() {
     loans.assignAll([for (final l in _loans) _view(l)]);
-    if (_seen.length == 8) ready.value = true;
+    cards.assignAll([for (final c in _cards) _cardView(c)]);
+    ious.assignAll([
+      for (final i in _ious) IouView(i, _iouPayments.where((p) => p.iouId == i.id).toList())
+    ]);
+    if (_seen.length == _subs.length) ready.value = true;
     version.value++;
   }
 
   static List<int> parseDays(String s) =>
       s.split(',').map(int.tryParse).whereType<int>().toList();
+
+  static String joinDays(Iterable<int> days) =>
+      (days.toList()..sort((a, b) => b - a)).join(',');
 
   static LoanEventInput eventInput(LoanEvent e) => LoanEventInput(
         type: e.type,
@@ -180,6 +263,30 @@ class FinanceStore extends GetxController {
     return LoanView(l, events, terms, LoanEngine.build(terms, now));
   }
 
+  CardView _cardView(CreditCard c) {
+    final bought = entries
+        .where((e) =>
+            e.cardId == c.id && e.kind == EntryKind.expense && !e.date.isBefore(c.openedOn))
+        .toList();
+    final paid = _cardPayments.where((p) => p.cardId == c.id).toList();
+    return CardView(
+        c,
+        cardBill(
+          opening: c.opening,
+          openedOn: c.openedOn,
+          statementDay: c.statementDay,
+          dueDay: c.dueDay,
+          purchases: bought.map((e) => (e.date, e.amount)),
+          payments: paid.map((p) => (p.date, p.amount)),
+          now: now,
+        ),
+        bought,
+        paid);
+  }
+
+  CardView? card(int? id) => cards.firstWhereOrNull((c) => c.card.id == id);
+  IouView? iou(int id) => ious.firstWhereOrNull((i) => i.iou.id == id);
+  Asset? asset(int? id) => assets.firstWhereOrNull((a) => a.id == id);
   LoanView? loan(int id) => loans.firstWhereOrNull((l) => l.loan.id == id);
   Category? category(int id) => categories.firstWhereOrNull((c) => c.id == id);
   List<Category> categoriesOf(EntryKind k) => categories.where((c) => c.kind == k).toList();
@@ -187,7 +294,16 @@ class FinanceStore extends GetxController {
   List<LoanView> get activeLoans => loans.where((l) => !l.schedule.closed).toList();
   int get totalOwed => loans.fold(0, (s, l) => s + l.schedule.outstanding);
   int get totalAssets => assets.fold(0, (s, a) => s + a.value);
-  int get netWorth => totalAssets - totalOwed;
+  int get cardsOwed => cards.fold(0, (s, c) => s + c.bill.owed);
+  int _iouLeft(IouKind k) =>
+      ious.where((i) => i.iou.kind == k && !i.settled).fold(0, (s, i) => s + i.left);
+  int get lentOut => _iouLeft(IouKind.lent);
+  int get borrowed => _iouLeft(IouKind.borrowed);
+
+  /// Everything owned and owed, each counted once.
+  int get totalOwned => totalAssets + lentOut;
+  int get totalDebt => totalOwed + cardsOwed + borrowed;
+  int get netWorth => totalOwned - totalDebt;
 
   /// Next unpaid and overdue EMIs of all loans, soonest first.
   List<(LoanView, Instalment)> get dues => [
@@ -200,31 +316,226 @@ class FinanceStore extends GetxController {
   List<Recurring> get toConfirm =>
       recurrings.where((r) => !r.nextDate.isAfter(now)).toList();
 
+  /// Repeating bills due in the next few days, so one paid early is ticked
+  /// off instead of typed in again.
+  List<Recurring> get comingUp => recurrings
+      .where((r) =>
+          r.kind == EntryKind.expense &&
+          r.nextDate.isAfter(now) &&
+          daysBetween(now, r.nextDate) <= AppConstants.upcomingBillDays)
+      .toList();
+
+  List<CardView> get cardsDue => cards.where((c) => c.bill.toPay > 0).toList()
+    ..sort((a, b) => a.bill.dueOn.compareTo(b.bill.dueOn));
+
+  List<SplitRule> get splitRules => SplitRule.decode(settings[Repository.splitKey]);
+
+  /// Percent of income no rule has claimed: the guilt-free share.
+  double get unclaimedShare => AppConstants.fullShare - SplitRule.total(splitRules);
+
+  /// EMIs not yet paid that fall due by the end of this month.
+  int get emisDue =>
+      dues.where((d) => !d.$2.due.isAfter(now.monthEnd)).fold(0, (s, d) => s + d.$2.emi);
+
+  static DateTime nextAfter(Recurring r, DateTime d) =>
+      addMonths(d, r.everyMonths, anchorDay: r.day);
+
+  /// What a repeating entry is expected to be. One that varies is the average
+  /// of its latest real amounts, or the typed amount until there is one.
+  int estimate(Recurring r) {
+    if (!r.varies) return r.amount;
+    final real = entries.where((e) => e.recurringId == r.id).toList()
+      ..sort((a, b) => b.date.compareTo(a.date));
+    final last = real.take(AppConstants.billAverageOf);
+    return last.isEmpty ? r.amount : last.fold(0, (s, e) => s + e.amount) ~/ last.length;
+  }
+
+  String billName(Recurring r) =>
+      r.note.isEmpty ? category(r.categoryId)?.name ?? '' : r.note;
+
+  /// Repeating bills spread evenly, so a yearly one counts a twelfth.
+  int billsPerMonth([bool Function(Recurring)? test]) => recurrings
+      .where((r) => r.kind == EntryKind.expense && (test == null || test(r)))
+      .fold(0, (s, r) => s + estimate(r) ~/ r.everyMonths);
+
+  /// The whole percent of income [r] tends to need, when that is clearly more
+  /// than it has. Bills use their estimate, other spending the last months.
+  double? shareNeeded(SplitRule r) {
+    if (r.categories.isEmpty || r.emis) return null;
+    final past = [
+      for (var i = 1; i <= AppConstants.comparisonMonths; i++) summary(addMonths(now.monthStart, -i))
+    ].where((m) => m.income > 0).toList();
+    final income = past.isEmpty
+        ? summary(now).income
+        : past.fold(0, (s, m) => s + m.income) ~/ past.length;
+    if (income == 0) return null;
+    var other = 0;
+    for (final m in past) {
+      for (final i in m.items) {
+        final e = i.entry;
+        if (e != null &&
+            e.kind == EntryKind.expense &&
+            e.recurringId == null &&
+            r.categories.contains(e.categoryId)) {
+          other += e.amount;
+        }
+      }
+    }
+    final need = billsPerMonth((b) => r.categories.contains(b.categoryId)) +
+        (past.isEmpty ? 0 : other ~/ past.length);
+    final percent = (need * 100 / income).ceilToDouble();
+    return percent > r.percent + AppConstants.shareSlack ? percent : null;
+  }
+
+  /// Repeating bills still to confirm this month, by category.
+  Map<int, int> get billsDue {
+    final due = <int, int>{};
+    for (final r in recurrings.where((r) => r.kind == EntryKind.expense)) {
+      for (var d = r.nextDate; !d.isAfter(now.monthEnd); d = nextAfter(r, d)) {
+        due[r.categoryId] = (due[r.categoryId] ?? 0) + estimate(r);
+      }
+    }
+    return due;
+  }
+
+  /// This month against the user's own rules.
+  IncomeSplit get incomeSplit {
+    final m = summary(now);
+    final spent = <int, int>{};
+    for (final i in m.items) {
+      if (i.entry != null && i.kind == EntryKind.expense) {
+        final c = i.entry!.categoryId;
+        spent[c] = (spent[c] ?? 0) + i.amount;
+      }
+    }
+    return IncomeSplit.of(
+      rules: splitRules,
+      income: m.income,
+      spent: spent,
+      due: billsDue,
+      emiSpent: m.emi,
+      emiDue: emisDue,
+      days: daysBetween(now, now.monthEnd) + 1,
+    );
+  }
+
+  /// Null until there are rules and this month has income: without both, any
+  /// figure called safe would be a guess.
+  IncomeSplit? get guiltFree {
+    final s = incomeSplit;
+    return s.uses.isEmpty || s.income == 0 ? null : s;
+  }
+
+  /// A record that looks like the one about to be saved. An EMI of the same
+  /// amount counts too, because the loan already adds it.
+  LedgerItem? findDuplicate({
+    required EntryKind kind,
+    required int amount,
+    required int categoryId,
+    required DateTime date,
+    int withinDays = 0,
+    int? exceptId,
+  }) {
+    bool near(DateTime d, int days) => daysBetween(date, d).abs() <= days;
+    final e = entries.firstWhereOrNull((e) =>
+        e.id != exceptId &&
+        e.kind == kind &&
+        e.amount == amount &&
+        e.categoryId == categoryId &&
+        near(e.date, withinDays));
+    if (e != null) return _entryItem(e);
+    if (kind == EntryKind.income) return null;
+    for (final l in loans) {
+      for (final r in l.schedule.rows) {
+        if (r.emi == amount && near(r.paidOn ?? r.due, AppConstants.duplicateWindowDays)) {
+          return _emiItem(l, r);
+        }
+      }
+    }
+    return null;
+  }
+
+  List<Asset> get properties => assets.where((a) => a.type == AssetType.property).toList();
+  bool isRent(Category? c) => c != null && c.locked && c.icon == 'rent';
+  bool isBills(Category? c) => c != null && c.locked && c.icon == 'bills';
+  bool isCardCategory(Category? c) => c != null && c.locked && c.icon == 'card';
+  Category? get rentCategory => categories.firstWhereOrNull(isRent);
+
+  PropertyView property(Asset a) {
+    final rent = entries.where((e) => e.assetId == a.id && e.kind == EntryKind.income);
+    final yearAgo = addMonths(now, -12);
+    return PropertyView(
+      asset: a,
+      loans: [
+        for (final l in loans)
+          if (a.loanId != null && (l.loan.id == a.loanId || l.loan.parentId == a.loanId)) l
+      ],
+      rentThisMonth:
+          rent.where((e) => e.date.sameMonth(now)).fold(0, (s, e) => s + e.amount),
+      rentLastYear: rent
+          .where((e) => e.date.isAfter(yearAgo) && !e.date.isAfter(now))
+          .fold(0, (s, e) => s + e.amount),
+    );
+  }
+
+  /// Rent entries that name no property.
+  int get unlinkedRent => entries.where((e) => e.assetId == null && isRent(category(e.categoryId))).length;
+
+  YearSummary financialYear(int year) {
+    var income = 0, spend = 0;
+    final rent = <String, int>{};
+    for (final e in entries) {
+      if (financialYearOf(e.date) != year) continue;
+      if (e.kind == EntryKind.expense) {
+        spend += e.amount;
+        continue;
+      }
+      income += e.amount;
+      if (isRent(category(e.categoryId))) {
+        final name = asset(e.assetId)?.name ?? AppStrings.noProperty;
+        rent[name] = (rent[name] ?? 0) + e.amount;
+      }
+    }
+    final paid = [
+      for (final l in loans)
+        () {
+          final y = loanYear(l.terms, l.schedule, year);
+          return (loan: l, interest: y.interest, principal: y.principal);
+        }()
+    ].where((l) => l.interest + l.principal > 0).toList();
+    return YearSummary(year: year, income: income, spend: spend, loans: paid, rent: rent);
+  }
+
+  /// Financial years with any record, newest first.
+  List<int> get financialYears => {for (final m in months) financialYearOf(m)}.toList();
+
+  LedgerItem _entryItem(Entry e) => LedgerItem(
+        date: e.date,
+        amount: e.amount,
+        kind: e.kind,
+        bucket: category(e.categoryId)?.name ?? '',
+        icon: category(e.categoryId)?.icon ?? '',
+        note: e.note,
+        entry: e,
+      );
+
+  LedgerItem _emiItem(LoanView l, Instalment r) => LedgerItem(
+        date: r.paidOn ?? r.due,
+        amount: r.isPaid ? r.amount : r.emi,
+        kind: EntryKind.expense,
+        bucket: AppStrings.emiBucket,
+        icon: 'loan',
+        note: AppStrings.emiOf(l.loan.name, r.number),
+        loanId: l.loan.id,
+      );
+
   List<LedgerItem> ledger(DateTime month) {
     final items = <LedgerItem>[
       for (final e in entries)
-        if (e.date.sameMonth(month))
-          LedgerItem(
-            date: e.date,
-            amount: e.amount,
-            kind: e.kind,
-            bucket: category(e.categoryId)?.name ?? '',
-            icon: category(e.categoryId)?.icon ?? '',
-            note: e.note,
-            entry: e,
-          ),
+        if (e.date.sameMonth(month)) _entryItem(e),
       for (final l in loans) ...[
         for (final r in l.schedule.rows)
-          if (r.isPaid && r.paidOn!.sameMonth(month))
-            LedgerItem(
-              date: r.paidOn!,
-              amount: r.amount,
-              kind: EntryKind.expense,
-              bucket: AppStrings.emiBucket,
-              icon: 'loan',
-              note: AppStrings.emiOf(l.loan.name, r.number),
-              loanId: l.loan.id,
-            ),
+          if (r.isPaid && r.paidOn!.sameMonth(month)) _emiItem(l, r),
         for (final e in l.events)
           if (e.type == LoanEventType.prepayment && e.date.sameMonth(month))
             LedgerItem(
@@ -274,6 +585,12 @@ class FinanceStore extends GetxController {
   List<Insight> get insights {
     final out = <Insight>[];
     final m = summary(now);
+    for (final c in cardsDue) {
+      if (c.bill.dueOn.isBefore(now)) {
+        out.add(Insight(InsightTone.bad, AppStrings.insCardLate(c.card.name),
+            AppStrings.insCardLateBody(Fmt.money(c.bill.toPay), Fmt.dayShort(c.bill.dueOn))));
+      }
+    }
     for (final l in loans) {
       final s = l.schedule;
       if (s.overdue.isNotEmpty) {
@@ -315,9 +632,16 @@ class FinanceStore extends GetxController {
         }
       }
     }
+    for (final u in guiltFree?.uses ?? const <RuleUse>[]) {
+      if (u.over > 0 && !u.rule.keptAside) {
+        out.add(Insight(InsightTone.bad, AppStrings.insRuleOver(u.rule.name),
+            AppStrings.insRuleOverBody(Fmt.money(u.over), Fmt.rate(u.rule.percent),
+                u.coveredBy?.name, u.shortfall > 0)));
+      }
+    }
     if (m.income > 0) {
       final emiRatio = m.emi / m.income;
-      if (emiRatio >= AppConstants.heavyEmiRatio) {
+      if (!splitRules.any((r) => r.emis) && emiRatio >= AppConstants.heavyEmiRatio) {
         out.add(Insight(InsightTone.warn, AppStrings.insHeavyEmi(Fmt.percent(emiRatio)),
             AppStrings.insHeavyEmiBody));
       }

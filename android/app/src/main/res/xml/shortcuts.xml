@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="expense"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_expense"
+        android:shortcutShortLabel="@string/shortcut_expense">
+        <intent
+            android:action="app.fintrack.fintrack.ADD_EXPENSE"
+            android:targetPackage="app.fintrack.fintrack"
+            android:targetClass="app.fintrack.fintrack.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="income"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_income"
+        android:shortcutShortLabel="@string/shortcut_income">
+        <intent
+            android:action="app.fintrack.fintrack.ADD_INCOME"
+            android:targetPackage="app.fintrack.fintrack"
+            android:targetClass="app.fintrack.fintrack.MainActivity" />
+    </shortcut>
+</shortcuts>

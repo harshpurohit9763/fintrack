@@ -34,6 +34,17 @@ class AssetForm extends GetxController with FormErrors {
   final note = TextEditingController();
   final type = AssetType.property.obs;
   final valuedOn = Rxn<DateTime>();
+  final loan = Rxn<LoanView>();
+
+  bool get canLink => type.value == AssetType.property || type.value == AssetType.vehicle;
+
+  /// A loan can sit on one asset only, or it would be taken off twice.
+  /// Top-ups follow the home loan they are on.
+  List<LoanView> get linkable => store.loans
+      .where((l) =>
+          l.loan.parentId == null &&
+          !store.assets.any((a) => a.id != editing?.id && a.loanId == l.loan.id))
+      .toList();
 
   @override
   void onInit() {
@@ -47,6 +58,7 @@ class AssetForm extends GetxController with FormErrors {
     growth.text = Fmt.number(a.growth);
     note.text = a.note;
     type.value = a.type;
+    loan.value = a.loanId == null ? null : store.loan(a.loanId!);
   }
 
   @override
@@ -72,6 +84,7 @@ class AssetForm extends GetxController with FormErrors {
       valuedOn: Value(valuedOn.value!),
       growth: Value(g!),
       note: Value(note.text.trim()),
+      loanId: Value(canLink ? loan.value?.loan.id : null),
     ));
     AppOverlay.toast(AppStrings.saved);
     return true;

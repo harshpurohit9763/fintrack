@@ -8,11 +8,13 @@ class PlatformService {
   static const _ch = MethodChannel(AppConstants.channel);
   void Function(double)? _onCopy;
   void Function()? onLateResult;
+  void Function()? onShortcut;
 
   PlatformService() {
     _ch.setMethodCallHandler((c) async {
       if (c.method == 'copyProgress') _onCopy?.call((c.arguments as num).toDouble());
       if (c.method == 'lateResult') onLateResult?.call();
+      if (c.method == 'shortcut') onShortcut?.call();
     });
   }
 
@@ -41,6 +43,9 @@ class PlatformService {
   /// How a picker ended if Android closed the app while it was open:
   /// `saved`, `failed`, `retry`, or null.
   Future<String?> takeLateResult() => _ch.invokeMethod('takeLateResult');
+
+  /// `expense` or `income` when the app was opened from a home-screen shortcut.
+  Future<String?> takeShortcut() => _ch.invokeMethod('takeShortcut');
 
   Future<Uint8List?> openFile() => _ch.invokeMethod('openFile');
 

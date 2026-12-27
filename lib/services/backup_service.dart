@@ -26,11 +26,12 @@ class BackupService {
     final Map<String, dynamic> json;
     try {
       json = jsonDecode(await Isolate.run(() => open(file, passphrase))) as Map<String, dynamic>;
-      if (json['schema'] != repo.db.schemaVersion) throw BackupException();
+      final schema = json['schema'] as int;
+      if (schema < 1 || schema > repo.db.schemaVersion) throw BackupException();
     } catch (_) {
       throw BackupException();
     }
-    await repo.restore(json['tables'] as Map<String, dynamic>);
+    await repo.restore(json['tables'] as Map<String, dynamic>, schema: json['schema'] as int);
   }
 
   static Future<SecretKey> _key(String pass, List<int> salt) => Pbkdf2(

@@ -12,8 +12,12 @@ abstract final class AppConstants {
   static const reminderChoices = [15, 7, 3, 1, 0];
   static const defaultReminderDays = [7, 3, 1, 0];
   static const defaultReminderHour = 9;
+  static const defaultBillReminders = '1,0';
+  static const defaultCardReminders = '3,1,0';
   static const reminderInstalmentsAhead = 12;
+  static const billMonthsAhead = 3;
   static const maxScheduledReminders = 400;
+  static const failureNotice = 900001;
 
   // Assets
   static const projectionYears = 3;
@@ -26,6 +30,24 @@ abstract final class AppConstants {
   static const heavyEmiRatio = 0.4;
   static const budgetWarnRatio = 0.85;
   static const dueSoonDays = 7;
+
+  // Entry help
+  static const suggestionCount = 4;
+  static const duplicateWindowDays = 7;
+  static const upcomingBillDays = 7;
+  static const billAverageOf = 3;
+  static const repeatChoices = [1, 2, 3, 6, 12];
+  static const refreshPort = 'fintrack_refresh';
+
+  // Income rules
+  static const fullShare = 100.0;
+  static const shareSlack = 1;
+  static const shareTolerance = 0.001;
+  static final emiWords = RegExp(r'\b(emis?|loans?)\b');
+
+  // Planner
+  static const plannerStart = 10000000;
+  static const plannerStep = 1000000;
 
   // Security
   static const dbFile = 'fintrack.db';

@@ -2,4 +2,6 @@
 <resources>
     <string name="widget_name">Next EMI and spending</string>
     <string name="widget_empty">Turn on the widget in FinTrack settings</string>
+    <string name="shortcut_expense">Add expense</string>
+    <string name="shortcut_income">Add income</string>
 </resources>

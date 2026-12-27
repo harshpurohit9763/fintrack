@@ -57,10 +57,14 @@ class EffectPreview {
 
 /// ROI change, prepayment and balance correction share one form.
 class LoanEventForm extends GetxController with FormErrors {
-  LoanEventForm(this.store, this.view, this.type);
+  LoanEventForm(this.store, this.view, this.type, {this.initial, this.initialEffect});
   final FinanceStore store;
   final LoanView view;
   final LoanEventType type;
+
+  /// Amount and choice carried over from the planner.
+  final int? initial;
+  final EmiEffect? initialEffect;
 
   final value = TextEditingController();
   final emi = TextEditingController();
@@ -86,6 +90,10 @@ class LoanEventForm extends GetxController with FormErrors {
     super.onInit();
     watchFields(
         text: {'value': value, 'emi': emi}, choices: {'date': date, 'effect': effect});
+    if (initial == null) return;
+    value.text = Fmt.input(initial);
+    effect.value = initialEffect;
+    setDate(store.now);
   }
 
   @override
@@ -335,7 +343,7 @@ class LoanForm extends GetxController with FormErrors {
           tenure: Value(int.parse(tenure.text)),
           emiOverride: Value(customEmi.value ? Fmt.parseMoney(emi.text) : null),
           parentId: Value(cat == LoanCategory.topUp ? parent.value?.loan.id : null),
-          reminderDays: Value((reminders.toList()..sort((a, b) => b - a)).join(',')),
+          reminderDays: Value(FinanceStore.joinDays(reminders)),
         ),
         paidThrough: past.value == PastEmis.allPaid ? pastCount.value : 0,
       );

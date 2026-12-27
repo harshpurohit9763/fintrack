@@ -17,6 +17,9 @@ import '../core/widgets/display.dart';
 import '../core/widgets/overlays.dart';
 import '../core/widgets/surfaces.dart';
 import 'categories_page.dart';
+import 'recurring_sheet.dart';
+import 'split_page.dart';
+import 'year_page.dart';
 
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
@@ -54,6 +57,12 @@ class SettingsPage extends StatelessWidget {
                   title: AppStrings.savingTarget, child: _TargetEditor(store.savingTarget)),
             ),
             ListRow(
+              icon: Icons.pie_chart_rounded,
+              title: AppStrings.splitTitle,
+              subtitle: AppStrings.splitSettingsHint,
+              onTap: () => Get.to(() => const SplitPage()),
+            ),
+            ListRow(
               icon: Icons.category_rounded,
               title: AppStrings.categories,
               onTap: () => Get.to(() => const CategoriesPage()),
@@ -67,8 +76,9 @@ class SettingsPage extends StatelessWidget {
               for (final r in store.recurrings)
                 ListRow(
                   icon: AppIcons.named(store.category(r.categoryId)?.icon ?? ''),
-                  title: r.note.isEmpty ? store.category(r.categoryId)?.name ?? '' : r.note,
-                  subtitle: '${Fmt.money(r.amount)}, ${Fmt.dayShort(r.nextDate)}',
+                  title: store.billName(r),
+                  subtitle: '${Fmt.money(store.estimate(r))}, ${Fmt.day(r.nextDate)}',
+                  onTap: () => openRecurringSheet(r),
                   trailing: AppIconButton(
                       icon: Icons.close_rounded,
                       label: AppStrings.stop,
@@ -143,6 +153,10 @@ class SettingsPage extends StatelessWidget {
                         title: AppStrings.restore, child: _PassphraseForm(file: file));
                   }
                 }),
+            ListRow(
+                icon: Icons.summarize_rounded,
+                title: AppStrings.yearSummary,
+                onTap: () => Get.to(() => const YearPage())),
             ListRow(
                 icon: Icons.table_chart_rounded,
                 title: AppStrings.exportCsv,
