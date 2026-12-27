@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="brand">#0B5A61</color>
+    <color name="launch">#E6ECED</color>
+    <color name="widget_glass">#E6F6FAFA</color>
+    <color name="widget_edge">#CCFFFFFF</color>
+    <color name="widget_ink">#0E2A30</color>
+    <color name="widget_soft">#48636A</color>
+</resources>

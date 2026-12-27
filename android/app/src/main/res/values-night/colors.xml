@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="launch">#121C1F</color>
+    <color name="widget_glass">#E6223338</color>
+    <color name="widget_edge">#2EDCEFF0</color>
+    <color name="widget_ink">#E9F2F2</color>
+    <color name="widget_soft">#A9BEC2</color>
+</resources>

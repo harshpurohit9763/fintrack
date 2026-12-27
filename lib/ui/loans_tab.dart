@@ -1,0 +1,99 @@
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+
+import '../controllers/finance_store.dart';
+import '../core/constants/app_strings.dart';
+import '../core/theme/app_icons.dart';
+import '../core/theme/app_theme.dart';
+import '../core/utils/format.dart';
+import '../core/widgets/controls.dart';
+import '../core/widgets/display.dart';
+import '../core/widgets/surfaces.dart';
+import 'loan_form_page.dart';
+import 'loan_page.dart';
+
+class LoansTab extends StatelessWidget {
+  const LoansTab({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final store = Get.find<FinanceStore>();
+    void add() => Get.to(() => const LoanFormPage());
+    return Obx(() {
+      store.version.value;
+      final active = store.activeLoans;
+      final closed = store.loans.where((l) => l.schedule.closed).toList();
+      return TabPage(
+        title: AppStrings.loans,
+        actions: [
+          AppIconButton(
+              icon: Icons.add_rounded, label: AppStrings.addLoan, primary: true, onTap: add),
+        ],
+        children: [
+          if (store.loans.isEmpty)
+            EmptyState(
+                icon: Icons.account_balance_rounded,
+                title: AppStrings.noLoans,
+                body: AppStrings.noLoansBody,
+                action: AppStrings.addLoan,
+                onAction: add)
+          else
+            Glass(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(AppStrings.totalPending, style: context.t.label),
+                FittedBox(child: Text(Fmt.money(store.totalOwed), style: context.t.display)),
+              ]),
+            ),
+          const SizedBox(height: AppDimens.lg),
+          for (final l in active) _LoanCard(l),
+          if (closed.isNotEmpty) ...[
+            const SectionTitle(AppStrings.closedLoans),
+            for (final l in closed) _LoanCard(l),
+          ],
+        ],
+      );
+    });
+  }
+}
+
+class _LoanCard extends StatelessWidget {
+  const _LoanCard(this.v);
+  final LoanView v;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = v.schedule;
+    final r = s.overdue.firstOrNull ?? s.next;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppDimens.lg),
+      child: Neu(
+        onTap: () => Get.to(() => LoanPage(v.loan.id)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            IconBadge(AppIcons.loan(v.loan.category)),
+            const SizedBox(width: AppDimens.sm),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(v.loan.name, style: context.t.strong),
+                Text('${v.loan.lender}, ${Fmt.rate(s.currentRate)}', style: context.t.caption),
+              ]),
+            ),
+            if (r != null) Tag.status(context, r.status),
+          ]),
+          const SizedBox(height: AppDimens.md),
+          FittedBox(child: Text(Fmt.money(s.outstanding), style: context.t.title)),
+          const SizedBox(height: AppDimens.xs),
+          AppProgress(v.repaid),
+          const SizedBox(height: AppDimens.xs),
+          Row(children: [
+            Expanded(
+                child: Text('${Fmt.percent(v.repaid)} ${AppStrings.repaidLabel}',
+                    style: context.t.caption)),
+            if (r != null)
+              Text('${Fmt.money(r.emi)}, ${Fmt.dayShort(r.due)}', style: context.t.label),
+          ]),
+        ]),
+      ),
+    );
+  }
+}

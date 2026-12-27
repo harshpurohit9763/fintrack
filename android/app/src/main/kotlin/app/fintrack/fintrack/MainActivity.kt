@@ -1,0 +1,261 @@
+package app.fintrack.fintrack
+
+import android.app.Activity
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.provider.DocumentsContract
+import android.provider.OpenableColumns
+import android.view.WindowManager
+import io.flutter.embedding.android.FlutterFragmentActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodCall
+import io.flutter.plugin.common.MethodChannel
+import java.io.File
+import kotlin.concurrent.thread
+
+class MainActivity : FlutterFragmentActivity() {
+    private lateinit var channel: MethodChannel
+    private var pending: MethodChannel.Result? = null
+    private var onPicked: ((Uri) -> Unit)? = null
+
+    /** What the open picker is for. Outlives the process, unlike [pending]. */
+    private var picking: String? = null
+    private var lateResult: String? = null
+    private val outgoing get() = File(cacheDir, "outgoing")
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        picking = savedInstanceState?.getString(PICKING)
+        if (picking == null) outgoing.delete()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(PICKING, picking)
+    }
+
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "app.fintrack/platform")
+        channel.setMethodCallHandler(::handle)
+    }
+
+    private fun handle(call: MethodCall, result: MethodChannel.Result) {
+        when (call.method) {
+            "supportsAi" -> result.success(Build.SUPPORTED_64_BIT_ABIS.firstOrNull() == "arm64-v8a")
+            "modelPath" -> result.success(model(call.argument("name")!!)?.path)
+            "importModel" -> importModel(call.argument("name")!!, result)
+            "deleteModel" -> {
+                model(call.argument("name")!!)?.delete()
+                result.success(null)
+            }
+            "takeLateResult" -> {
+                result.success(lateResult)
+                lateResult = null
+            }
+            "saveFile" -> saveFile(call, result)
+            "openFile" -> openFile(result)
+            "setPrivateScreen" -> {
+                val flag = WindowManager.LayoutParams.FLAG_SECURE
+                if (call.argument<Boolean>("on") == true) window.addFlags(flag)
+                else window.clearFlags(flag)
+                result.success(null)
+            }
+            "updateWidget" -> {
+                SummaryWidget.update(applicationContext, call.arguments as Map<String, String>?)
+                result.success(null)
+            }
+            else -> result.notImplemented()
+        }
+    }
+
+    /** Private storage first, then the app's folder that a computer can copy into. */
+    private fun model(name: String): File? =
+        listOfNotNull(File(filesDir, name), getExternalFilesDir(null)?.let { File(it, name) })
+            .firstOrNull { it.isFile && it.length() > MIN_MODEL_BYTES }
+
+    private fun pick(
+        kind: String,
+        intent: Intent,
+        result: MethodChannel.Result,
+        then: (Uri) -> Unit,
+    ) {
+        if (pending != null) {
+            result.error("busy", "A picker is already open", null)
+            return
+        }
+        pending = result
+        onPicked = then
+        picking = kind
+        try {
+            @Suppress("DEPRECATION")
+            startActivityForResult(intent, PICK)
+        } catch (e: Exception) {
+            pending = null
+            onPicked = null
+            picking = null
+            result.error("picker", e.message, null)
+        }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        @Suppress("DEPRECATION")
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != PICK) return
+        val uri = data?.data
+        val then = onPicked
+        val kind = picking
+        onPicked = null
+        picking = null
+        val ok = resultCode == Activity.RESULT_OK && uri != null
+        when {
+            ok && then != null -> then(uri!!)
+            ok && kind != null -> resume(kind, uri!!)
+            else -> {
+                outgoing.delete()
+                finish(null)
+            }
+        }
+    }
+
+    /** Android ended the app while the picker was open, so no Dart call is waiting. */
+    private fun resume(kind: String, uri: Uri) {
+        thread {
+            val outcome = if (kind != SAVE) "retry" else try {
+                write(uri)
+                "saved"
+            } catch (e: Exception) {
+                "failed"
+            }
+            runOnUiThread {
+                lateResult = outcome
+                if (::channel.isInitialized) channel.invokeMethod("lateResult", null)
+            }
+        }
+    }
+
+    private fun write(uri: Uri) {
+        try {
+            require(outgoing.length() > 0) { "Nothing to save" }
+            contentResolver.openOutputStream(uri, "wt")!!.use { out ->
+                outgoing.inputStream().use { it.copyTo(out) }
+            }
+        } catch (e: Exception) {
+            // An empty file would look like a good backup.
+            runCatching { DocumentsContract.deleteDocument(contentResolver, uri) }
+            throw e
+        } finally {
+            outgoing.delete()
+        }
+    }
+
+    private fun finish(value: Any?) {
+        val r = pending
+        pending = null
+        r?.success(value)
+    }
+
+    private fun fail(e: Exception) {
+        val r = pending
+        pending = null
+        r?.error("io", e.message, null)
+    }
+
+    private fun background(work: () -> Any?) = thread {
+        try {
+            val value = work()
+            runOnUiThread { finish(value) }
+        } catch (e: Exception) {
+            runOnUiThread { fail(e) }
+        }
+    }
+
+    private fun openIntent() = Intent(Intent.ACTION_OPEN_DOCUMENT)
+        .addCategory(Intent.CATEGORY_OPENABLE)
+        .setType("*/*")
+
+    private fun saveFile(call: MethodCall, result: MethodChannel.Result) {
+        try {
+            outgoing.writeBytes(call.argument<ByteArray>("bytes")!!)
+        } catch (e: Exception) {
+            result.error("io", e.message, null)
+            return
+        }
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT)
+            .addCategory(Intent.CATEGORY_OPENABLE)
+            .setType(call.argument<String>("mime"))
+            .putExtra(Intent.EXTRA_TITLE, call.argument<String>("name"))
+        pick(SAVE, intent, result) { uri ->
+            background {
+                write(uri)
+                true
+            }
+        }
+    }
+
+    private fun openFile(result: MethodChannel.Result) = pick(OPEN, openIntent(), result) { uri ->
+        background {
+            require(sizeOf(uri) <= MAX_BACKUP_BYTES) { "File is too large" }
+            contentResolver.openInputStream(uri)!!.use { it.readBytes() }
+        }
+    }
+
+    private fun sizeOf(uri: Uri): Long =
+        contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use {
+            if (it.moveToFirst() && !it.isNull(0)) it.getLong(0) else -1L
+        } ?: -1L
+
+    private fun importModel(name: String, result: MethodChannel.Result) =
+        pick(OPEN, openIntent(), result) { uri ->
+            background {
+                val total = sizeOf(uri)
+                require(total < 0 || total > MIN_MODEL_BYTES) { "Not the model file" }
+                require(total < filesDir.usableSpace) { "Not enough space" }
+                val part = File(filesDir, "$name.part")
+                try {
+                    contentResolver.openInputStream(uri)!!.use { input ->
+                        part.outputStream().use { output -> copy(input, output, total) }
+                    }
+                    require(part.length() > MIN_MODEL_BYTES && isModel(part)) { "Not the model file" }
+                    check(part.renameTo(File(filesDir, name)))
+                } finally {
+                    part.delete()
+                }
+                true
+            }
+        }
+
+    private fun copy(input: java.io.InputStream, output: java.io.OutputStream, total: Long) {
+        val buffer = ByteArray(1 shl 20)
+        var done = 0L
+        var shown = 0L
+        while (true) {
+            val n = input.read(buffer)
+            if (n < 0) return
+            output.write(buffer, 0, n)
+            done += n
+            if (total > 0 && done - shown > total / 100) {
+                shown = done
+                val p = done.toDouble() / total
+                runOnUiThread { channel.invokeMethod("copyProgress", p) }
+            }
+        }
+    }
+
+    private fun isModel(f: File) = f.inputStream().use {
+        val head = ByteArray(8)
+        it.read(head) == 8 && String(head, Charsets.US_ASCII) == "LITERTLM"
+    }
+
+    companion object {
+        private const val PICK = 4127
+        private const val PICKING = "picking"
+        private const val SAVE = "save"
+        private const val OPEN = "open"
+        private const val MIN_MODEL_BYTES = 1_900_000_000L
+        private const val MAX_BACKUP_BYTES = 100_000_000L
+    }
+}
