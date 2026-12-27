@@ -213,6 +213,40 @@ class Tag extends StatelessWidget {
   );
 }
 
+/// An amount coloured by its direction: green in, red out.
+class MoneyText extends StatelessWidget {
+  const MoneyText(this.text, this.kind, {super.key});
+  final String text;
+  final EntryKind kind;
+
+  @override
+  Widget build(BuildContext context) => Text(text,
+      style: context.t.amount
+          .copyWith(color: kind == EntryKind.income ? context.c.income : context.c.spend));
+}
+
+/// Who lent it and at what rate, each in its own colour.
+class LenderLine extends StatelessWidget {
+  const LenderLine(this.lender, this.rate, {super.key});
+  final String lender, rate;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(top: AppDimens.xxs),
+        child: Wrap(
+          spacing: AppDimens.xs,
+          runSpacing: AppDimens.xxs,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(lender,
+                style: context.t.label
+                    .copyWith(color: context.c.upcoming, fontWeight: FontWeight.w700)),
+            Tag('${AppStrings.roi} $rate', context.c.newEmi),
+          ],
+        ),
+      );
+}
+
 /// Label on the left, value on the right.
 class Fact extends StatelessWidget {
   const Fact(this.label, this.value, {super.key, this.color, this.strong = false});

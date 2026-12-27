@@ -122,6 +122,55 @@ void main() {
     await db.close();
   });
 
+  const v3rows = [
+    "INSERT INTO categories (id,name,kind,icon,locked) VALUES (1,'Bills','expense','bills',1),(2,'Salary','income','salary',1)",
+    "INSERT INTO recurrings (id,kind,amount,category_id,note,day,next_date,every_months,varies) VALUES (1,'expense',99900,1,'Gas',5,20823,2,1)",
+    "INSERT INTO entries (id,kind,amount,category_id,date,note,recurring_id) VALUES (1,'expense',120000,1,20790,'Gas',1)",
+  ];
+  void version3(raw.Database db) {
+    for (final s in File('test/fixtures/schema_v3.sql').readAsStringSync().split(';\n')) {
+      if (s.trim().isNotEmpty) db.execute(s);
+    }
+    v3rows.forEach(db.execute);
+    db.execute('PRAGMA user_version = 3');
+  }
+
+  Future<void> checkV3(Repository repo) async {
+    final store = FinanceStore(repo, clock: () => dateOf(2026, 12, 27))..onInit();
+    if (!store.ready.value) await store.ready.stream.first;
+    final r = store.recurrings.single;
+    expect((r.everyMonths, r.varies, r.lastPaid, r.billedOn), (2, true, null, null));
+    expect(store.lastPaid(r), store.entries.single.date);
+    expect(store.categories.where(store.isOneTime).length, 1);
+    expect(store.expected, isEmpty);
+    store.onClose();
+  }
+
+  test('a version 3 database is upgraded with nothing lost', () async {
+    final db = AppDatabase(NativeDatabase.memory(setup: version3));
+    await checkV3(Repository(db));
+    expect(await db.customSelect('PRAGMA foreign_key_check').get(), isEmpty);
+    await db.close();
+  });
+
+  test('a version 3 backup restores', () async {
+    final v3 = raw.sqlite3.openInMemory();
+    version3(v3);
+    final tables = {
+      for (final t in v3.select("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"))
+        t['name'] as String: [
+          for (final r in v3.select('SELECT * FROM ${t['name']}')) Map<String, Object?>.from(r)
+        ]
+    };
+    v3.close();
+    final file =
+        await BackupService.seal(jsonEncode({'schema': 3, 'tables': tables}), 'correct horse');
+    final db = AppDatabase(NativeDatabase.memory());
+    await BackupService(Repository(db)).import(file, 'correct horse');
+    await checkV3(Repository(db));
+    await db.close();
+  });
+
   test('an upgraded database has the same schema as a new one', () async {
     Future<Map<String, Set<String>>> shape(AppDatabase db) async => {
           for (final t in db.allTables)
@@ -139,6 +188,9 @@ void main() {
     final two = AppDatabase(NativeDatabase.memory(setup: version2));
     expect(await shape(two), now);
     await two.close();
+    final three = AppDatabase(NativeDatabase.memory(setup: version3));
+    expect(await shape(three), now);
+    await three.close();
     await old.close();
     await fresh.close();
   });

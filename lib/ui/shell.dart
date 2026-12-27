@@ -12,11 +12,25 @@ import 'assets_tab.dart';
 import 'cards_page.dart';
 import 'chat_tab.dart';
 import 'entry_sheet.dart';
+import 'expected_page.dart';
 import 'home_tab.dart';
 import 'iou_page.dart';
 import 'loan_page.dart';
 import 'loans_tab.dart';
 import 'money_tab.dart';
+
+/// Tells a tab whether the nav bar is over it. The page below a Scaffold
+/// cannot see the keyboard by itself.
+class NavRoom extends InheritedWidget {
+  const NavRoom({super.key, required this.shown, required super.child});
+  final bool shown;
+
+  static bool of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<NavRoom>()?.shown ?? true;
+
+  @override
+  bool updateShouldNotify(NavRoom old) => old.shown != shown;
+}
 
 class Shell extends StatefulWidget {
   const Shell({super.key});
@@ -50,6 +64,8 @@ class _ShellState extends State<Shell> {
           if (store.card(t.id) != null) Get.to(() => CardPage(t.id));
         case ReminderKind.iou:
           Get.to(() => const IouPage());
+        case ReminderKind.income:
+          Get.to(() => const ExpectedPage());
         case ReminderKind.bill:
           Get.until((r) => r.isFirst);
           Shell.tab.value = 0;
@@ -80,8 +96,10 @@ class _ShellState extends State<Shell> {
             if (!did) Shell.tab.value = 0;
           },
           child: Scaffold(
-            body: AppBackground(
-              child: Stack(children: [
+            body: NavRoom(
+              shown: !keyboard,
+              child: AppBackground(
+                child: Stack(children: [
                 IndexedStack(index: i, sizing: StackFit.expand, children: [
                   for (final (n, t) in _tabs.indexed)
                     _built.contains(n) ? t : const SizedBox.shrink(),
@@ -103,7 +121,7 @@ class _ShellState extends State<Shell> {
                     ),
                   ),
               ]),
-            ),
+            )),
           ),
         );
       });

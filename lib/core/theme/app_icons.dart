@@ -19,6 +19,7 @@ abstract final class AppIcons {
     'other': Icons.category_rounded,
     'salary': Icons.payments_rounded,
     'rent': Icons.vpn_key_rounded,
+    'oneTime': Icons.star_rounded,
     'loan': Icons.account_balance_rounded,
     'pets': Icons.pets_rounded,
     'gift': Icons.card_giftcard_rounded,

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 import '../utils/format.dart';
+import 'display.dart';
 
 class ChartPoint {
   const ChartPoint(this.label, this.value, {this.marked = false});
@@ -89,6 +90,119 @@ class BalanceChart extends StatelessWidget {
         ],
       )),
     );
+  }
+}
+
+/// One balance over the years, or two to compare: grey as things stand and
+/// coloured with a change. The legend carries the first and last figures, so
+/// nothing depends on telling the colours apart.
+class CompareChart extends StatelessWidget {
+  const CompareChart(this.labels, this.series, {super.key});
+  final List<String> labels;
+  final List<(String, List<int>)> series;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    if (labels.length < 2) return const SizedBox.shrink();
+    final last = labels.length - 1;
+    final colors = series.length == 1 ? [c.primary] : [c.oldEmi, c.primary];
+    final top = series.expand((s) => s.$2).fold(1, math.max).toDouble();
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      SizedBox(
+        height: AppDimens.lineChart,
+        child: LineChart(LineChartData(
+          minY: 0,
+          maxY: top * 1.05,
+          gridData: const FlGridData(show: false),
+          borderData: FlBorderData(show: false),
+          titlesData: FlTitlesData(
+            topTitles: const AxisTitles(),
+            rightTitles: const AxisTitles(),
+            leftTitles: const AxisTitles(),
+            bottomTitles: AxisTitles(
+              sideTitles: SideTitles(
+                showTitles: true,
+                interval: 1,
+                reservedSize: AppDimens.xl,
+                getTitlesWidget: (v, meta) {
+                  final i = v.toInt(), step = math.max(1, (last / 3).ceil());
+                  if (v != i || (i % step != 0 && i != last) || (i != last && last - i < step * 0.7)) {
+                    return const SizedBox.shrink();
+                  }
+                  return SideTitleWidget(
+                      meta: meta,
+                      fitInside: SideTitleFitInsideData.fromTitleMeta(meta),
+                      child: Text(labels[i], style: context.t.caption));
+                },
+              ),
+            ),
+          ),
+          lineTouchData: LineTouchData(
+            touchTooltipData: LineTouchTooltipData(
+              getTooltipColor: (_) => c.surface,
+              fitInsideHorizontally: true,
+              fitInsideVertically: true,
+              getTooltipItems: (spots) => [
+                for (final (n, s) in spots.indexed)
+                  LineTooltipItem(
+                      '${n == 0 ? '${labels[s.x.toInt()]}\n' : ''}${series[s.barIndex].$1} ',
+                      context.t.caption,
+                      children: [
+                        TextSpan(text: Fmt.short(s.y.toInt()), style: context.t.strong)
+                      ])
+              ],
+            ),
+          ),
+          lineBarsData: [
+            for (final (n, s) in series.indexed)
+              LineChartBarData(
+                spots: [for (final (i, v) in s.$2.indexed) FlSpot(i.toDouble(), v.toDouble())],
+                color: colors[n],
+                barWidth: 2,
+                dashArray: n == 0 && series.length > 1 ? [6, 4] : null,
+                isStrokeCapRound: true,
+                dotData: const FlDotData(show: false),
+              ),
+          ],
+        )),
+      ),
+      if (series.length > 1)
+        Wrap(spacing: AppDimens.md, runSpacing: AppDimens.xxs, children: [
+          for (final (n, s) in series.indexed)
+            Row(mainAxisSize: MainAxisSize.min, children: [
+              Dot(colors[n]),
+              const SizedBox(width: AppDimens.xs),
+              Flexible(child: Text(s.$1, style: context.t.caption)),
+            ]),
+        ]),
+    ]);
+  }
+}
+
+/// Amounts side by side, largest full width, each with its name and figure.
+class AmountBars extends StatelessWidget {
+  const AmountBars(this.rows, {super.key});
+  final List<(String, int)> rows;
+
+  @override
+  Widget build(BuildContext context) {
+    final top = rows.fold(1, (m, r) => math.max(m, r.$2));
+    return Column(children: [
+      for (final (i, r) in rows.indexed)
+        Padding(
+          padding: EdgeInsets.only(top: i == 0 ? 0 : AppDimens.sm),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [
+              Expanded(child: Text(r.$1, style: context.t.caption)),
+              const SizedBox(width: AppDimens.xs),
+              Text(Fmt.money(r.$2), style: context.t.amount),
+            ]),
+            const SizedBox(height: AppDimens.xxs),
+            AppProgress(r.$2 / top),
+          ]),
+        ),
+    ]);
   }
 }
 

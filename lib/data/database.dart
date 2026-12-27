@@ -153,6 +153,44 @@ class Recurrings extends Table {
 
   /// The amount differs each time, as with an electricity bill.
   BoolColumn get varies => boolean().withDefault(const Constant(false))();
+
+  /// Last paid before the app had an entry for it. Later payments are entries.
+  IntColumn get lastPaid => integer().map(const DateConverter()).nullable()();
+
+  /// When the latest known bill was made.
+  IntColumn get billedOn => integer().map(const DateConverter()).nullable()();
+}
+
+/// Income that has not come yet. Counted nowhere until it is received, when
+/// it turns into an entry and leaves this table.
+@DataClassName('ExpectedIncome')
+class ExpectedIncomes extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get amount => integer()();
+  IntColumn get categoryId => integer().references(Categories, #id)();
+  TextColumn get note => text()();
+  IntColumn get date => integer().map(const DateConverter())();
+}
+
+@DataClassName('ChatThread')
+class ChatThreads extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get title => text()();
+
+  /// Of the latest message, in milliseconds.
+  IntColumn get at => integer()();
+}
+
+@DataClassName('ChatLine')
+class ChatLines extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get threadId =>
+      integer().references(ChatThreads, #id, onDelete: KeyAction.cascade)();
+  BoolColumn get mine => boolean()();
+  TextColumn get body => text()();
+
+  /// Charts, follow-up questions and entry cards, as JSON.
+  TextColumn get extra => text().withDefault(const Constant(''))();
 }
 
 class Assets extends Table {
@@ -185,6 +223,9 @@ class Settings extends Table {
   IouPayments,
   Entries,
   Recurrings,
+  ExpectedIncomes,
+  ChatThreads,
+  ChatLines,
   Assets,
   Settings,
 ])
@@ -204,7 +245,7 @@ class AppDatabase extends _$AppDatabase {
       }));
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -232,9 +273,20 @@ class AppDatabase extends _$AppDatabase {
             await m.addColumn(entries, entries.recurringId);
             await linkOldBills();
           }
+          if (from < 4) {
+            for (final t in <TableInfo>[expectedIncomes, chatThreads, chatLines]) {
+              await m.createTable(t);
+            }
+            await m.addColumn(recurrings, recurrings.lastPaid);
+            await m.addColumn(recurrings, recurrings.billedOn);
+            await addOneTimeIncome();
+          }
         }),
         beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),
       );
+
+  /// Built in since version 4.
+  Future<void> addOneTimeIncome() => into(categories).insert(oneTimeIncome);
 
   /// Repeating expenses from version 1 had no reminders to choose.
   Future<void> remindOldBills() => customStatement(

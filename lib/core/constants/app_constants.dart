@@ -37,6 +37,7 @@ abstract final class AppConstants {
   static const upcomingBillDays = 7;
   static const billAverageOf = 3;
   static const repeatChoices = [1, 2, 3, 6, 12];
+  static const expectedMonthsAhead = 60;
   static const refreshPort = 'fintrack_refresh';
 
   // Income rules
@@ -61,10 +62,21 @@ abstract final class AppConstants {
   // Offline AI
   static const modelFile = 'gemma-4-E2B-it.litertlm';
   static const aiContextTokens = 4096;
-  static const aiMaxOutput = 700;
+  static const aiMaxOutput = 900;
+  static const aiHistoryMessages = 4;
+  static const aiHistoryChars = 260;
   static const aiToolRounds = 4;
   static const aiTemperature = 0.3;
   static const aiTopK = 40;
+
+  // Chat
+  static const chatTitleChars = 60;
+  static const followUps = 2;
+  static const chartBars = 6;
+  static const planLoans = 4;
+  static const planYears = [1, 3, 5];
+  static const askMonthly = 500000;
+  static const askOnce = 10000000;
 
   static const channel = 'app.fintrack/platform';
   static const toastDuration = Duration(milliseconds: 3200);

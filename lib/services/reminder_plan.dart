@@ -6,7 +6,7 @@ import '../core/utils/format.dart';
 import '../domain/card_bill.dart';
 import '../domain/enums.dart';
 
-enum ReminderKind { emi, bill, card, iou }
+enum ReminderKind { emi, bill, card, iou, income }
 
 /// What a reminder is about. Travels with the notification as text.
 class ReminderTarget {
@@ -103,6 +103,14 @@ List<Reminder> planReminders(FinanceStore store, DateTime now, int hour) {
         (d) => i.iou.kind == IouKind.lent
             ? AppStrings.lentReminder(i.iou.person, d)
             : AppStrings.borrowedReminder(i.iou.person, d));
+  }
+  for (final e in store.expected) {
+    add(
+        e.date,
+        const [0],
+        ReminderTarget(ReminderKind.income, e.id),
+        AppStrings.incomeReminderBody(Fmt.money(e.amount)),
+        (d) => AppStrings.incomeReminder(store.expectedName(e), d));
   }
   out.sort((a, b) => a.at.compareTo(b.at));
   return out.take(AppConstants.maxScheduledReminders).toList();

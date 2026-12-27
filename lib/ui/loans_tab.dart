@@ -84,12 +84,13 @@ class _LoanCard extends StatelessWidget {
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(v.loan.name, style: context.t.strong),
-                Text('${v.loan.lender}, ${Fmt.rate(s.currentRate)}', style: context.t.caption),
+                LenderLine(v.loan.lender, Fmt.rate(s.currentRate)),
               ]),
             ),
             if (r != null) Tag.status(context, r.status),
           ]),
           const SizedBox(height: AppDimens.md),
+          Text(AppStrings.pendingToday, style: context.t.label),
           FittedBox(child: Text(Fmt.money(s.outstanding), style: context.t.title)),
           const SizedBox(height: AppDimens.xs),
           AppProgress(v.repaid),
@@ -99,7 +100,8 @@ class _LoanCard extends StatelessWidget {
                 child: Text('${Fmt.percent(v.repaid)} ${AppStrings.repaidLabel}',
                     style: context.t.caption)),
             if (r != null)
-              Text('${Fmt.money(r.emi)}, ${Fmt.dayShort(r.due)}', style: context.t.label),
+              Text('${AppStrings.emi} ${Fmt.money(r.emi)}, ${Fmt.dayShort(r.due)}',
+                  style: context.t.label.copyWith(color: context.c.status(r.status))),
           ]),
         ]),
       ),

@@ -15,7 +15,7 @@
         <item name="wPrimary">#0B5A61</item>
         <item name="wOnPrimary">#F3FAF9</item>
         <item name="wEmi">#2C639F</item>
-        <item name="wSpend">#B65A2B</item>
+        <item name="wSpend">#C2444B</item>
         <item name="wLeft">#1B7A50</item>
         <item name="wOver">#B9342C</item>
     </style>
@@ -32,7 +32,7 @@
         <item name="wPrimary">#6CC8C3</item>
         <item name="wOnPrimary">#07282B</item>
         <item name="wEmi">#7FB2EA</item>
-        <item name="wSpend">#EE9A6C</item>
+        <item name="wSpend">#E2696F</item>
         <item name="wLeft">#63C795</item>
         <item name="wOver">#F2857B</item>
     </style>

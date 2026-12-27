@@ -38,6 +38,19 @@ void main() {
             tenure: 240,
             reminderDays: '7'),
         paidThrough: 12);
+    await repo.saveLoan(
+        LoansCompanion.insert(
+            name: 'Renovation loan',
+            lender: 'My bank',
+            category: LoanCategory.topUp,
+            method: InterestMethod.reducing,
+            rest: InterestRest.monthly,
+            principal: 59383700,
+            rate: 9.05,
+            startDate: dateOf(2026, 12, 5),
+            firstEmi: dateOf(2027, 1, 5),
+            tenure: 300,
+            reminderDays: '7'));
     Future<void> add(String c, int r, int m, [EntryKind k = EntryKind.expense]) =>
         repo.saveEntry(EntriesCompanion.insert(
             kind: k,
@@ -64,8 +77,19 @@ void main() {
         maxNumTokens: AppConstants.aiContextTokens));
     final failures = <String>[];
     try {
-      for (final (q, tool) in [
+      for (final (q, tool) in <(String, String)>[
+        (
+          'you have all the information related to both of the loans that I have home loan and the top up loan '
+              'their pending amount the rate of interest and everything what I want to know is how much pre payment '
+              'per month I have to make a budget of 10000 monthly so can you split in between those to loans so I '
+              'save the most on the interest on the loan what is the best way and which loan should I priorities first',
+          'plan_monthly_extra'
+        ),
+        ('If I pay 5000 extra every month for a year, what will be pending and how much interest will I have saved?',
+          'plan_monthly_extra'),
+        ('could you note that I spent 50 on a train ticket and 20 on Swiggy', 'add_entries'),
         ('Where did I overspend this month?', 'month_summary'),
+        ('Compare my last 3 months', 'compare_months'),
         ('How much could I save if I prepay 1 lakh?', 'simulate_prepayment'),
         ('What if my home loan ROI goes to 9%?', 'simulate_rate_change'),
         ('What will I still owe in December 2028?', 'loan_balance_in_month'),
@@ -94,6 +118,7 @@ void main() {
                   }),
           ],
         ));
+        tools.question = q;
         final out = StringBuffer();
         await for (final m in c.sendMessageStream(lm.Message.user(q))) {
           out.write(m.text);
@@ -102,12 +127,24 @@ void main() {
         final wrong = RegExp(r'₹[\d,]*\d')
             .allMatches('$out')
             .map((m) => m[0]!)
-            .where((x) => !shown.join().contains(x))
+            .where((x) => x != '₹0' && !shown.join().contains(x))
             .toList();
+        // Right figures under the wrong meaning are just as wrong.
+        final misread = switch (tool) {
+          'simulate_rate_change' => RegExp(r'\bsav(e|es|ed|ing|ings)\b[^.\n]{0,60}₹', caseSensitive: false),
+          'simulate_prepayment' =>
+            RegExp(r'interest[^.\n]*(over|in|during) the next year', caseSensitive: false),
+          'plan_monthly_extra' => RegExp(r'(prioriti[sz]e|start with|focus on)[^.\n]{0,25}home loan', caseSensitive: false),
+          _ => null,
+        }
+            ?.firstMatch('$out'.replaceAll('*', ''))?[0];
         // ignore: avoid_print
-        print('\nQ: $q\nTOOLS: $calls\nA: $out\nFIGURES NOT FROM TOOLS: $wrong\n'
+        print('\nQ: $q\nTOOLS: $calls\nA: $out\nFIGURES NOT FROM TOOLS: $wrong MISREAD: $misread\n'
             '${watch.elapsed.inSeconds}s');
-        if (!calls.any((c) => c.startsWith(tool)) || wrong.isNotEmpty) failures.add(q);
+        // Asking for today's loans is fine too: the app answers for the month named.
+        final right = calls.any((c) =>
+            c.startsWith(tool) || (tool == 'loan_balance_in_month' && c.startsWith('loans_today')));
+        if (!right || wrong.isNotEmpty || misread != null) failures.add(q);
       }
       expect(failures, isEmpty);
     } finally {

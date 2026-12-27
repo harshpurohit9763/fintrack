@@ -96,6 +96,33 @@ class MoneyController extends GetxController {
         action: AppStrings.addAnyway);
   }
 
+  /// Turns expected income into a real entry. False if the user backed out.
+  Future<bool> receive(ExpectedIncome e, int amount, DateTime date) async {
+    if (!await confirmNew(store,
+        kind: EntryKind.income,
+        amount: amount,
+        categoryId: e.categoryId,
+        date: date,
+        withinDays: AppConstants.duplicateWindowDays)) {
+      return false;
+    }
+    await store.repo.receiveExpected(e, amount, date);
+    AppOverlay.toast(AppStrings.incomeAdded);
+    return true;
+  }
+
+  Future<void> moveExpected(ExpectedIncome e) async {
+    final d = await AppOverlay.date(
+        title: AppStrings.newExpectedDate,
+        initial: e.date.isBefore(store.now) ? store.now : e.date,
+        first: store.now,
+        last: addMonths(store.now, AppConstants.expectedMonthsAhead));
+    if (d == null) return;
+    await store.repo
+        .saveExpected(ExpectedIncomesCompanion(id: Value(e.id), date: Value(d)));
+    AppOverlay.toast(AppStrings.movedTo(Fmt.day(d)));
+  }
+
   Future<bool> stopRecurring(Recurring r) async {
     final ok = await AppOverlay.confirm(
         title: AppStrings.stopRepeat,
@@ -136,10 +163,19 @@ class MoneyController extends GetxController {
 }
 
 class EntryForm extends GetxController with FormErrors {
-  EntryForm(this.store, {this.editing, EntryKind? kind, this.private = false})
-      : kind = (editing?.kind ?? kind ?? EntryKind.expense).obs;
+  EntryForm(this.store,
+      {this.editing, this.expecting, EntryKind? kind, this.private = false, bool later = false})
+      : kind = (editing?.kind ?? (expecting != null ? EntryKind.income : kind) ?? EntryKind.expense)
+            .obs,
+        later = (expecting != null || later).obs;
   final FinanceStore store;
   final Entry? editing;
+
+  /// Expected income being changed.
+  final ExpectedIncome? expecting;
+
+  /// Income that has not come yet.
+  final RxBool later;
 
   /// The app is locked: shows nothing of what is already recorded.
   final bool private;
@@ -158,6 +194,12 @@ class EntryForm extends GetxController with FormErrors {
   final more = false.obs;
   final every = 1.obs;
   final varies = false.obs;
+
+  /// For a repeating bill: when it was made, and the next date if it is not
+  /// simply one interval after this payment.
+  final billedOn = Rxn<DateTime>();
+  final chosenNext = Rxn<DateTime>();
+  DateTime get nextOn => chosenNext.value ?? addMonths(date.value!, every.value);
   final reminders = <int>{...FinanceStore.parseDays(AppConstants.defaultBillReminders)}.obs;
 
   /// Earlier entries whose description starts like the one being typed.
@@ -167,15 +209,27 @@ class EntryForm extends GetxController with FormErrors {
   bool get isExpense => kind.value == EntryKind.expense;
   bool get needsCard =>
       isExpense && mode.value == PaymentMode.creditCard && store.cards.isNotEmpty;
-  bool get needsProperty => store.isRent(category.value) && store.properties.isNotEmpty;
+  bool get isLater => !isExpense && later.value;
+
+  /// One-time and expected income happen once.
+  bool get canRepeat =>
+      editing == null && !isLater && !store.isOneTime(category.value);
+  bool get repeats => repeat.value && canRepeat;
+  bool get needsProperty => !isLater && store.isRent(category.value) && store.properties.isNotEmpty;
 
   @override
   void onInit() {
     super.onInit();
     watchFields(
         text: {'amount': amount}, choices: {'category': category, 'card': card, 'mode': mode});
-    final e = editing;
-    date.value = e?.date ?? store.now;
+    final e = editing, x = expecting;
+    date.value = e?.date ?? x?.date ?? store.now;
+    if (x != null) {
+      amount.text = Fmt.input(x.amount);
+      note.text = x.note;
+      category.value = store.category(x.categoryId);
+      return;
+    }
     if (e == null) {
       if (!private) note.addListener(_suggest);
       return;
@@ -198,7 +252,14 @@ class EntryForm extends GetxController with FormErrors {
   void setKind(EntryKind k) {
     if (k == kind.value) return;
     kind.value = k;
+    if (!isLater && date.value!.isAfter(store.now)) date.value = store.now;
     category.value = null;
+  }
+
+  void setLater(bool v) {
+    later.value = v;
+    // Real income cannot be dated ahead.
+    if (!v && date.value!.isAfter(store.now)) date.value = store.now;
   }
 
   void pickCategory(Category c) {
@@ -290,6 +351,17 @@ class EntryForm extends GetxController with FormErrors {
         editing!.cardId == null;
     if (needsCard && card.value == null && !keepsNoCard) errors['card'] = AppStrings.errCategory;
     if (errors.isNotEmpty) return false;
+    if (isLater) {
+      await store.repo.saveExpected(ExpectedIncomesCompanion(
+        id: expecting == null ? const Value.absent() : Value(expecting!.id),
+        amount: Value(a!),
+        categoryId: Value(category.value!.id),
+        note: Value(note.text.trim()),
+        date: Value(date.value!),
+      ));
+      AppOverlay.toast(AppStrings.saved);
+      return true;
+    }
     final d = date.value!, old = editing;
     final bill = await _asCardBill(a!);
     if (bill != false) return bill ?? false;
@@ -320,7 +392,7 @@ class EntryForm extends GetxController with FormErrors {
       cardId: cardId,
       assetId: assetId,
     );
-    if (repeat.value && editing == null) {
+    if (repeats) {
       await store.repo.saveRepeating(
           entry,
           RecurringsCompanion.insert(
@@ -329,8 +401,9 @@ class EntryForm extends GetxController with FormErrors {
             categoryId: category.value!.id,
             note: note.text.trim(),
             mode: Value(isExpense ? mode.value : null),
-            day: d.day,
-            nextDate: addMonths(d, every.value),
+            day: (chosenNext.value ?? d).day,
+            nextDate: nextOn,
+            billedOn: Value(isExpense ? billedOn.value : null),
             cardId: cardId,
             assetId: assetId,
             reminderDays: Value(isExpense ? FinanceStore.joinDays(reminders) : ''),
@@ -350,7 +423,11 @@ class EntryForm extends GetxController with FormErrors {
         body: AppStrings.deleteEntryBody,
         action: AppStrings.delete,
         danger: true);
-    if (ok) await store.repo.deleteEntry(editing!.id);
+    if (ok) {
+      expecting != null
+          ? await store.repo.deleteExpected(expecting!.id)
+          : await store.repo.deleteEntry(editing!.id);
+    }
     return ok;
   }
 }
@@ -365,7 +442,12 @@ class RecurringForm extends GetxController with FormErrors {
   late final amount = TextEditingController(text: Fmt.input(r?.amount));
   late final note = TextEditingController(text: r?.note);
   late final next = Rxn<DateTime>(r?.nextDate);
+  late final lastPaid = Rxn<DateTime>(r == null ? null : store.lastPaid(r!));
+  late final billedOn = Rxn<DateTime>(r?.billedOn);
   late final every = (r?.everyMonths ?? 1).obs;
+
+  /// Keeps the 31st in mind where the next month is shorter.
+  int? _anchor;
   late final varies = (r?.varies ?? true).obs;
   late final category = Rxn<Category>(r == null
       ? store.categories.firstWhereOrNull(store.isBills)
@@ -392,6 +474,34 @@ class RecurringForm extends GetxController with FormErrors {
     amount.dispose();
     note.dispose();
     super.onClose();
+  }
+
+  void setEvery(int n) {
+    every.value = n;
+    if (r == null) _workOutNext();
+  }
+
+  void setLastPaid(DateTime d) {
+    lastPaid.value = d;
+    _workOutNext();
+  }
+
+  void setBilledOn(DateTime d) {
+    billedOn.value = d;
+    _workOutNext();
+  }
+
+  void setNext(DateTime d) {
+    next.value = d;
+    _anchor = d.day;
+  }
+
+  /// One interval after the last payment, or after the bill without one.
+  void _workOutNext() {
+    final from = lastPaid.value ?? billedOn.value;
+    if (from == null) return;
+    next.value = addMonths(from, every.value);
+    _anchor = from.day;
   }
 
   void toggleReminder(int d) => reminders.contains(d) ? reminders.remove(d) : reminders.add(d);
@@ -422,7 +532,11 @@ class RecurringForm extends GetxController with FormErrors {
       amount: Value(a!),
       note: Value(n),
       nextDate: Value(next.value!),
-      day: Value(next.value == old?.nextDate ? old!.day : next.value!.day),
+      day: Value(next.value == old?.nextDate ? old!.day : _anchor ?? next.value!.day),
+      lastPaid: lastPaid.value == (old == null ? null : store.lastPaid(old))
+          ? const Value.absent()
+          : Value(lastPaid.value),
+      billedOn: Value(billedOn.value),
       reminderDays: Value(FinanceStore.joinDays(reminders)),
       everyMonths: Value(every.value),
       varies: Value(varies.value),

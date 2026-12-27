@@ -6,6 +6,8 @@ import 'database.dart';
 CategoriesCompanion _c(String name, String icon, [EntryKind kind = EntryKind.expense]) =>
     CategoriesCompanion.insert(name: name, kind: kind, icon: icon, locked: const Value(true));
 
+final oneTimeIncome = _c('One-time income', 'oneTime', EntryKind.income);
+
 /// Locked categories: never editable or deletable, only their budget is.
 final defaultCategories = [
   _c('Food', 'food'),
@@ -22,4 +24,5 @@ final defaultCategories = [
   _c('Other', 'other'),
   _c('Salary', 'salary', EntryKind.income),
   _c('Rent received', 'rent', EntryKind.income),
+  oneTimeIncome,
 ];

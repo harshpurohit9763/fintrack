@@ -164,6 +164,9 @@ class FinanceStore extends GetxController {
   final entries = <Entry>[].obs;
   final recurrings = <Recurring>[].obs;
   final assets = <Asset>[].obs;
+
+  /// Income still to come, soonest first. Never part of any total.
+  final expected = <ExpectedIncome>[].obs;
   final settings = <String, String>{}.obs;
   final cards = <CardView>[].obs;
   final ious = <IouView>[].obs;
@@ -202,6 +205,7 @@ class FinanceStore extends GetxController {
     on('entries', repo.entries(), entries.assignAll);
     on('recurrings', repo.recurrings(), recurrings.assignAll);
     on('assets', repo.assets(), assets.assignAll);
+    on('expected', repo.expected(), expected.assignAll);
     on('cards', repo.cards(), (v) => _cards = v);
     on('cardPayments', repo.cardPayments(), (v) => _cardPayments = v);
     on('ious', repo.ious(), (v) => _ious = v);
@@ -350,6 +354,29 @@ class FinanceStore extends GetxController {
     return last.isEmpty ? r.amount : last.fold(0, (s, e) => s + e.amount) ~/ last.length;
   }
 
+  /// The latest payment of a repeating entry, from its entries or, before
+  /// there are any, from what was typed.
+  DateTime? lastPaid(Recurring r) {
+    var last = r.lastPaid;
+    for (final e in entries.where((e) => e.recurringId == r.id)) {
+      if (last == null || e.date.isAfter(last)) last = e.date;
+    }
+    return last;
+  }
+
+  /// Expected by the end of this month, late ones included.
+  List<ExpectedIncome> get expectedThisMonth =>
+      expected.where((e) => !e.date.isAfter(now.monthEnd)).toList();
+
+  /// Guilt-free money if everything expected this month does come.
+  IncomeSplit? get guiltFreeIfReceived {
+    final more = expectedThisMonth.fold(0, (s, e) => s + e.amount);
+    return more == 0 || splitRules.isEmpty ? null : _split(more);
+  }
+
+  String expectedName(ExpectedIncome e) =>
+      e.note.isEmpty ? category(e.categoryId)?.name ?? '' : e.note;
+
   String billName(Recurring r) =>
       r.note.isEmpty ? category(r.categoryId)?.name ?? '' : r.note;
 
@@ -399,7 +426,9 @@ class FinanceStore extends GetxController {
   }
 
   /// This month against the user's own rules.
-  IncomeSplit get incomeSplit {
+  IncomeSplit get incomeSplit => _split(0);
+
+  IncomeSplit _split(int moreIncome) {
     final m = summary(now);
     final spent = <int, int>{};
     for (final i in m.items) {
@@ -410,7 +439,7 @@ class FinanceStore extends GetxController {
     }
     return IncomeSplit.of(
       rules: splitRules,
-      income: m.income,
+      income: m.income + moreIncome,
       spent: spent,
       due: billsDue,
       emiSpent: m.emi,
@@ -457,6 +486,7 @@ class FinanceStore extends GetxController {
 
   List<Asset> get properties => assets.where((a) => a.type == AssetType.property).toList();
   bool isRent(Category? c) => c != null && c.locked && c.icon == 'rent';
+  bool isOneTime(Category? c) => c != null && c.locked && c.icon == 'oneTime';
   bool isBills(Category? c) => c != null && c.locked && c.icon == 'bills';
   bool isCardCategory(Category? c) => c != null && c.locked && c.icon == 'card';
   Category? get rentCategory => categories.firstWhereOrNull(isRent);

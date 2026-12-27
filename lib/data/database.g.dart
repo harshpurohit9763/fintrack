@@ -4137,6 +4137,24 @@ class $RecurringsTable extends Recurrings
     defaultValue: const Constant(false),
   );
   @override
+  late final GeneratedColumnWithTypeConverter<DateTime?, int> lastPaid =
+      GeneratedColumn<int>(
+        'last_paid',
+        aliasedName,
+        true,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+      ).withConverter<DateTime?>($RecurringsTable.$converterlastPaidn);
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime?, int> billedOn =
+      GeneratedColumn<int>(
+        'billed_on',
+        aliasedName,
+        true,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+      ).withConverter<DateTime?>($RecurringsTable.$converterbilledOnn);
+  @override
   List<GeneratedColumn> get $columns => [
     id,
     kind,
@@ -4151,6 +4169,8 @@ class $RecurringsTable extends Recurrings
     reminderDays,
     everyMonths,
     varies,
+    lastPaid,
+    billedOn,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -4302,6 +4322,18 @@ class $RecurringsTable extends Recurrings
         DriftSqlType.bool,
         data['${effectivePrefix}varies'],
       )!,
+      lastPaid: $RecurringsTable.$converterlastPaidn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}last_paid'],
+        ),
+      ),
+      billedOn: $RecurringsTable.$converterbilledOnn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}billed_on'],
+        ),
+      ),
     );
   }
 
@@ -4318,6 +4350,14 @@ class $RecurringsTable extends Recurrings
       JsonTypeConverter2.asNullable($convertermode);
   static TypeConverter<DateTime, int> $converternextDate =
       const DateConverter();
+  static TypeConverter<DateTime, int> $converterlastPaid =
+      const DateConverter();
+  static TypeConverter<DateTime?, int?> $converterlastPaidn =
+      NullAwareTypeConverter.wrap($converterlastPaid);
+  static TypeConverter<DateTime, int> $converterbilledOn =
+      const DateConverter();
+  static TypeConverter<DateTime?, int?> $converterbilledOnn =
+      NullAwareTypeConverter.wrap($converterbilledOn);
 }
 
 class Recurring extends DataClass implements Insertable<Recurring> {
@@ -4338,6 +4378,12 @@ class Recurring extends DataClass implements Insertable<Recurring> {
 
   /// The amount differs each time, as with an electricity bill.
   final bool varies;
+
+  /// Last paid before the app had an entry for it. Later payments are entries.
+  final DateTime? lastPaid;
+
+  /// When the latest known bill was made.
+  final DateTime? billedOn;
   const Recurring({
     required this.id,
     required this.kind,
@@ -4352,6 +4398,8 @@ class Recurring extends DataClass implements Insertable<Recurring> {
     required this.reminderDays,
     required this.everyMonths,
     required this.varies,
+    this.lastPaid,
+    this.billedOn,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -4385,6 +4433,16 @@ class Recurring extends DataClass implements Insertable<Recurring> {
     map['reminder_days'] = Variable<String>(reminderDays);
     map['every_months'] = Variable<int>(everyMonths);
     map['varies'] = Variable<bool>(varies);
+    if (!nullToAbsent || lastPaid != null) {
+      map['last_paid'] = Variable<int>(
+        $RecurringsTable.$converterlastPaidn.toSql(lastPaid),
+      );
+    }
+    if (!nullToAbsent || billedOn != null) {
+      map['billed_on'] = Variable<int>(
+        $RecurringsTable.$converterbilledOnn.toSql(billedOn),
+      );
+    }
     return map;
   }
 
@@ -4407,6 +4465,12 @@ class Recurring extends DataClass implements Insertable<Recurring> {
       reminderDays: Value(reminderDays),
       everyMonths: Value(everyMonths),
       varies: Value(varies),
+      lastPaid: lastPaid == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastPaid),
+      billedOn: billedOn == null && nullToAbsent
+          ? const Value.absent()
+          : Value(billedOn),
     );
   }
 
@@ -4433,6 +4497,8 @@ class Recurring extends DataClass implements Insertable<Recurring> {
       reminderDays: serializer.fromJson<String>(json['reminderDays']),
       everyMonths: serializer.fromJson<int>(json['everyMonths']),
       varies: serializer.fromJson<bool>(json['varies']),
+      lastPaid: serializer.fromJson<DateTime?>(json['lastPaid']),
+      billedOn: serializer.fromJson<DateTime?>(json['billedOn']),
     );
   }
   @override
@@ -4456,6 +4522,8 @@ class Recurring extends DataClass implements Insertable<Recurring> {
       'reminderDays': serializer.toJson<String>(reminderDays),
       'everyMonths': serializer.toJson<int>(everyMonths),
       'varies': serializer.toJson<bool>(varies),
+      'lastPaid': serializer.toJson<DateTime?>(lastPaid),
+      'billedOn': serializer.toJson<DateTime?>(billedOn),
     };
   }
 
@@ -4473,6 +4541,8 @@ class Recurring extends DataClass implements Insertable<Recurring> {
     String? reminderDays,
     int? everyMonths,
     bool? varies,
+    Value<DateTime?> lastPaid = const Value.absent(),
+    Value<DateTime?> billedOn = const Value.absent(),
   }) => Recurring(
     id: id ?? this.id,
     kind: kind ?? this.kind,
@@ -4487,6 +4557,8 @@ class Recurring extends DataClass implements Insertable<Recurring> {
     reminderDays: reminderDays ?? this.reminderDays,
     everyMonths: everyMonths ?? this.everyMonths,
     varies: varies ?? this.varies,
+    lastPaid: lastPaid.present ? lastPaid.value : this.lastPaid,
+    billedOn: billedOn.present ? billedOn.value : this.billedOn,
   );
   Recurring copyWithCompanion(RecurringsCompanion data) {
     return Recurring(
@@ -4509,6 +4581,8 @@ class Recurring extends DataClass implements Insertable<Recurring> {
           ? data.everyMonths.value
           : this.everyMonths,
       varies: data.varies.present ? data.varies.value : this.varies,
+      lastPaid: data.lastPaid.present ? data.lastPaid.value : this.lastPaid,
+      billedOn: data.billedOn.present ? data.billedOn.value : this.billedOn,
     );
   }
 
@@ -4527,7 +4601,9 @@ class Recurring extends DataClass implements Insertable<Recurring> {
           ..write('assetId: $assetId, ')
           ..write('reminderDays: $reminderDays, ')
           ..write('everyMonths: $everyMonths, ')
-          ..write('varies: $varies')
+          ..write('varies: $varies, ')
+          ..write('lastPaid: $lastPaid, ')
+          ..write('billedOn: $billedOn')
           ..write(')'))
         .toString();
   }
@@ -4547,6 +4623,8 @@ class Recurring extends DataClass implements Insertable<Recurring> {
     reminderDays,
     everyMonths,
     varies,
+    lastPaid,
+    billedOn,
   );
   @override
   bool operator ==(Object other) =>
@@ -4564,7 +4642,9 @@ class Recurring extends DataClass implements Insertable<Recurring> {
           other.assetId == this.assetId &&
           other.reminderDays == this.reminderDays &&
           other.everyMonths == this.everyMonths &&
-          other.varies == this.varies);
+          other.varies == this.varies &&
+          other.lastPaid == this.lastPaid &&
+          other.billedOn == this.billedOn);
 }
 
 class RecurringsCompanion extends UpdateCompanion<Recurring> {
@@ -4581,6 +4661,8 @@ class RecurringsCompanion extends UpdateCompanion<Recurring> {
   final Value<String> reminderDays;
   final Value<int> everyMonths;
   final Value<bool> varies;
+  final Value<DateTime?> lastPaid;
+  final Value<DateTime?> billedOn;
   const RecurringsCompanion({
     this.id = const Value.absent(),
     this.kind = const Value.absent(),
@@ -4595,6 +4677,8 @@ class RecurringsCompanion extends UpdateCompanion<Recurring> {
     this.reminderDays = const Value.absent(),
     this.everyMonths = const Value.absent(),
     this.varies = const Value.absent(),
+    this.lastPaid = const Value.absent(),
+    this.billedOn = const Value.absent(),
   });
   RecurringsCompanion.insert({
     this.id = const Value.absent(),
@@ -4610,6 +4694,8 @@ class RecurringsCompanion extends UpdateCompanion<Recurring> {
     this.reminderDays = const Value.absent(),
     this.everyMonths = const Value.absent(),
     this.varies = const Value.absent(),
+    this.lastPaid = const Value.absent(),
+    this.billedOn = const Value.absent(),
   }) : kind = Value(kind),
        amount = Value(amount),
        categoryId = Value(categoryId),
@@ -4630,6 +4716,8 @@ class RecurringsCompanion extends UpdateCompanion<Recurring> {
     Expression<String>? reminderDays,
     Expression<int>? everyMonths,
     Expression<bool>? varies,
+    Expression<int>? lastPaid,
+    Expression<int>? billedOn,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -4645,6 +4733,8 @@ class RecurringsCompanion extends UpdateCompanion<Recurring> {
       if (reminderDays != null) 'reminder_days': reminderDays,
       if (everyMonths != null) 'every_months': everyMonths,
       if (varies != null) 'varies': varies,
+      if (lastPaid != null) 'last_paid': lastPaid,
+      if (billedOn != null) 'billed_on': billedOn,
     });
   }
 
@@ -4662,6 +4752,8 @@ class RecurringsCompanion extends UpdateCompanion<Recurring> {
     Value<String>? reminderDays,
     Value<int>? everyMonths,
     Value<bool>? varies,
+    Value<DateTime?>? lastPaid,
+    Value<DateTime?>? billedOn,
   }) {
     return RecurringsCompanion(
       id: id ?? this.id,
@@ -4677,6 +4769,8 @@ class RecurringsCompanion extends UpdateCompanion<Recurring> {
       reminderDays: reminderDays ?? this.reminderDays,
       everyMonths: everyMonths ?? this.everyMonths,
       varies: varies ?? this.varies,
+      lastPaid: lastPaid ?? this.lastPaid,
+      billedOn: billedOn ?? this.billedOn,
     );
   }
 
@@ -4728,6 +4822,16 @@ class RecurringsCompanion extends UpdateCompanion<Recurring> {
     if (varies.present) {
       map['varies'] = Variable<bool>(varies.value);
     }
+    if (lastPaid.present) {
+      map['last_paid'] = Variable<int>(
+        $RecurringsTable.$converterlastPaidn.toSql(lastPaid.value),
+      );
+    }
+    if (billedOn.present) {
+      map['billed_on'] = Variable<int>(
+        $RecurringsTable.$converterbilledOnn.toSql(billedOn.value),
+      );
+    }
     return map;
   }
 
@@ -4746,7 +4850,9 @@ class RecurringsCompanion extends UpdateCompanion<Recurring> {
           ..write('assetId: $assetId, ')
           ..write('reminderDays: $reminderDays, ')
           ..write('everyMonths: $everyMonths, ')
-          ..write('varies: $varies')
+          ..write('varies: $varies, ')
+          ..write('lastPaid: $lastPaid, ')
+          ..write('billedOn: $billedOn')
           ..write(')'))
         .toString();
   }
@@ -5372,6 +5478,940 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
   }
 }
 
+class $ExpectedIncomesTable extends ExpectedIncomes
+    with TableInfo<$ExpectedIncomesTable, ExpectedIncome> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ExpectedIncomesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _amountMeta = const VerificationMeta('amount');
+  @override
+  late final GeneratedColumn<int> amount = GeneratedColumn<int>(
+    'amount',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _categoryIdMeta = const VerificationMeta(
+    'categoryId',
+  );
+  @override
+  late final GeneratedColumn<int> categoryId = GeneratedColumn<int>(
+    'category_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES categories (id)',
+    ),
+  );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> date =
+      GeneratedColumn<int>(
+        'date',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($ExpectedIncomesTable.$converterdate);
+  @override
+  List<GeneratedColumn> get $columns => [id, amount, categoryId, note, date];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'expected_incomes';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ExpectedIncome> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('amount')) {
+      context.handle(
+        _amountMeta,
+        amount.isAcceptableOrUnknown(data['amount']!, _amountMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_amountMeta);
+    }
+    if (data.containsKey('category_id')) {
+      context.handle(
+        _categoryIdMeta,
+        categoryId.isAcceptableOrUnknown(data['category_id']!, _categoryIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_categoryIdMeta);
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_noteMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ExpectedIncome map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ExpectedIncome(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      amount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount'],
+      )!,
+      categoryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}category_id'],
+      )!,
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      )!,
+      date: $ExpectedIncomesTable.$converterdate.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}date'],
+        )!,
+      ),
+    );
+  }
+
+  @override
+  $ExpectedIncomesTable createAlias(String alias) {
+    return $ExpectedIncomesTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<DateTime, int> $converterdate = const DateConverter();
+}
+
+class ExpectedIncome extends DataClass implements Insertable<ExpectedIncome> {
+  final int id;
+  final int amount;
+  final int categoryId;
+  final String note;
+  final DateTime date;
+  const ExpectedIncome({
+    required this.id,
+    required this.amount,
+    required this.categoryId,
+    required this.note,
+    required this.date,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['amount'] = Variable<int>(amount);
+    map['category_id'] = Variable<int>(categoryId);
+    map['note'] = Variable<String>(note);
+    {
+      map['date'] = Variable<int>(
+        $ExpectedIncomesTable.$converterdate.toSql(date),
+      );
+    }
+    return map;
+  }
+
+  ExpectedIncomesCompanion toCompanion(bool nullToAbsent) {
+    return ExpectedIncomesCompanion(
+      id: Value(id),
+      amount: Value(amount),
+      categoryId: Value(categoryId),
+      note: Value(note),
+      date: Value(date),
+    );
+  }
+
+  factory ExpectedIncome.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ExpectedIncome(
+      id: serializer.fromJson<int>(json['id']),
+      amount: serializer.fromJson<int>(json['amount']),
+      categoryId: serializer.fromJson<int>(json['categoryId']),
+      note: serializer.fromJson<String>(json['note']),
+      date: serializer.fromJson<DateTime>(json['date']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'amount': serializer.toJson<int>(amount),
+      'categoryId': serializer.toJson<int>(categoryId),
+      'note': serializer.toJson<String>(note),
+      'date': serializer.toJson<DateTime>(date),
+    };
+  }
+
+  ExpectedIncome copyWith({
+    int? id,
+    int? amount,
+    int? categoryId,
+    String? note,
+    DateTime? date,
+  }) => ExpectedIncome(
+    id: id ?? this.id,
+    amount: amount ?? this.amount,
+    categoryId: categoryId ?? this.categoryId,
+    note: note ?? this.note,
+    date: date ?? this.date,
+  );
+  ExpectedIncome copyWithCompanion(ExpectedIncomesCompanion data) {
+    return ExpectedIncome(
+      id: data.id.present ? data.id.value : this.id,
+      amount: data.amount.present ? data.amount.value : this.amount,
+      categoryId: data.categoryId.present
+          ? data.categoryId.value
+          : this.categoryId,
+      note: data.note.present ? data.note.value : this.note,
+      date: data.date.present ? data.date.value : this.date,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ExpectedIncome(')
+          ..write('id: $id, ')
+          ..write('amount: $amount, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('note: $note, ')
+          ..write('date: $date')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, amount, categoryId, note, date);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ExpectedIncome &&
+          other.id == this.id &&
+          other.amount == this.amount &&
+          other.categoryId == this.categoryId &&
+          other.note == this.note &&
+          other.date == this.date);
+}
+
+class ExpectedIncomesCompanion extends UpdateCompanion<ExpectedIncome> {
+  final Value<int> id;
+  final Value<int> amount;
+  final Value<int> categoryId;
+  final Value<String> note;
+  final Value<DateTime> date;
+  const ExpectedIncomesCompanion({
+    this.id = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.categoryId = const Value.absent(),
+    this.note = const Value.absent(),
+    this.date = const Value.absent(),
+  });
+  ExpectedIncomesCompanion.insert({
+    this.id = const Value.absent(),
+    required int amount,
+    required int categoryId,
+    required String note,
+    required DateTime date,
+  }) : amount = Value(amount),
+       categoryId = Value(categoryId),
+       note = Value(note),
+       date = Value(date);
+  static Insertable<ExpectedIncome> custom({
+    Expression<int>? id,
+    Expression<int>? amount,
+    Expression<int>? categoryId,
+    Expression<String>? note,
+    Expression<int>? date,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (amount != null) 'amount': amount,
+      if (categoryId != null) 'category_id': categoryId,
+      if (note != null) 'note': note,
+      if (date != null) 'date': date,
+    });
+  }
+
+  ExpectedIncomesCompanion copyWith({
+    Value<int>? id,
+    Value<int>? amount,
+    Value<int>? categoryId,
+    Value<String>? note,
+    Value<DateTime>? date,
+  }) {
+    return ExpectedIncomesCompanion(
+      id: id ?? this.id,
+      amount: amount ?? this.amount,
+      categoryId: categoryId ?? this.categoryId,
+      note: note ?? this.note,
+      date: date ?? this.date,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (amount.present) {
+      map['amount'] = Variable<int>(amount.value);
+    }
+    if (categoryId.present) {
+      map['category_id'] = Variable<int>(categoryId.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (date.present) {
+      map['date'] = Variable<int>(
+        $ExpectedIncomesTable.$converterdate.toSql(date.value),
+      );
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ExpectedIncomesCompanion(')
+          ..write('id: $id, ')
+          ..write('amount: $amount, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('note: $note, ')
+          ..write('date: $date')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ChatThreadsTable extends ChatThreads
+    with TableInfo<$ChatThreadsTable, ChatThread> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ChatThreadsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _atMeta = const VerificationMeta('at');
+  @override
+  late final GeneratedColumn<int> at = GeneratedColumn<int>(
+    'at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, title, at];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'chat_threads';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ChatThread> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('at')) {
+      context.handle(_atMeta, at.isAcceptableOrUnknown(data['at']!, _atMeta));
+    } else if (isInserting) {
+      context.missing(_atMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ChatThread map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ChatThread(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      at: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}at'],
+      )!,
+    );
+  }
+
+  @override
+  $ChatThreadsTable createAlias(String alias) {
+    return $ChatThreadsTable(attachedDatabase, alias);
+  }
+}
+
+class ChatThread extends DataClass implements Insertable<ChatThread> {
+  final int id;
+  final String title;
+
+  /// Of the latest message, in milliseconds.
+  final int at;
+  const ChatThread({required this.id, required this.title, required this.at});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['title'] = Variable<String>(title);
+    map['at'] = Variable<int>(at);
+    return map;
+  }
+
+  ChatThreadsCompanion toCompanion(bool nullToAbsent) {
+    return ChatThreadsCompanion(
+      id: Value(id),
+      title: Value(title),
+      at: Value(at),
+    );
+  }
+
+  factory ChatThread.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ChatThread(
+      id: serializer.fromJson<int>(json['id']),
+      title: serializer.fromJson<String>(json['title']),
+      at: serializer.fromJson<int>(json['at']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'title': serializer.toJson<String>(title),
+      'at': serializer.toJson<int>(at),
+    };
+  }
+
+  ChatThread copyWith({int? id, String? title, int? at}) => ChatThread(
+    id: id ?? this.id,
+    title: title ?? this.title,
+    at: at ?? this.at,
+  );
+  ChatThread copyWithCompanion(ChatThreadsCompanion data) {
+    return ChatThread(
+      id: data.id.present ? data.id.value : this.id,
+      title: data.title.present ? data.title.value : this.title,
+      at: data.at.present ? data.at.value : this.at,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ChatThread(')
+          ..write('id: $id, ')
+          ..write('title: $title, ')
+          ..write('at: $at')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, title, at);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ChatThread &&
+          other.id == this.id &&
+          other.title == this.title &&
+          other.at == this.at);
+}
+
+class ChatThreadsCompanion extends UpdateCompanion<ChatThread> {
+  final Value<int> id;
+  final Value<String> title;
+  final Value<int> at;
+  const ChatThreadsCompanion({
+    this.id = const Value.absent(),
+    this.title = const Value.absent(),
+    this.at = const Value.absent(),
+  });
+  ChatThreadsCompanion.insert({
+    this.id = const Value.absent(),
+    required String title,
+    required int at,
+  }) : title = Value(title),
+       at = Value(at);
+  static Insertable<ChatThread> custom({
+    Expression<int>? id,
+    Expression<String>? title,
+    Expression<int>? at,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (title != null) 'title': title,
+      if (at != null) 'at': at,
+    });
+  }
+
+  ChatThreadsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? title,
+    Value<int>? at,
+  }) {
+    return ChatThreadsCompanion(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      at: at ?? this.at,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (at.present) {
+      map['at'] = Variable<int>(at.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ChatThreadsCompanion(')
+          ..write('id: $id, ')
+          ..write('title: $title, ')
+          ..write('at: $at')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ChatLinesTable extends ChatLines
+    with TableInfo<$ChatLinesTable, ChatLine> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ChatLinesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _threadIdMeta = const VerificationMeta(
+    'threadId',
+  );
+  @override
+  late final GeneratedColumn<int> threadId = GeneratedColumn<int>(
+    'thread_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES chat_threads (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _mineMeta = const VerificationMeta('mine');
+  @override
+  late final GeneratedColumn<bool> mine = GeneratedColumn<bool>(
+    'mine',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("mine" IN (0, 1))',
+    ),
+  );
+  static const VerificationMeta _bodyMeta = const VerificationMeta('body');
+  @override
+  late final GeneratedColumn<String> body = GeneratedColumn<String>(
+    'body',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _extraMeta = const VerificationMeta('extra');
+  @override
+  late final GeneratedColumn<String> extra = GeneratedColumn<String>(
+    'extra',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, threadId, mine, body, extra];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'chat_lines';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ChatLine> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('thread_id')) {
+      context.handle(
+        _threadIdMeta,
+        threadId.isAcceptableOrUnknown(data['thread_id']!, _threadIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_threadIdMeta);
+    }
+    if (data.containsKey('mine')) {
+      context.handle(
+        _mineMeta,
+        mine.isAcceptableOrUnknown(data['mine']!, _mineMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_mineMeta);
+    }
+    if (data.containsKey('body')) {
+      context.handle(
+        _bodyMeta,
+        body.isAcceptableOrUnknown(data['body']!, _bodyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_bodyMeta);
+    }
+    if (data.containsKey('extra')) {
+      context.handle(
+        _extraMeta,
+        extra.isAcceptableOrUnknown(data['extra']!, _extraMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ChatLine map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ChatLine(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      threadId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}thread_id'],
+      )!,
+      mine: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}mine'],
+      )!,
+      body: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}body'],
+      )!,
+      extra: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}extra'],
+      )!,
+    );
+  }
+
+  @override
+  $ChatLinesTable createAlias(String alias) {
+    return $ChatLinesTable(attachedDatabase, alias);
+  }
+}
+
+class ChatLine extends DataClass implements Insertable<ChatLine> {
+  final int id;
+  final int threadId;
+  final bool mine;
+  final String body;
+
+  /// Charts, follow-up questions and entry cards, as JSON.
+  final String extra;
+  const ChatLine({
+    required this.id,
+    required this.threadId,
+    required this.mine,
+    required this.body,
+    required this.extra,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['thread_id'] = Variable<int>(threadId);
+    map['mine'] = Variable<bool>(mine);
+    map['body'] = Variable<String>(body);
+    map['extra'] = Variable<String>(extra);
+    return map;
+  }
+
+  ChatLinesCompanion toCompanion(bool nullToAbsent) {
+    return ChatLinesCompanion(
+      id: Value(id),
+      threadId: Value(threadId),
+      mine: Value(mine),
+      body: Value(body),
+      extra: Value(extra),
+    );
+  }
+
+  factory ChatLine.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ChatLine(
+      id: serializer.fromJson<int>(json['id']),
+      threadId: serializer.fromJson<int>(json['threadId']),
+      mine: serializer.fromJson<bool>(json['mine']),
+      body: serializer.fromJson<String>(json['body']),
+      extra: serializer.fromJson<String>(json['extra']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'threadId': serializer.toJson<int>(threadId),
+      'mine': serializer.toJson<bool>(mine),
+      'body': serializer.toJson<String>(body),
+      'extra': serializer.toJson<String>(extra),
+    };
+  }
+
+  ChatLine copyWith({
+    int? id,
+    int? threadId,
+    bool? mine,
+    String? body,
+    String? extra,
+  }) => ChatLine(
+    id: id ?? this.id,
+    threadId: threadId ?? this.threadId,
+    mine: mine ?? this.mine,
+    body: body ?? this.body,
+    extra: extra ?? this.extra,
+  );
+  ChatLine copyWithCompanion(ChatLinesCompanion data) {
+    return ChatLine(
+      id: data.id.present ? data.id.value : this.id,
+      threadId: data.threadId.present ? data.threadId.value : this.threadId,
+      mine: data.mine.present ? data.mine.value : this.mine,
+      body: data.body.present ? data.body.value : this.body,
+      extra: data.extra.present ? data.extra.value : this.extra,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ChatLine(')
+          ..write('id: $id, ')
+          ..write('threadId: $threadId, ')
+          ..write('mine: $mine, ')
+          ..write('body: $body, ')
+          ..write('extra: $extra')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, threadId, mine, body, extra);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ChatLine &&
+          other.id == this.id &&
+          other.threadId == this.threadId &&
+          other.mine == this.mine &&
+          other.body == this.body &&
+          other.extra == this.extra);
+}
+
+class ChatLinesCompanion extends UpdateCompanion<ChatLine> {
+  final Value<int> id;
+  final Value<int> threadId;
+  final Value<bool> mine;
+  final Value<String> body;
+  final Value<String> extra;
+  const ChatLinesCompanion({
+    this.id = const Value.absent(),
+    this.threadId = const Value.absent(),
+    this.mine = const Value.absent(),
+    this.body = const Value.absent(),
+    this.extra = const Value.absent(),
+  });
+  ChatLinesCompanion.insert({
+    this.id = const Value.absent(),
+    required int threadId,
+    required bool mine,
+    required String body,
+    this.extra = const Value.absent(),
+  }) : threadId = Value(threadId),
+       mine = Value(mine),
+       body = Value(body);
+  static Insertable<ChatLine> custom({
+    Expression<int>? id,
+    Expression<int>? threadId,
+    Expression<bool>? mine,
+    Expression<String>? body,
+    Expression<String>? extra,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (threadId != null) 'thread_id': threadId,
+      if (mine != null) 'mine': mine,
+      if (body != null) 'body': body,
+      if (extra != null) 'extra': extra,
+    });
+  }
+
+  ChatLinesCompanion copyWith({
+    Value<int>? id,
+    Value<int>? threadId,
+    Value<bool>? mine,
+    Value<String>? body,
+    Value<String>? extra,
+  }) {
+    return ChatLinesCompanion(
+      id: id ?? this.id,
+      threadId: threadId ?? this.threadId,
+      mine: mine ?? this.mine,
+      body: body ?? this.body,
+      extra: extra ?? this.extra,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (threadId.present) {
+      map['thread_id'] = Variable<int>(threadId.value);
+    }
+    if (mine.present) {
+      map['mine'] = Variable<bool>(mine.value);
+    }
+    if (body.present) {
+      map['body'] = Variable<String>(body.value);
+    }
+    if (extra.present) {
+      map['extra'] = Variable<String>(extra.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ChatLinesCompanion(')
+          ..write('id: $id, ')
+          ..write('threadId: $threadId, ')
+          ..write('mine: $mine, ')
+          ..write('body: $body, ')
+          ..write('extra: $extra')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $SettingsTable extends Settings with TableInfo<$SettingsTable, Setting> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -5591,6 +6631,11 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $AssetsTable assets = $AssetsTable(this);
   late final $RecurringsTable recurrings = $RecurringsTable(this);
   late final $EntriesTable entries = $EntriesTable(this);
+  late final $ExpectedIncomesTable expectedIncomes = $ExpectedIncomesTable(
+    this,
+  );
+  late final $ChatThreadsTable chatThreads = $ChatThreadsTable(this);
+  late final $ChatLinesTable chatLines = $ChatLinesTable(this);
   late final $SettingsTable settings = $SettingsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
@@ -5608,6 +6653,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     assets,
     recurrings,
     entries,
+    expectedIncomes,
+    chatThreads,
+    chatLines,
     settings,
   ];
   @override
@@ -5688,6 +6736,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('entries', kind: UpdateKind.update)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'chat_threads',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('chat_lines', kind: UpdateKind.delete)],
     ),
   ]);
 }
@@ -7193,6 +8248,26 @@ final class $$CategoriesTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$ExpectedIncomesTable, List<ExpectedIncome>>
+  _expectedIncomesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.expectedIncomes,
+    aliasName: 'categories__id__expected_incomes__category_id',
+  );
+
+  $$ExpectedIncomesTableProcessedTableManager get expectedIncomesRefs {
+    final manager = $$ExpectedIncomesTableTableManager(
+      $_db,
+      $_db.expectedIncomes,
+    ).filter((f) => f.categoryId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _expectedIncomesRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$CategoriesTableFilterComposer
@@ -7276,6 +8351,31 @@ class $$CategoriesTableFilterComposer
           }) => $$EntriesTableFilterComposer(
             $db: $db,
             $table: $db.entries,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> expectedIncomesRefs(
+    Expression<bool> Function($$ExpectedIncomesTableFilterComposer f) f,
+  ) {
+    final $$ExpectedIncomesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.expectedIncomes,
+      getReferencedColumn: (t) => t.categoryId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ExpectedIncomesTableFilterComposer(
+            $db: $db,
+            $table: $db.expectedIncomes,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -7402,6 +8502,31 @@ class $$CategoriesTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> expectedIncomesRefs<T extends Object>(
+    Expression<T> Function($$ExpectedIncomesTableAnnotationComposer a) f,
+  ) {
+    final $$ExpectedIncomesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.expectedIncomes,
+      getReferencedColumn: (t) => t.categoryId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ExpectedIncomesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.expectedIncomes,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$CategoriesTableTableManager
@@ -7417,7 +8542,11 @@ class $$CategoriesTableTableManager
           $$CategoriesTableUpdateCompanionBuilder,
           (Category, $$CategoriesTableReferences),
           Category,
-          PrefetchHooks Function({bool recurringsRefs, bool entriesRefs})
+          PrefetchHooks Function({
+            bool recurringsRefs,
+            bool entriesRefs,
+            bool expectedIncomesRefs,
+          })
         > {
   $$CategoriesTableTableManager(_$AppDatabase db, $CategoriesTable table)
     : super(
@@ -7471,12 +8600,17 @@ class $$CategoriesTableTableManager
               )
               .toList(),
           prefetchHooksCallback:
-              ({recurringsRefs = false, entriesRefs = false}) {
+              ({
+                recurringsRefs = false,
+                entriesRefs = false,
+                expectedIncomesRefs = false,
+              }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
                     if (recurringsRefs) db.recurrings,
                     if (entriesRefs) db.entries,
+                    if (expectedIncomesRefs) db.expectedIncomes,
                   ],
                   addJoins: null,
                   getPrefetchedDataCallback: (items) async {
@@ -7521,6 +8655,26 @@ class $$CategoriesTableTableManager
                           referencedColumn: 'category_id',
                           typedResults: items,
                         ),
+                      if (expectedIncomesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Category,
+                          $CategoriesTable,
+                          ExpectedIncome,
+                          $ExpectedIncomesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$CategoriesTableReferences
+                              ._expectedIncomesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$CategoriesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).expectedIncomesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'category_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -7541,7 +8695,11 @@ typedef $$CategoriesTableProcessedTableManager =
       $$CategoriesTableUpdateCompanionBuilder,
       (Category, $$CategoriesTableReferences),
       Category,
-      PrefetchHooks Function({bool recurringsRefs, bool entriesRefs})
+      PrefetchHooks Function({
+        bool recurringsRefs,
+        bool entriesRefs,
+        bool expectedIncomesRefs,
+      })
     >;
 typedef $$CardsTableCreateCompanionBuilder =
     CardsCompanion Function({
@@ -9563,6 +10721,8 @@ typedef $$RecurringsTableCreateCompanionBuilder =
       Value<String> reminderDays,
       Value<int> everyMonths,
       Value<bool> varies,
+      Value<DateTime?> lastPaid,
+      Value<DateTime?> billedOn,
     });
 typedef $$RecurringsTableUpdateCompanionBuilder =
     RecurringsCompanion Function({
@@ -9579,6 +10739,8 @@ typedef $$RecurringsTableUpdateCompanionBuilder =
       Value<String> reminderDays,
       Value<int> everyMonths,
       Value<bool> varies,
+      Value<DateTime?> lastPaid,
+      Value<DateTime?> billedOn,
     });
 
 final class $$RecurringsTableReferences
@@ -9717,6 +10879,18 @@ class $$RecurringsTableFilterComposer
     column: $table.varies,
     builder: (column) => ColumnFilters(column),
   );
+
+  ColumnWithTypeConverterFilters<DateTime?, DateTime, int> get lastPaid =>
+      $composableBuilder(
+        column: $table.lastPaid,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnWithTypeConverterFilters<DateTime?, DateTime, int> get billedOn =>
+      $composableBuilder(
+        column: $table.billedOn,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
 
   $$CategoriesTableFilterComposer get categoryId {
     final $$CategoriesTableFilterComposer composer = $composerBuilder(
@@ -9872,6 +11046,16 @@ class $$RecurringsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get lastPaid => $composableBuilder(
+    column: $table.lastPaid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get billedOn => $composableBuilder(
+    column: $table.billedOn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$CategoriesTableOrderingComposer get categoryId {
     final $$CategoriesTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -9984,6 +11168,12 @@ class $$RecurringsTableAnnotationComposer
 
   GeneratedColumn<bool> get varies =>
       $composableBuilder(column: $table.varies, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<DateTime?, int> get lastPaid =>
+      $composableBuilder(column: $table.lastPaid, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<DateTime?, int> get billedOn =>
+      $composableBuilder(column: $table.billedOn, builder: (column) => column);
 
   $$CategoriesTableAnnotationComposer get categoryId {
     final $$CategoriesTableAnnotationComposer composer = $composerBuilder(
@@ -10126,6 +11316,8 @@ class $$RecurringsTableTableManager
                 Value<String> reminderDays = const Value.absent(),
                 Value<int> everyMonths = const Value.absent(),
                 Value<bool> varies = const Value.absent(),
+                Value<DateTime?> lastPaid = const Value.absent(),
+                Value<DateTime?> billedOn = const Value.absent(),
               }) => RecurringsCompanion(
                 id: id,
                 kind: kind,
@@ -10140,6 +11332,8 @@ class $$RecurringsTableTableManager
                 reminderDays: reminderDays,
                 everyMonths: everyMonths,
                 varies: varies,
+                lastPaid: lastPaid,
+                billedOn: billedOn,
               ),
           createCompanionCallback:
               ({
@@ -10156,6 +11350,8 @@ class $$RecurringsTableTableManager
                 Value<String> reminderDays = const Value.absent(),
                 Value<int> everyMonths = const Value.absent(),
                 Value<bool> varies = const Value.absent(),
+                Value<DateTime?> lastPaid = const Value.absent(),
+                Value<DateTime?> billedOn = const Value.absent(),
               }) => RecurringsCompanion.insert(
                 id: id,
                 kind: kind,
@@ -10170,6 +11366,8 @@ class $$RecurringsTableTableManager
                 reminderDays: reminderDays,
                 everyMonths: everyMonths,
                 varies: varies,
+                lastPaid: lastPaid,
+                billedOn: billedOn,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -10982,6 +12180,888 @@ typedef $$EntriesTableProcessedTableManager =
         bool recurringId,
       })
     >;
+typedef $$ExpectedIncomesTableCreateCompanionBuilder =
+    ExpectedIncomesCompanion Function({
+      Value<int> id,
+      required int amount,
+      required int categoryId,
+      required String note,
+      required DateTime date,
+    });
+typedef $$ExpectedIncomesTableUpdateCompanionBuilder =
+    ExpectedIncomesCompanion Function({
+      Value<int> id,
+      Value<int> amount,
+      Value<int> categoryId,
+      Value<String> note,
+      Value<DateTime> date,
+    });
+
+final class $$ExpectedIncomesTableReferences
+    extends
+        BaseReferences<_$AppDatabase, $ExpectedIncomesTable, ExpectedIncome> {
+  $$ExpectedIncomesTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $CategoriesTable _categoryIdTable(_$AppDatabase db) => db.categories
+      .createAlias('expected_incomes__category_id__categories__id');
+
+  $$CategoriesTableProcessedTableManager get categoryId {
+    final $_column = $_itemColumn<int>('category_id')!;
+
+    final manager = $$CategoriesTableTableManager(
+      $_db,
+      $_db.categories,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_categoryIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$ExpectedIncomesTableFilterComposer
+    extends Composer<_$AppDatabase, $ExpectedIncomesTable> {
+  $$ExpectedIncomesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<DateTime, DateTime, int> get date =>
+      $composableBuilder(
+        column: $table.date,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  $$CategoriesTableFilterComposer get categoryId {
+    final $$CategoriesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.categoryId,
+      referencedTable: $db.categories,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CategoriesTableFilterComposer(
+            $db: $db,
+            $table: $db.categories,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ExpectedIncomesTableOrderingComposer
+    extends Composer<_$AppDatabase, $ExpectedIncomesTable> {
+  $$ExpectedIncomesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get date => $composableBuilder(
+    column: $table.date,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$CategoriesTableOrderingComposer get categoryId {
+    final $$CategoriesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.categoryId,
+      referencedTable: $db.categories,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CategoriesTableOrderingComposer(
+            $db: $db,
+            $table: $db.categories,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ExpectedIncomesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ExpectedIncomesTable> {
+  $$ExpectedIncomesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get amount =>
+      $composableBuilder(column: $table.amount, builder: (column) => column);
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<DateTime, int> get date =>
+      $composableBuilder(column: $table.date, builder: (column) => column);
+
+  $$CategoriesTableAnnotationComposer get categoryId {
+    final $$CategoriesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.categoryId,
+      referencedTable: $db.categories,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CategoriesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.categories,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ExpectedIncomesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ExpectedIncomesTable,
+          ExpectedIncome,
+          $$ExpectedIncomesTableFilterComposer,
+          $$ExpectedIncomesTableOrderingComposer,
+          $$ExpectedIncomesTableAnnotationComposer,
+          $$ExpectedIncomesTableCreateCompanionBuilder,
+          $$ExpectedIncomesTableUpdateCompanionBuilder,
+          (ExpectedIncome, $$ExpectedIncomesTableReferences),
+          ExpectedIncome,
+          PrefetchHooks Function({bool categoryId})
+        > {
+  $$ExpectedIncomesTableTableManager(
+    _$AppDatabase db,
+    $ExpectedIncomesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ExpectedIncomesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ExpectedIncomesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ExpectedIncomesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> amount = const Value.absent(),
+                Value<int> categoryId = const Value.absent(),
+                Value<String> note = const Value.absent(),
+                Value<DateTime> date = const Value.absent(),
+              }) => ExpectedIncomesCompanion(
+                id: id,
+                amount: amount,
+                categoryId: categoryId,
+                note: note,
+                date: date,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int amount,
+                required int categoryId,
+                required String note,
+                required DateTime date,
+              }) => ExpectedIncomesCompanion.insert(
+                id: id,
+                amount: amount,
+                categoryId: categoryId,
+                note: note,
+                date: date,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ExpectedIncomesTable, ExpectedIncome>(table),
+                  $$ExpectedIncomesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({categoryId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (categoryId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.categoryId,
+                                referencedTable:
+                                    $$ExpectedIncomesTableReferences
+                                        ._categoryIdTable(db),
+                                referencedColumn:
+                                    $$ExpectedIncomesTableReferences
+                                        ._categoryIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$ExpectedIncomesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ExpectedIncomesTable,
+      ExpectedIncome,
+      $$ExpectedIncomesTableFilterComposer,
+      $$ExpectedIncomesTableOrderingComposer,
+      $$ExpectedIncomesTableAnnotationComposer,
+      $$ExpectedIncomesTableCreateCompanionBuilder,
+      $$ExpectedIncomesTableUpdateCompanionBuilder,
+      (ExpectedIncome, $$ExpectedIncomesTableReferences),
+      ExpectedIncome,
+      PrefetchHooks Function({bool categoryId})
+    >;
+typedef $$ChatThreadsTableCreateCompanionBuilder =
+    ChatThreadsCompanion Function({
+      Value<int> id,
+      required String title,
+      required int at,
+    });
+typedef $$ChatThreadsTableUpdateCompanionBuilder =
+    ChatThreadsCompanion Function({
+      Value<int> id,
+      Value<String> title,
+      Value<int> at,
+    });
+
+final class $$ChatThreadsTableReferences
+    extends BaseReferences<_$AppDatabase, $ChatThreadsTable, ChatThread> {
+  $$ChatThreadsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<$ChatLinesTable, List<ChatLine>>
+  _chatLinesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.chatLines,
+    aliasName: 'chat_threads__id__chat_lines__thread_id',
+  );
+
+  $$ChatLinesTableProcessedTableManager get chatLinesRefs {
+    final manager = $$ChatLinesTableTableManager(
+      $_db,
+      $_db.chatLines,
+    ).filter((f) => f.threadId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_chatLinesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$ChatThreadsTableFilterComposer
+    extends Composer<_$AppDatabase, $ChatThreadsTable> {
+  $$ChatThreadsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get at => $composableBuilder(
+    column: $table.at,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> chatLinesRefs(
+    Expression<bool> Function($$ChatLinesTableFilterComposer f) f,
+  ) {
+    final $$ChatLinesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.chatLines,
+      getReferencedColumn: (t) => t.threadId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ChatLinesTableFilterComposer(
+            $db: $db,
+            $table: $db.chatLines,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$ChatThreadsTableOrderingComposer
+    extends Composer<_$AppDatabase, $ChatThreadsTable> {
+  $$ChatThreadsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get at => $composableBuilder(
+    column: $table.at,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ChatThreadsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ChatThreadsTable> {
+  $$ChatThreadsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<int> get at =>
+      $composableBuilder(column: $table.at, builder: (column) => column);
+
+  Expression<T> chatLinesRefs<T extends Object>(
+    Expression<T> Function($$ChatLinesTableAnnotationComposer a) f,
+  ) {
+    final $$ChatLinesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.chatLines,
+      getReferencedColumn: (t) => t.threadId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ChatLinesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.chatLines,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$ChatThreadsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ChatThreadsTable,
+          ChatThread,
+          $$ChatThreadsTableFilterComposer,
+          $$ChatThreadsTableOrderingComposer,
+          $$ChatThreadsTableAnnotationComposer,
+          $$ChatThreadsTableCreateCompanionBuilder,
+          $$ChatThreadsTableUpdateCompanionBuilder,
+          (ChatThread, $$ChatThreadsTableReferences),
+          ChatThread,
+          PrefetchHooks Function({bool chatLinesRefs})
+        > {
+  $$ChatThreadsTableTableManager(_$AppDatabase db, $ChatThreadsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ChatThreadsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ChatThreadsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ChatThreadsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<int> at = const Value.absent(),
+              }) => ChatThreadsCompanion(id: id, title: title, at: at),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String title,
+                required int at,
+              }) => ChatThreadsCompanion.insert(id: id, title: title, at: at),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ChatThreadsTable, ChatThread>(table),
+                  $$ChatThreadsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({chatLinesRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [if (chatLinesRefs) db.chatLines],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (chatLinesRefs)
+                    await $_getPrefetchedDataByColumns<
+                      ChatThread,
+                      $ChatThreadsTable,
+                      ChatLine,
+                      $ChatLinesTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$ChatThreadsTableReferences
+                          ._chatLinesRefsTable(db),
+                      managerFromTypedResult: (p0) =>
+                          $$ChatThreadsTableReferences(
+                            db,
+                            table,
+                            p0,
+                          ).chatLinesRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'thread_id',
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$ChatThreadsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ChatThreadsTable,
+      ChatThread,
+      $$ChatThreadsTableFilterComposer,
+      $$ChatThreadsTableOrderingComposer,
+      $$ChatThreadsTableAnnotationComposer,
+      $$ChatThreadsTableCreateCompanionBuilder,
+      $$ChatThreadsTableUpdateCompanionBuilder,
+      (ChatThread, $$ChatThreadsTableReferences),
+      ChatThread,
+      PrefetchHooks Function({bool chatLinesRefs})
+    >;
+typedef $$ChatLinesTableCreateCompanionBuilder =
+    ChatLinesCompanion Function({
+      Value<int> id,
+      required int threadId,
+      required bool mine,
+      required String body,
+      Value<String> extra,
+    });
+typedef $$ChatLinesTableUpdateCompanionBuilder =
+    ChatLinesCompanion Function({
+      Value<int> id,
+      Value<int> threadId,
+      Value<bool> mine,
+      Value<String> body,
+      Value<String> extra,
+    });
+
+final class $$ChatLinesTableReferences
+    extends BaseReferences<_$AppDatabase, $ChatLinesTable, ChatLine> {
+  $$ChatLinesTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $ChatThreadsTable _threadIdTable(_$AppDatabase db) =>
+      db.chatThreads.createAlias('chat_lines__thread_id__chat_threads__id');
+
+  $$ChatThreadsTableProcessedTableManager get threadId {
+    final $_column = $_itemColumn<int>('thread_id')!;
+
+    final manager = $$ChatThreadsTableTableManager(
+      $_db,
+      $_db.chatThreads,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_threadIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$ChatLinesTableFilterComposer
+    extends Composer<_$AppDatabase, $ChatLinesTable> {
+  $$ChatLinesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get mine => $composableBuilder(
+    column: $table.mine,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get body => $composableBuilder(
+    column: $table.body,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get extra => $composableBuilder(
+    column: $table.extra,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ChatThreadsTableFilterComposer get threadId {
+    final $$ChatThreadsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.threadId,
+      referencedTable: $db.chatThreads,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ChatThreadsTableFilterComposer(
+            $db: $db,
+            $table: $db.chatThreads,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ChatLinesTableOrderingComposer
+    extends Composer<_$AppDatabase, $ChatLinesTable> {
+  $$ChatLinesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get mine => $composableBuilder(
+    column: $table.mine,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get body => $composableBuilder(
+    column: $table.body,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get extra => $composableBuilder(
+    column: $table.extra,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ChatThreadsTableOrderingComposer get threadId {
+    final $$ChatThreadsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.threadId,
+      referencedTable: $db.chatThreads,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ChatThreadsTableOrderingComposer(
+            $db: $db,
+            $table: $db.chatThreads,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ChatLinesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ChatLinesTable> {
+  $$ChatLinesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<bool> get mine =>
+      $composableBuilder(column: $table.mine, builder: (column) => column);
+
+  GeneratedColumn<String> get body =>
+      $composableBuilder(column: $table.body, builder: (column) => column);
+
+  GeneratedColumn<String> get extra =>
+      $composableBuilder(column: $table.extra, builder: (column) => column);
+
+  $$ChatThreadsTableAnnotationComposer get threadId {
+    final $$ChatThreadsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.threadId,
+      referencedTable: $db.chatThreads,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ChatThreadsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.chatThreads,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ChatLinesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ChatLinesTable,
+          ChatLine,
+          $$ChatLinesTableFilterComposer,
+          $$ChatLinesTableOrderingComposer,
+          $$ChatLinesTableAnnotationComposer,
+          $$ChatLinesTableCreateCompanionBuilder,
+          $$ChatLinesTableUpdateCompanionBuilder,
+          (ChatLine, $$ChatLinesTableReferences),
+          ChatLine,
+          PrefetchHooks Function({bool threadId})
+        > {
+  $$ChatLinesTableTableManager(_$AppDatabase db, $ChatLinesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ChatLinesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ChatLinesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ChatLinesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> threadId = const Value.absent(),
+                Value<bool> mine = const Value.absent(),
+                Value<String> body = const Value.absent(),
+                Value<String> extra = const Value.absent(),
+              }) => ChatLinesCompanion(
+                id: id,
+                threadId: threadId,
+                mine: mine,
+                body: body,
+                extra: extra,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int threadId,
+                required bool mine,
+                required String body,
+                Value<String> extra = const Value.absent(),
+              }) => ChatLinesCompanion.insert(
+                id: id,
+                threadId: threadId,
+                mine: mine,
+                body: body,
+                extra: extra,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ChatLinesTable, ChatLine>(table),
+                  $$ChatLinesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({threadId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (threadId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.threadId,
+                                referencedTable: $$ChatLinesTableReferences
+                                    ._threadIdTable(db),
+                                referencedColumn: $$ChatLinesTableReferences
+                                    ._threadIdTable(db)
+                                    .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$ChatLinesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ChatLinesTable,
+      ChatLine,
+      $$ChatLinesTableFilterComposer,
+      $$ChatLinesTableOrderingComposer,
+      $$ChatLinesTableAnnotationComposer,
+      $$ChatLinesTableCreateCompanionBuilder,
+      $$ChatLinesTableUpdateCompanionBuilder,
+      (ChatLine, $$ChatLinesTableReferences),
+      ChatLine,
+      PrefetchHooks Function({bool threadId})
+    >;
 typedef $$SettingsTableCreateCompanionBuilder =
     SettingsCompanion Function({
       required String key,
@@ -11149,6 +13229,12 @@ class $AppDatabaseManager {
       $$RecurringsTableTableManager(_db, _db.recurrings);
   $$EntriesTableTableManager get entries =>
       $$EntriesTableTableManager(_db, _db.entries);
+  $$ExpectedIncomesTableTableManager get expectedIncomes =>
+      $$ExpectedIncomesTableTableManager(_db, _db.expectedIncomes);
+  $$ChatThreadsTableTableManager get chatThreads =>
+      $$ChatThreadsTableTableManager(_db, _db.chatThreads);
+  $$ChatLinesTableTableManager get chatLines =>
+      $$ChatLinesTableTableManager(_db, _db.chatLines);
   $$SettingsTableTableManager get settings =>
       $$SettingsTableTableManager(_db, _db.settings);
 }

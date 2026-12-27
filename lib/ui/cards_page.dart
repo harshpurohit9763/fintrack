@@ -154,7 +154,7 @@ class CardPage extends StatelessWidget {
                   icon: AppIcons.named(store.category(e.categoryId)?.icon ?? ''),
                   title: e.note.isEmpty ? store.category(e.categoryId)?.name ?? '' : e.note,
                   subtitle: Fmt.day(e.date),
-                  trailing: Text(Fmt.exact(e.amount), style: context.t.amount),
+                  trailing: MoneyText(Fmt.exact(e.amount), e.kind),
                   onTap: () => openEntrySheet(editing: e),
                 ),
               ListRow(

@@ -36,21 +36,29 @@ class AiService {
     }
   }
 
-  Future<InferenceChat> _open() async => _chat ??= await _model!.openChat(
+  /// A new session for each question: the model's memory is small, so it gets
+  /// the last few messages in short instead of the whole chat.
+  Future<InferenceChat> _open(String recent) async {
+    await resetChat();
+    return _chat = await _model!.openChat(
         temperature: AppConstants.aiTemperature,
         topK: AppConstants.aiTopK,
         maxOutputTokens: AppConstants.aiMaxOutput,
         supportsFunctionCalls: true,
-        systemInstruction: tools.instructions,
+        systemInstruction: tools.instructions + recent,
         tools: [
           for (final s in tools.specs)
             Tool(name: s.name, description: s.description, parameters: s.schema)
         ],
       );
+  }
 
   /// Streams the reply, running lookups the model asks for along the way.
-  Stream<String> ask(String question) async* {
-    final chat = await _open();
+  /// [recent] is what was said before, and [onLook] gets what each lookup found.
+  Stream<String> ask(String question,
+      {String recent = '', required void Function(ToolResult) onLook}) async* {
+    tools.question = question;
+    final chat = await _open(recent);
     await chat.addQueryChunk(Message.text(text: question, isUser: true));
     for (var round = 0; round <= AppConstants.aiToolRounds; round++) {
       final calls = <FunctionCallResponse>[];
@@ -68,8 +76,10 @@ class AiService {
       }
       if (calls.isEmpty) return;
       for (final c in calls) {
+        final found = tools.look(c.name, c.args);
+        onLook(found);
         await chat.addQueryChunk(Message.toolResponse(
-            toolName: c.name, response: tools.call(c.name, c.args), toolCallId: c.id));
+            toolName: c.name, response: found.data, toolCallId: c.id));
       }
     }
   }

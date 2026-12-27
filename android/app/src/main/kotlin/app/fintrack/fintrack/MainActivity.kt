@@ -62,6 +62,7 @@ class MainActivity : FlutterFragmentActivity() {
         when (call.method) {
             "supportsAi" -> result.success(Build.SUPPORTED_64_BIT_ABIS.firstOrNull() == "arm64-v8a")
             "modelPath" -> result.success(model(call.argument("name")!!)?.path)
+            "modelName" -> result.success(modelPrefs().getString(MODEL_NAME, null))
             "importModel" -> importModel(call.argument("name")!!, result)
             "deleteModel" -> {
                 model(call.argument("name")!!)?.delete()
@@ -224,6 +225,13 @@ class MainActivity : FlutterFragmentActivity() {
             if (it.moveToFirst() && !it.isNull(0)) it.getLong(0) else -1L
         } ?: -1L
 
+    private fun nameOf(uri: Uri): String? =
+        contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+            if (it.moveToFirst()) it.getString(0) else null
+        }
+
+    private fun modelPrefs() = getSharedPreferences("model", MODE_PRIVATE)
+
     private fun importModel(name: String, result: MethodChannel.Result) =
         pick(OPEN, openIntent(), result) { uri ->
             background {
@@ -237,6 +245,7 @@ class MainActivity : FlutterFragmentActivity() {
                     }
                     require(part.length() > MIN_MODEL_BYTES && isModel(part)) { "Not the model file" }
                     check(part.renameTo(File(filesDir, name)))
+                    modelPrefs().edit().putString(MODEL_NAME, nameOf(uri)).apply()
                 } finally {
                     part.delete()
                 }
@@ -269,6 +278,7 @@ class MainActivity : FlutterFragmentActivity() {
     companion object {
         private const val PICK = 4127
         private const val PICKING = "picking"
+        private const val MODEL_NAME = "name"
         private const val SAVE = "save"
         private const val OPEN = "open"
         private const val MIN_MODEL_BYTES = 1_900_000_000L

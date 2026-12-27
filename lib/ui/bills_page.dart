@@ -77,8 +77,14 @@ class _BillList extends StatelessWidget {
           ListRow(
             icon: AppIcons.named(store.category(r.categoryId)?.icon ?? ''),
             title: store.billName(r),
-            subtitle: '${AppStrings.every(r.everyMonths)}, ${Fmt.day(r.nextDate)}',
-            trailing: Text(Fmt.money(store.estimate(r)), style: context.t.amount),
+            subtitle: [
+              '${AppStrings.every(r.everyMonths)}, ${AppStrings.nextIs(Fmt.day(r.nextDate))}',
+              [
+                if (store.lastPaid(r) case final d?) AppStrings.lastPaidLine(Fmt.day(d)),
+                if (r.billedOn case final d?) AppStrings.billedLine(Fmt.day(d)),
+              ].join(', '),
+            ].where((s) => s.isNotEmpty).join('\n'),
+            trailing: MoneyText(Fmt.money(store.estimate(r)), r.kind),
             onTap: () => openRecurringSheet(r),
           ),
       ]),

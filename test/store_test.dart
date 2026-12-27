@@ -58,10 +58,10 @@ void main() {
       repo.saveEntry(EntriesCompanion.insert(
           kind: k, amount: rupees * 100, categoryId: cat(c), date: d, note: ''));
 
-  test('store becomes ready with locked defaults and two income types', () {
+  test('store becomes ready with locked defaults and three income types', () {
     expect(store.ready.value, isTrue);
     expect(store.categories.every((c) => c.locked), isTrue);
-    expect(store.categoriesOf(EntryKind.income).length, 2);
+    expect(store.categoriesOf(EntryKind.income).length, 3);
   });
 
   test('EMI paid shows once in the month and never as a stored entry', () async {
@@ -177,10 +177,23 @@ void main() {
     await settle();
     final t = FinanceTools(store);
     final p = t.call('simulate_prepayment', {'loan': 'home', 'amount': 100000});
-    expect((p['if_emi_stays_and_tenure_drops'] as Map)['interest_saved'], startsWith('₹'));
+    expect((p['if_emi_stays_and_tenure_drops'] as List).last, contains('saves ₹'));
     expect(t.call('loan_balance_in_month', {'month': '2028-12'})['pending'], startsWith('₹'));
     expect((t.call('month_summary', {})['categories'] as List).length, 2);
     expect(t.call('simulate_rate_change', {'new_rate': '9%'})['loan'], 'Home loan');
+    // Asked about a later year, today's balance is never the answer.
+    t.question = 'How much will be pending on my loan by the end of 2030?';
+    final then = t.call('loan_balance_in_month', {'month': '2030-12'});
+    expect(t.call('loans_today', {}), then);
+    expect(then['month'], 'December 2030');
+    expect(then['pending'], isNot(then['pending_today']));
+    t.question = 'How much do I owe right now?';
+    expect(t.call('loans_today', {})['total_pending'], isNotNull);
+    // A dearer rate is a cost and a cheaper one a saving, never the reverse.
+    for (final (rate, words) in [(20, 'MORE interest. Nothing is saved'), (2, 'saves ₹')]) {
+      final r = t.call('simulate_rate_change', {'new_rate': rate});
+      expect((r['if_emi_changes'] as List).last, contains(words));
+    }
     expect(t.call('nope', {})['error'], isNotNull);
   });
 

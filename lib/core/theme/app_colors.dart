@@ -58,7 +58,7 @@ class AppColors extends ThemeExtension<AppColors> {
     newEmi: Color(0xFF7B3F94),
     oldEmi: Color(0xFF5F7379),
     income: Color(0xFF1B7A50),
-    spend: Color(0xFFB65A2B),
+    spend: Color(0xFFC2444B),
     chart: [
       Color(0xFF0B5A61),
       Color(0xFFD39A35),
@@ -92,7 +92,7 @@ class AppColors extends ThemeExtension<AppColors> {
     newEmi: Color(0xFFCB9AE0),
     oldEmi: Color(0xFF97AAAF),
     income: Color(0xFF63C795),
-    spend: Color(0xFFEE9A6C),
+    spend: Color(0xFFE2696F),
     chart: [
       Color(0xFF6CC8C3),
       Color(0xFFEBB04D),

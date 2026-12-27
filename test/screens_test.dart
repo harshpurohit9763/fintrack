@@ -29,7 +29,12 @@ import 'package:fintrack/ui/assets_tab.dart';
 import 'package:fintrack/ui/bills_page.dart';
 import 'package:fintrack/ui/cards_page.dart';
 import 'package:fintrack/ui/categories_page.dart';
+import 'package:fintrack/domain/entry_draft.dart';
+import 'package:fintrack/domain/reply.dart';
+import 'package:fintrack/ui/chat_history_page.dart';
+import 'package:fintrack/ui/draft_card.dart';
 import 'package:fintrack/ui/entry_sheet.dart';
+import 'package:fintrack/ui/expected_page.dart';
 import 'package:fintrack/ui/iou_page.dart';
 import 'package:fintrack/ui/loan_event_sheet.dart';
 import 'package:fintrack/ui/loan_form_page.dart';
@@ -171,6 +176,13 @@ void main() {
             dueOn: Value(dateOf(2027, 1, 5)),
             note: 'Trip'));
         await repo.addIouPayment(1, 100000, now);
+        for (final (m, d) in [(12, 20), (12, 30), (1, 5)]) {
+          await repo.saveExpected(ExpectedIncomesCompanion.insert(
+              amount: 500000,
+              categoryId: 15,
+              note: 'Reimbursement from my company',
+              date: dateOf(m == 1 ? 2027 : 2026, m, d)));
+        }
         final platform = PlatformService();
         final store = Get.put(FinanceStore(repo, clock: () => now));
         final settings = Get.put(SettingsController(
@@ -182,6 +194,35 @@ void main() {
         Get.put(IouController(store));
         Get.put(ChatController(AiService(FinanceTools(store)), platform, settings));
         if (!store.ready.value) await store.ready.stream.first;
+        // One answer of every kind, with its charts, and cards in every state.
+        final tools = FinanceTools(store)..question = '50 train, 45000 emi, 325 credit card bill, 99 xyz by cash, 900 salary';
+        final thread = await repo.startChat('A chat', 1);
+        await repo.addChatLine(thread, 'Which loan first?', 1, mine: true);
+        for (final (n, a) in <(String, Map<String, dynamic>)>[
+          ('plan_monthly_extra', {'amount': 10000}),
+          ('simulate_prepayment', {'amount': 100000}),
+          ('simulate_rate_change', {'new_rate': 9.5}),
+          ('month_summary', {}),
+          ('compare_months', {}),
+          ('loan_balance_in_month', {'month': '2030-12'}),
+          ('add_entries', {}),
+        ]) {
+          final r = tools.look(n, a);
+          expect(r.data['error'], isNull, reason: n);
+          await repo.addChatLine(
+              thread,
+              '### A heading\n**Bold** start\n\n- **One:** first\n* two\n  - inner\n1. three\n\n*done* and **open',
+              2,
+              extra: ReplyExtra(blocks: r.blocks, next: r.next, drafts: [
+                for (final (i, d) in r.drafts.indexed)
+                  d.withState(DraftState.values[i.clamp(0, 4) % 3])
+              ]).encode());
+        }
+        final chat = Get.find<ChatController>();
+        while (chat.messages.length < 8) {
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+          if (chat.messages.length < 8) await chat.openThread(thread);
+        }
       });
       final store = Get.find<FinanceStore>();
 
@@ -228,6 +269,8 @@ void main() {
         const YearPage(),
         const SplitPage(),
         const BillsPage(),
+        const ExpectedPage(),
+        const ChatHistoryPage(),
       ]) {
         Get.to(() => page);
         await scan();
@@ -236,6 +279,10 @@ void main() {
       for (final open in [
         openEntrySheet,
         () => openEntrySheet(editing: store.entries.first),
+        () => openEntrySheet(expecting: store.expected.first),
+        () => openEntrySheet(kind: EntryKind.income, later: true),
+        for (final k in DraftKind.values)
+          () => openDraftSheet(store, EntryDraft(kind: k, amount: 100, date: now), (_) {}),
         openCardSheet,
         openRecurringSheet,
         () => openQuickSheet(unlock: () async => true),

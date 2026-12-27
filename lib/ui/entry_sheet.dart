@@ -15,14 +15,19 @@ import '../data/database.dart';
 import '../domain/enums.dart';
 import 'form_parts.dart';
 
-Future<void> openEntrySheet({Entry? editing, EntryKind? kind}) => AppOverlay.sheet(
+Future<void> openEntrySheet(
+        {Entry? editing, ExpectedIncome? expecting, EntryKind? kind, bool later = false}) =>
+    AppOverlay.sheet(
       title: editing != null
           ? AppStrings.editEntry
+          : expecting != null
+              ? AppStrings.expectedIncome
           : kind == EntryKind.income
               ? AppStrings.addIncome
               : AppStrings.addExpense,
       child: GetBuilder<EntryForm>(
-        init: EntryForm(Get.find(), editing: editing, kind: kind),
+        init: EntryForm(Get.find(),
+            editing: editing, expecting: expecting, kind: kind, later: later),
         global: false,
         builder: (f) => EntryFields(f, onSaved: Get.back),
       ),
@@ -40,13 +45,14 @@ class EntryFields extends StatelessWidget {
   Widget build(BuildContext context) => Obx(() {
         final editing = f.editing;
         final e = f.errors;
-        final expense = f.kind.value == EntryKind.expense;
+        final expense = f.kind.value == EntryKind.expense, later = f.isLater;
+        final fresh = editing == null && f.expecting == null;
         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           AppField(
               label: AppStrings.amount,
               controller: f.amount,
               money: true,
-              autofocus: editing == null,
+              autofocus: fresh,
               error: e['amount']),
           AppField(
               label: AppStrings.description, controller: f.note, hint: AppStrings.optional),
@@ -74,6 +80,14 @@ class EntryFields extends StatelessWidget {
                     onTap: () => f.pickCategory(c)),
             ]),
           ),
+          if (!expense && fresh) ...[
+            AppSwitchRow(
+                label: AppStrings.notYet,
+                hint: AppStrings.notYetHint,
+                value: later,
+                onChanged: f.setLater),
+            const SizedBox(height: AppDimens.lg),
+          ],
           if (f.needsProperty)
             AppSelect<Asset>(
                 label: AppStrings.property,
@@ -82,14 +96,18 @@ class EntryFields extends StatelessWidget {
                 text: (a) => a.name,
                 hint: AppStrings.optional,
                 onChanged: (a) => f.property.value = a),
-          if (quick && !f.more.value)
+          if (quick && !f.more.value && !later)
             SectionLink(AppStrings.moreOptions, onTap: () => f.more.value = true)
           else ...[
             AppDateField(
-                label: AppStrings.date,
+                label: later ? AppStrings.expectedOn : AppStrings.date,
                 value: f.date.value,
-                first: addMonths(f.store.now, -AppConstants.maxTenureMonths),
-                last: f.store.now,
+                first: later
+                    ? f.date.value!.isBefore(f.store.now) ? f.date.value! : f.store.now
+                    : addMonths(f.store.now, -AppConstants.maxTenureMonths),
+                last: later
+                    ? addMonths(f.store.now, AppConstants.expectedMonthsAhead)
+                    : f.store.now,
                 onChanged: (d) => f.date.value = d),
             if (expense)
               AppSelect<PaymentMode>(
@@ -108,7 +126,7 @@ class EntryFields extends StatelessWidget {
                 text: (c) => c.card.name,
                 error: e['card'],
                 onChanged: (c) => f.card.value = c),
-          if (editing == null && !quick) ...[
+          if (f.canRepeat && !quick) ...[
             AppSwitchRow(
                 label: AppStrings.repeats,
                 hint: AppStrings.repeatsHint,
@@ -121,6 +139,23 @@ class EntryFields extends StatelessWidget {
                   onEvery: (n) => f.every.value = n,
                   varies: f.varies.value,
                   onVaries: (v) => f.varies.value = v),
+            if (f.repeat.value) ...[
+              if (expense)
+                AppDateField(
+                    label: AppStrings.billDate,
+                    value: f.billedOn.value,
+                    hint: AppStrings.billDateOnly,
+                    first: addMonths(f.store.now, -AppConstants.repeatChoices.last),
+                    last: f.store.now,
+                    onChanged: (d) => f.billedOn.value = d),
+              AppDateField(
+                  label: AppStrings.nextOn,
+                  value: f.nextOn,
+                  hint: AppStrings.nextOnHint,
+                  first: f.nextOn.isBefore(f.store.now) ? f.nextOn : f.store.now,
+                  last: addMonths(f.store.now, 2 * AppConstants.repeatChoices.last),
+                  onChanged: (d) => f.chosenNext.value = d),
+            ],
             if (f.repeat.value && expense)
               RemindField(selected: f.reminders.toSet(), onToggle: f.toggleReminder),
           ],
@@ -129,7 +164,7 @@ class EntryFields extends StatelessWidget {
               onTap: () async {
                 if (await f.save()) onSaved();
               }),
-          if (editing != null) ...[
+          if (!fresh) ...[
             const SizedBox(height: AppDimens.md),
             AppButton(
                 label: AppStrings.delete,

@@ -22,6 +22,7 @@ abstract final class AppDimens {
   static const chart = 190.0, donut = 168.0, donutStroke = 20.0, flowBar = 16.0, progress = 10.0;
   static const emptyIcon = 72.0, grabber = 40.0, grabberHeight = 4.0, accentEdge = 4.0;
   static const switchWidth = 52.0, switchHeight = 30.0, legendDot = 10.0;
+  static const bullet = 6.0, lineChart = 150.0;
   static const segmented = 46.0, chatBubbleMax = 0.84, sheetMax = 0.9, trailingMax = 0.36;
 
   /// Room under a list for the floating nav bar.

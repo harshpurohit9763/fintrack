@@ -29,6 +29,16 @@ class Repository {
   Stream<List<IouPayment>> iouPayments() => (db.select(db.iouPayments)
         ..orderBy([(t) => OrderingTerm.desc(t.date), (t) => OrderingTerm.desc(t.id)]))
       .watch();
+  Stream<List<ExpectedIncome>> expected() => (db.select(db.expectedIncomes)
+        ..orderBy([(t) => OrderingTerm(expression: t.date), (t) => OrderingTerm(expression: t.id)]))
+      .watch();
+  Stream<List<ChatThread>> chats() => (db.select(db.chatThreads)
+        ..orderBy([(t) => OrderingTerm.desc(t.at), (t) => OrderingTerm.desc(t.id)]))
+      .watch();
+  Future<List<ChatLine>> chatLines(int threadId) => (db.select(db.chatLines)
+        ..where((t) => t.threadId.equals(threadId))
+        ..orderBy([(t) => OrderingTerm(expression: t.id)]))
+      .get();
   Stream<List<Asset>> assets() => db.select(db.assets).watch();
   Stream<Map<String, String>> settings() =>
       db.select(db.settings).watch().map((r) => {for (final s in r) s.key: s.value});
@@ -174,6 +184,46 @@ class Repository {
                 amount: keepAmount && amount != null ? Value(amount) : const Value.absent()));
       });
 
+  Future<void> saveExpected(ExpectedIncomesCompanion c) => c.id.present
+      ? (db.update(db.expectedIncomes)..where((t) => t.id.equals(c.id.value))).write(c)
+      : db.into(db.expectedIncomes).insert(c);
+  Future<int> deleteExpected(int id) =>
+      (db.delete(db.expectedIncomes)..where((t) => t.id.equals(id))).go();
+
+  /// Turns expected income into a real entry, once.
+  Future<void> receiveExpected(ExpectedIncome e, int amount, DateTime date) =>
+      db.transaction(() async {
+        if (await deleteExpected(e.id) == 0) return;
+        await saveEntry(EntriesCompanion.insert(
+            kind: EntryKind.income,
+            amount: amount,
+            categoryId: e.categoryId,
+            date: date,
+            note: e.note));
+      });
+
+  Future<int> startChat(String title, int at) =>
+      db.into(db.chatThreads).insert(ChatThreadsCompanion.insert(title: title, at: at));
+  Future<void> deleteChat(int id) =>
+      (db.delete(db.chatThreads)..where((t) => t.id.equals(id))).go();
+  Future<int> addChatLine(int threadId, String body, int at,
+          {bool mine = false, String extra = ''}) =>
+      db.transaction(() async {
+        await (db.update(db.chatThreads)..where((t) => t.id.equals(threadId)))
+            .write(ChatThreadsCompanion(at: Value(at)));
+        return db.into(db.chatLines).insert(ChatLinesCompanion.insert(
+            threadId: threadId, mine: mine, body: body, extra: Value(extra)));
+      });
+
+  /// Rewrites the cards of a chat line. [write] runs in the same transaction,
+  /// so a card can never be added without also being marked as added.
+  Future<void> setChatExtra(int lineId, String extra, [Future<void> Function()? write]) =>
+      db.transaction(() async {
+        await write?.call();
+        await (db.update(db.chatLines)..where((t) => t.id.equals(lineId)))
+            .write(ChatLinesCompanion(extra: Value(extra)));
+      });
+
   Future<void> saveAsset(AssetsCompanion c) => c.id.present
       ? (db.update(db.assets)..where((t) => t.id.equals(c.id.value))).write(c)
       : db.into(db.assets).insert(c);
@@ -210,6 +260,9 @@ class Repository {
         db.iouPayments,
         db.recurrings,
         db.entries,
+        db.expectedIncomes,
+        db.chatThreads,
+        db.chatLines,
         db.settings,
       ];
 
@@ -249,6 +302,7 @@ class Repository {
       }
       if (schema < 2) await db.remindOldBills();
       if (schema < 3) await db.linkOldBills();
+      if (schema < 4) await db.addOneTimeIncome();
     });
     refresh();
   }

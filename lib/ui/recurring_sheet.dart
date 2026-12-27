@@ -38,16 +38,31 @@ Future<void> openRecurringSheet([Recurring? r]) => AppOverlay.sheet(
                 error: e['amount']),
             RepeatFields(
                 every: f.every.value,
-                onEvery: (n) => f.every.value = n,
+                onEvery: f.setEvery,
                 varies: f.varies.value,
                 onVaries: (v) => f.varies.value = v),
+            AppDateField(
+                label: AppStrings.lastPaidOn,
+                value: f.lastPaid.value,
+                hint: AppStrings.lastPaidHint,
+                first: addMonths(now, -2 * AppConstants.repeatChoices.last),
+                last: now,
+                onChanged: f.setLastPaid),
+            if (f.isExpense)
+              AppDateField(
+                  label: AppStrings.billDate,
+                  value: f.billedOn.value,
+                  hint: AppStrings.billDateHint,
+                  first: addMonths(now, -2 * AppConstants.repeatChoices.last),
+                  last: now,
+                  onChanged: f.setBilledOn),
             AppDateField(
                 label: AppStrings.nextOn,
                 value: f.next.value,
                 error: e['next'],
-                first: r != null && r.nextDate.isBefore(now) ? r.nextDate : now,
+                first: f.next.value?.isBefore(now) ?? false ? f.next.value! : now,
                 last: addMonths(now, AppConstants.repeatChoices.last),
-                onChanged: (d) => f.next.value = d),
+                onChanged: f.setNext),
             if (r == null)
               AppSelect<Category>(
                   label: AppStrings.category,
@@ -117,7 +132,7 @@ class RecurringCard extends StatelessWidget {
             subtitle: early
                 ? '${AppStrings.dueOn(Fmt.dayShort(r.nextDate))}, ${AppStrings.inDays(daysBetween(store.now, r.nextDate))}'
                 : Fmt.day(r.nextDate),
-            trailing: Text(r.varies ? AppStrings.about(usual) : usual, style: context.t.amount),
+            trailing: MoneyText(r.varies ? AppStrings.about(usual) : usual, r.kind),
           ),
           const SizedBox(height: AppDimens.xs),
           Row(children: [

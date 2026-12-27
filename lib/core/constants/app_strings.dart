@@ -209,6 +209,22 @@ abstract final class AppStrings {
   static String usually(String a) => 'Usually about $a.';
   static const enterBill = 'Enter amount';
 
+  // Expected income
+  static const expectedIncome = 'Expected income', addExpected = 'Add expected income';
+  static const notYet = 'Not received yet';
+  static const notYetHint =
+      'Saved as expected. It counts in your month only once you mark it as received.';
+  static const expectedOn = 'Expected on', newExpectedDate = 'When do you expect it now?';
+  static const gotIt = 'Received', changeDate = 'Change date', incomeAdded = 'Income added';
+  static const receivedTitle = 'How much came in?', receivedOn = 'Received on';
+  static const noExpected = 'Nothing expected';
+  static const noExpectedBody =
+      'Add money you are waiting for, such as a reimbursement from your company.';
+  static const expectedNote = 'Not counted in your income or budgets until it is received.';
+  static const totalExpected = 'Total expected';
+  static String movedTo(String d) => 'Moved to $d';
+  static String ifReceived(String a) => 'If it all comes, guilt-free becomes $a.';
+
   // Bills
   static const bills = 'Bills', addBill = 'Add bill', noBills = 'No bills yet';
   static const noBillsBody =
@@ -217,6 +233,14 @@ abstract final class AppStrings {
   static const usualAmount = 'Usual amount', usualAmountHint = 'A rough figure is fine to start.';
   static const billsMonthly = 'Works out to, a month';
   static const billsMonthlyHint = 'Yearly and quarterly bills are spread evenly here.';
+  static const lastPaidOn = 'Last paid on', billDate = 'Last bill date';
+  static const lastPaidHint = 'Optional. The next date is counted from this.';
+  static const billDateHint = 'Optional. When the bill was made. Used if there is no payment yet.';
+  static const billDateOnly = 'Optional. When this bill was made.';
+  static const nextOnHint = 'Worked out for you. Change it if the bill comes on another date.';
+  static String nextIs(String d) => 'next $d';
+  static String lastPaidLine(String d) => 'Last paid $d';
+  static String billedLine(String d) => 'Bill of $d';
   static const regular = 'Other repeating entries';
   static const nothingHere = 'Nothing in this month';
   static const nothingHereBody = 'Add an expense or income to see where your money goes.';
@@ -353,14 +377,56 @@ abstract final class AppStrings {
   // Chat
   static const chatIntro = 'Ask about your money';
   static const chatIntroBody =
-      'Answers come from Gemma 4 on this phone. The figures come from your own entries.';
-  static const chatHint = 'Ask a question', send = 'Send', clearChat = 'Clear chat';
+      'Answers are worked out on this phone, from your own entries. '
+      'You can also list what you spent, such as "50 train, 20 Swiggy by UPI yesterday", to add it.';
+  static const chatHint = 'Ask, or list what you spent', send = 'Send';
   static const prompts = [
     'Where did I overspend this month?',
-    'How much could I save if I prepay 1 lakh?',
+    'I can pay ₹10,000 extra every month. Which loan should get it?',
     'What if my home loan ROI goes to 9%?',
     'What will I still owe in December 2028?',
   ];
+  static const chatHistory = 'Earlier chats', newChat = 'New chat', noChats = 'No chats yet';
+  static const noChatsBody = 'Your questions and answers are kept here, encrypted on this phone.';
+  static const deleteChat = 'Delete this chat?';
+  static const deleteChatBody = 'Its messages go for good. Entries you added from it stay.';
+
+  // Follow-up questions. Each is answered by one of the lookups.
+  static const askNext = 'Ask next';
+  static const askOverspent = 'Where did I overspend this month?';
+  static const askCompare = 'Compare my last 3 months';
+  static const askSafe = 'How much can I safely spend this month?';
+  static String askExtra(String a) => 'What if I pay $a extra every month?';
+  static String askOnce(String a) => 'What if I prepay $a once?';
+
+  // Drawn below answers
+  static const asNow = 'As it is now', withPlan = 'With this change';
+  static String firstLoan(String n) => '$n first';
+  static const splitEqually = 'Split equally';
+  static String afterYear(String a) => 'After 1 year of $a a month';
+  static const afterOneYear = 'After 1 year', inTheEnd = 'By the time it is all repaid';
+  static const extraPaid = 'Extra you paid', pendingWithout = 'Pending as it is now';
+  static const pendingWith = 'Pending with this change', savedByThen = 'Interest saved by then';
+  static const extraInterest = 'Extra interest', insteadOf = 'Instead of';
+  static const savedEachWay = 'Interest saved in total, each way', inAndOut = 'Money in and out';
+
+  // Entry cards
+  static String checkCards(int n) => n == 1
+      ? 'Check this one. Tap it to change anything. Nothing is saved until you say it is correct.'
+      : 'Check these $n. Tap a card to change anything. Nothing is saved until you say it is correct.';
+  static const allCorrect = 'All correct, add them', oneCorrect = 'Correct, add it';
+  static const discardCards = 'Discard', correctOne = 'Correct', added = 'Added';
+  static const notAdded = 'Not added', editDraft = 'Check the details', cardType = 'Type';
+  static const needsChoice = 'Tap to choose what is missing', looksAdded = 'This may already be there';
+  static const cardBillEntry = 'Card bill', cardBillFor = 'Card bill payment';
+  static const notSpending = 'Lowers what you owe. Not counted as spending.';
+  static const whichLoan = 'Which loan?', noOpenEmi = 'This loan has no EMI left to pay';
+  static String marksEmi(int n, String d) => 'Marks EMI $n as paid, due $d.';
+  static String emiDiffers(String a) => 'The EMI is $a.';
+  static String addedCount(int n) => n == 1 ? 'Added.' : 'Added all $n.';
+  static String addedSome(int n, int left) => 'Added $n. $left still need something chosen.';
+  static const nothingAdded = 'Something is missing on these cards. Tap one to fix it.';
+
   static const loadingModel = 'Waking up the assistant. The first time can take a minute.';
   static const thinking = 'Looking at your figures';
   static const noAnswer = 'No answer came back. Try asking it another way.';
@@ -485,6 +551,8 @@ abstract final class AppStrings {
   static String cardReminderBody(String a) => '$a to pay.';
   static const cardReminderLater = 'Check your statement for the amount.';
   static String lentReminder(String n, int d) => '$n should pay you back ${_when(d)}';
+  static String incomeReminder(String n, int d) => d == 0 ? 'Did $n come in?' : '$n is expected ${_when(d)}';
+  static String incomeReminderBody(String a) => '$a. Open FinTrack to mark it as received or move the date.';
   static String borrowedReminder(String n, int d) => 'Repay $n ${_when(d)}';
   static const actionFailed = 'EMI not marked as paid';
   static const actionFailedBody = 'Open FinTrack and mark it there.';

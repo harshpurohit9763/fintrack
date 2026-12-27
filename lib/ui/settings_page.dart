@@ -166,7 +166,7 @@ class SettingsPage extends StatelessWidget {
               ListRow(
                   icon: Icons.memory_rounded,
                   title: AppStrings.aiModel,
-                  subtitle: AppConstants.modelFile,
+                  subtitle: Fmt.modelName(chat.modelFile.value),
                   trailing: AppIconButton(
                       icon: Icons.delete_outline_rounded,
                       label: AppStrings.remove,

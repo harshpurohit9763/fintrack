@@ -374,7 +374,14 @@ abstract final class LoanEngine {
         paidOn: pay == null ? null : pay.paidOn ?? due,
       ));
 
-      if (pay == null && !past && bal > 0 && scheduled <= interest && queue.isEmpty) {
+      // A month in which the rate fell still carries some of the old interest,
+      // so a full month at the new rate has to be out of reach too.
+      if (pay == null &&
+          !past &&
+          bal > 0 &&
+          scheduled <= interest &&
+          scheduled <= (flat ? base : bal) * rate / 1200 &&
+          queue.isEmpty) {
         neverEnds = true;
         break;
       }

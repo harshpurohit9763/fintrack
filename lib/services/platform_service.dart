@@ -24,6 +24,9 @@ class PlatformService {
   Future<String?> modelPath() =>
       _ch.invokeMethod('modelPath', {'name': AppConstants.modelFile});
 
+  /// File name of the model the user picked.
+  Future<String?> modelName() => _ch.invokeMethod('modelName');
+
   Future<bool> importModel(void Function(double) onProgress) async {
     _onCopy = onProgress;
     try {

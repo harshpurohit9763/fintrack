@@ -15,6 +15,7 @@ import '../domain/enums.dart';
 import '../domain/income_split.dart';
 import 'cards_page.dart';
 import 'entry_sheet.dart';
+import 'expected_page.dart';
 import 'loan_form_page.dart';
 import 'loan_page.dart';
 import 'recurring_sheet.dart';
@@ -35,6 +36,7 @@ class HomeTab extends StatelessWidget {
           store.entries.isEmpty &&
           store.assets.isEmpty &&
           store.cards.isEmpty &&
+          store.expected.isEmpty &&
           store.ious.isEmpty;
       final free = store.guiltFree;
       final m = store.summary(store.now);
@@ -148,6 +150,18 @@ class HomeTab extends StatelessWidget {
             const SectionTitle(AppStrings.confirmTitle),
             for (final r in store.toConfirm) RecurringCard(r),
           ],
+          if (store.expectedThisMonth.isNotEmpty) ...[
+            SectionTitle(AppStrings.expectedIncome,
+                action: AppStrings.seeAll, onAction: () => Get.to(() => const ExpectedPage())),
+            for (final e in store.expectedThisMonth) ExpectedCard(e),
+            Text(
+                [
+                  AppStrings.expectedNote,
+                  if (store.guiltFreeIfReceived case final s? when s.amount > 0)
+                    AppStrings.ifReceived(Fmt.money(s.amount)),
+                ].join(' '),
+                style: context.t.caption),
+          ],
           if (store.cardsDue.isNotEmpty) ...[
             const SectionTitle(AppStrings.cardBillDue),
             for (final c in store.cardsDue)
@@ -220,7 +234,7 @@ class DueCard extends StatelessWidget {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(view.loan.name, style: context.t.strong),
-              Text(view.loan.lender, style: context.t.caption),
+              LenderLine(view.loan.lender, Fmt.rate(view.schedule.currentRate)),
             ]),
           ),
           Tag.status(context, r.status),

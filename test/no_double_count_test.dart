@@ -503,8 +503,8 @@ void main() {
     expect(plans.every((x) => x.months > 0 && x.saved! > 0), isTrue);
     final tool = FinanceTools(store).call('simulate_prepayment', {'loan': 'Home', 'amount': 100000});
     final home = plans.firstWhere((x) => x.view.loan.name == 'Home loan');
-    expect((tool['if_emi_stays_and_tenure_drops'] as Map)['interest_saved'],
-        contains(RegExp('^₹')));
+    expect((tool['if_emi_stays_and_tenure_drops'] as List).last,
+        contains('saves ${Fmt.money(home.saved!)} interest'));
     p.effect.value = EmiEffect.changeEmi;
     expect(p.plans.firstWhere((x) => x.view.loan.name == 'Home loan').emi, lessThan(4339100));
     expect(p.plans.firstWhere((x) => x.view.loan.name == 'Home loan').saved, lessThan(home.saved!));

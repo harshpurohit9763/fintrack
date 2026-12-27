@@ -16,6 +16,7 @@ import 'bills_page.dart';
 import 'cards_page.dart';
 import 'categories_page.dart';
 import 'entry_sheet.dart';
+import 'expected_page.dart';
 import 'iou_page.dart';
 import 'loan_page.dart';
 import 'year_page.dart';
@@ -133,10 +134,9 @@ class _MoneyTabState extends State<MoneyTab> {
                           if (i.note.isNotEmpty) i.bucket,
                           if (i.entry?.mode != null) AppStrings.mode(i.entry!.mode!),
                         ].join(', '),
-                        trailing: Text(
+                        trailing: MoneyText(
                             '${i.kind == EntryKind.income ? '+' : '−'}${Fmt.exact(i.amount)}',
-                            style: context.t.amount.copyWith(
-                                color: i.kind == EntryKind.income ? context.c.income : null)),
+                            i.kind),
                         onTap: () => i.isLoan
                             ? Get.to(() => LoanPage(i.loanId!))
                             : openEntrySheet(editing: i.entry),
@@ -166,8 +166,20 @@ class _Accounts extends StatelessWidget {
               subtitle: store.recurrings.isEmpty ? null : AppStrings.billsMonthly,
               trailing: store.recurrings.isEmpty
                   ? null
-                  : Text(Fmt.money(store.billsPerMonth()), style: context.t.amount),
+                  : MoneyText(Fmt.money(store.billsPerMonth()), EntryKind.expense),
               onTap: () => Get.to(() => const BillsPage()),
+            ),
+            ListRow(
+              icon: Icons.event_available_rounded,
+              title: AppStrings.expectedIncome,
+              subtitle: store.expected.isEmpty
+                  ? null
+                  : AppStrings.nextIs(Fmt.day(store.expected.first.date)),
+              trailing: store.expected.isEmpty
+                  ? null
+                  : MoneyText(Fmt.money(store.expected.fold(0, (s, e) => s + e.amount)),
+                      EntryKind.income),
+              onTap: () => Get.to(() => const ExpectedPage()),
             ),
             ListRow(
               icon: Icons.credit_card_rounded,

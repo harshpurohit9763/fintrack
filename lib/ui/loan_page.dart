@@ -124,10 +124,10 @@ class _LoanPageState extends State<LoanPage> {
             const SizedBox(height: AppDimens.lg),
             Neu(
               child: Column(children: [
-                Fact(AppStrings.lender, v.loan.lender),
+                Fact(AppStrings.lender, v.loan.lender, color: context.c.upcoming),
                 Fact(AppStrings.borrowed, Fmt.money(v.loan.principal)),
                 Fact(AppStrings.started, Fmt.day(v.loan.startDate)),
-                Fact(AppStrings.roi, Fmt.rate(s.currentRate)),
+                Fact(AppStrings.roi, Fmt.rate(s.currentRate), color: context.c.newEmi),
                 if (next != null) Fact(AppStrings.emi, Fmt.money(next.emi)),
                 Fact(AppStrings.emisLeft, '${s.remainingCount}'),
                 Fact(AppStrings.payoff,
