@@ -460,6 +460,7 @@
 "Look ahead": "पुढे पहा",
 "{0} years": "{0} वर्षे",
 "Grows {0} a year": "दर वर्षी {0} वाढते",
+"Falls {0} a year": "दर वर्षी {0} कमी होते",
 "{0} in {1} years": "{1} वर्षांत {0}",
 "Delete this asset?": "ही मालमत्ता हटवायची?",
 "{0} will be removed from your net worth.": "{0} तुमच्या एकूण संपत्तीतून काढले जाईल.",

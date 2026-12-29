@@ -460,6 +460,7 @@
 "Look ahead": "সামনে দেখুন",
 "{0} years": "{0} বছর",
 "Grows {0} a year": "প্রতি বছর {0} বাড়ে",
+"Falls {0} a year": "প্রতি বছর {0} কমে",
 "{0} in {1} years": "{1} বছরে {0}",
 "Delete this asset?": "এই সম্পদ মুছবেন?",
 "{0} will be removed from your net worth.": "{0} আপনার মোট সম্পত্তি থেকে সরে যাবে।",

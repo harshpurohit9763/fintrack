@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:fintrack/controllers/finance_store.dart';
+import 'package:fintrack/core/constants/app_strings.dart';
 import 'package:fintrack/core/utils/dates.dart';
 import 'package:fintrack/data/database.dart';
 import 'package:fintrack/data/repository.dart';
@@ -315,6 +316,27 @@ void main() {
       expect(store.entries.single.amount, 500, reason: 'typed entries stay');
       expect(store.recurrings.single.nextDate, dateOf(2026, 4, 10));
       expect(store.statementRows, isEmpty);
+    });
+
+    test('cash of the same amount never pays a bill or stands for a payment', () async {
+      await repo.addRecurring(RecurringsCompanion.insert(
+          kind: EntryKind.expense,
+          amount: 500000,
+          categoryId: cat('bills'),
+          note: 'Cook',
+          day: 3,
+          nextDate: dateOf(2026, 4, 3)));
+      await repo.saveEntry(entry(700, dateOf(2026, 4, 2), note: 'Shoes'));
+      await settle();
+      final m = match([
+        line(1, -5000, 'ATM WDL MAIN ROAD'),
+        line(2, -700, 'ATM WDL MAIN ROAD'),
+        line(3, -5000, 'UPI-COOK-c@b'),
+        line(3, -700, 'UPI-SHOES-s@b'),
+      ]);
+      expect([for (final i in m) i.plan],
+          [RowPlan.leave, RowPlan.leave, RowPlan.bill, RowPlan.counted]);
+      expect(m.first.reason, AppStrings.rowCash);
     });
 
     test('expected income is settled and comes back', () async {

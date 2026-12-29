@@ -541,8 +541,10 @@ abstract final class AppStrings {
   static String get worthNow => _t('Total value');
   static String get forecast => _t('Look ahead');
   static String yearsLabel(int n) => _t('{0} years', [n]);
-  static String growsBy(String r) => _t('Grows {0} a year', [r]);
-  static String gain(String g) => '+$g';
+  static String changesBy(double r) => r < 0
+      ? _t('Falls {0} a year', [Fmt.rate(-r)])
+      : _t('Grows {0} a year', [Fmt.rate(r)]);
+  static String gain(int g) => '${g < 0 ? '−' : '+'}${Fmt.money(g.abs())}';
   static String inYears(int n, String v) => _t('{0} in {1} years', [v, n]);
   static String get deleteAsset => _t('Delete this asset?');
   static String deleteAssetBody(String n) => _t('{0} will be removed from your net worth.', [n]);

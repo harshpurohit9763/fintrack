@@ -87,6 +87,13 @@ class StatementMatcher {
       free.remove(near.print);
       _seen(i, near);
     }
+    // Cash first: its amount says nothing about what it was spent on, so it
+    // must never settle a bill or stand for a payment of the same amount.
+    for (final i in items.where((i) => !i.seen && _isCash(i))) {
+      i.plan = RowPlan.leave;
+      i.reason = AppStrings.rowCash;
+      i.category = _guess(i);
+    }
     // The closest dates choose first.
     final open = items.where((i) => !i.seen).toList();
     for (final days in [0, 1, 3, AppConstants.duplicateWindowDays]) {
@@ -106,6 +113,9 @@ class StatementMatcher {
     i.reason = AppStrings.rowSeen;
     i.category = _guess(i);
   }
+
+  bool _isCash(StatementItem i) =>
+      cardId == null && !i.into && i.line.sure && _cash.hasMatch(i.line.text);
 
   bool _take(String key) => _used.add(key);
 
@@ -202,11 +212,6 @@ class StatementMatcher {
     if (_bill(i) || _expected(i)) return;
     if (cardId != null) return;
     if (!i.into && (_prepay(i) || _card(i))) return;
-    if (!i.into && _cash.hasMatch(i.line.text)) {
-      i.plan = RowPlan.leave;
-      i.reason = AppStrings.rowCash;
-      return;
-    }
     if (_ownTransfer(i)) {
       i.plan = RowPlan.leave;
       i.reason = AppStrings.rowTransfer;

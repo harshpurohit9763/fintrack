@@ -92,7 +92,7 @@ class _AssetCard extends StatelessWidget {
               icon: AppIcons.asset(x.type),
               title: x.name,
               subtitle:
-                  '${AppStrings.assetType(x.type)}, ${AppStrings.growsBy(Fmt.rate(x.growth))}',
+                  '${AppStrings.assetType(x.type)}, ${AppStrings.changesBy(x.growth)}',
             ),
             FittedBox(child: Text(Fmt.money(x.value), style: context.t.title)),
             Text('${AppStrings.valuedOn} ${Fmt.day(x.valuedOn)}', style: context.t.caption),
@@ -103,8 +103,8 @@ class _AssetCard extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(vertical: AppDimens.xxs),
                 child: Row(children: [
                   Expanded(child: Text(Fmt.monthYear(y.date), style: context.t.label)),
-                  Text(AppStrings.gain(Fmt.money(y.gain)),
-                      style: context.t.caption.copyWith(color: context.c.income)),
+                  Text(AppStrings.gain(y.gain),
+                      style: context.t.caption.copyWith(color: y.gain < 0 ? context.c.spend : context.c.income)),
                   const SizedBox(width: AppDimens.sm),
                   Text(Fmt.money(y.value), style: context.t.amount),
                 ]),

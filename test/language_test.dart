@@ -36,6 +36,13 @@ void main() {
     await Lang.use(Lang.english);
   });
 
+  test('something losing value is not said to grow', () {
+    expect(AppStrings.changesBy(-12), 'Falls 12% a year');
+    expect(AppStrings.changesBy(5), 'Grows 5% a year');
+    expect(AppStrings.gain(-7320000), '−₹73,200');
+    expect(AppStrings.gain(34000000), '+₹3,40,000');
+  });
+
   test('ten languages, each with a file for the app and one for the widget', () {
     expect(Lang.all, hasLength(10));
     final files = {
