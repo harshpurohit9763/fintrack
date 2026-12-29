@@ -20,7 +20,7 @@ import 'reminder_plan.dart';
 const _emiAction = 'paid';
 const _icon = InitializationSettings(android: AndroidInitializationSettings('ic_notification'));
 
-const _emiDetails = NotificationDetails(
+NotificationDetails get _emiDetails => NotificationDetails(
   android: AndroidNotificationDetails(
     'emi_reminders',
     AppStrings.reminderChannel,
@@ -30,7 +30,7 @@ const _emiDetails = NotificationDetails(
     actions: [AndroidNotificationAction(_emiAction, AppStrings.markPaid)],
   ),
 );
-const _billDetails = NotificationDetails(
+NotificationDetails get _billDetails => NotificationDetails(
   android: AndroidNotificationDetails(
     'bill_reminders',
     AppStrings.billChannel,

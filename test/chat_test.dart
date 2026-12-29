@@ -79,7 +79,7 @@ void main() {
   setUp(() async {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
         const MethodChannel(AppConstants.channel),
-        (c) async => c.method == 'supportsAi' ? true : c.method == 'modelPath' ? '/m' : null);
+        (c) async => c.method == 'aiFit' ? 'full' : c.method == 'modelPath' ? '/m' : null);
     db = AppDatabase(NativeDatabase.memory());
     repo = Repository(db);
     store = FinanceStore(repo, clock: () => now)..onInit();

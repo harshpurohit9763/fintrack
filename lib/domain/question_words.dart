@@ -18,6 +18,11 @@ abstract final class QuestionWords {
   static final people = _r(r'\b(?:owes? me|lent|lend|borrowed|who owes|i owe (?:to )?(?:people|friends?|anyone|someone))\b');
   static final move = _r(
       r'\b(?:switch(?:ing)?|refinanc(?:e|ing)|balance transfer|(?:transfer|move|shift)(?:ring|ing)? (?:my |the )?(?:\w+ )?loan|(?:another|other|new|different) bank)\b');
+  static final invest = _r(
+      r'\b(?:pre-?\s?pay\w*|loan|emi)\b.*\bor\b.*\binvest\w*|\binvest\w*\b.*\bor\b.*\b(?:pre-?\s?pay\w*|loan)\b|\binvest\w*\b.*\binstead\b');
+  static final goals = _r(
+      r'\b(?:goals?|emergency (?:fund|money)|rainy day|yearly costs?|(?:put|set|keep) aside)\b');
+  static final debtFree = _r(r'\bdebt[\s-]?free\b|\ball (?:my |the )?loans? (?:end|finish|over|close)');
   static final loan = _r(r'\bloans?\b');
   static final loanish = _r(
       r'\b(?:loans?|emis?|roi|interest|owe|owed|outstanding|pending|tenure|principal|debts?|debt[\s-]?free|rate)\b');

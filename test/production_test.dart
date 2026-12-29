@@ -59,12 +59,28 @@ class FailingAi extends AiService {
     yield 'From the AI.';
   }
 
+  int? choice;
+  @override
+  Future<int?> pick(String question, List<String> options) async {
+    asked++;
+    return choice;
+  }
+
   @override
   Future<void> unload() async {}
 }
 
 class FakeShop extends StoreService {
   Set<String>? has = {};
+  final off = <String>{};
+  final bought = <(String, String?)>[];
+  @override
+  bool? renews(String id) => !off.contains(id);
+  @override
+  Future<bool> buy(ProPlan plan, {String? replacing}) async {
+    bought.add((plan.id, replacing));
+    return true;
+  }
   bool open = true;
   @override
   Future<bool> available() async => open;
@@ -75,6 +91,7 @@ class FakeShop extends StoreService {
   @override
   Future<List<ProPlan>> plans() async => const [
         ProPlan(AppConstants.proYearly, '₹599.00', trialDays: 14),
+        ProPlan(AppConstants.proMonthly, '₹79.00'),
         ProPlan(AppConstants.proLifetime, '₹1,499.00'),
       ];
 }
@@ -128,7 +145,7 @@ void main() {
     model = withModel;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
         const MethodChannel(AppConstants.channel),
-        (c) async => c.method == 'supportsAi' ? model : c.method == 'modelPath' && model ? '/m' : null);
+        (c) async => c.method == 'aiFit' ? (model ? 'full' : null) : c.method == 'modelPath' && model ? '/m' : null);
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(const MethodChannel('app.fintrack/widget'), (c) async => null);
     db = AppDatabase(NativeDatabase.memory());
@@ -148,6 +165,24 @@ void main() {
     await db.close();
     Get.reset();
   }
+
+  test('a small model only finds which question was meant', () async {
+    await start(withModel: true);
+    chat.size.value = AiSize.small;
+    await addLoan('Home loan', 5000000, 8.5, 240);
+    await settle();
+    await chat.send('How much do I still owe on my loans?');
+    expect(ai.asked, 0, reason: 'known without any model');
+    ai.choice = PlainAnswers.known.indexOf('How much do I still owe on my loans?');
+    await chat.send('kitna baki hai');
+    expect(ai.asked, 1);
+    expect(chat.messages.last.text, contains('Home loan'));
+    ai.choice = null;
+    await chat.send('sing me something');
+    expect(chat.messages.last.text, AppStrings.plainUnknown);
+    expect(chat.state.value, AiState.idle);
+    await end();
+  });
 
   group('switching', () {
     LoanTerms terms({double rate = 9, List<LoanEventInput> events = const []}) => LoanTerms(
@@ -236,6 +271,15 @@ void main() {
       await settle();
     });
     tearDown(end);
+
+    test('every question a small model may choose has an answer', () async {
+      await repo.saveCard(CardsCompanion.insert(
+          name: 'Card', opening: 0, openedOn: now, statementDay: 5, dueDay: 20, reminderDays: ''));
+      await settle();
+      for (final q in PlainAnswers.known) {
+        expect(plain.answer(q)?.said, isNotNull, reason: q);
+      }
+    });
 
     LoanView loan(String n) => store.loans.firstWhere((l) => l.loan.name == n);
 
@@ -393,6 +437,29 @@ void main() {
       }
     });
 
+    test('a subscription is changed, never doubled', () async {
+      final shop = FakeShop()..has = {AppConstants.proMonthly};
+      final p = await pro(shop, FakeMemory());
+      await p.loadPlans();
+      expect(p.choices.map((c) => c.id), [AppConstants.proYearly, AppConstants.proLifetime]);
+      expect(p.renews.value, isTrue);
+      for (final c in p.choices) {
+        await p.buy(c);
+        p.buying.value = false;
+      }
+      expect(shop.bought, [
+        (AppConstants.proYearly, AppConstants.proMonthly),
+        (AppConstants.proLifetime, null),
+      ]);
+      shop.has = {AppConstants.proMonthly, AppConstants.proLifetime};
+      await p.refreshOwned();
+      expect(p.extraPlan.value, AppConstants.proMonthly);
+      expect(p.choices, isEmpty);
+      shop.off.add(AppConstants.proMonthly);
+      await p.refreshOwned();
+      expect(p.extraPlan.value, isNull);
+    });
+
     test('a backup never carries Pro along', () async {
       await pro(FakeShop()..has = {AppConstants.proLifetime}, FakeMemory());
       expect('${await repo.dump()}', isNot(contains('fintrack_pro')));
@@ -489,10 +556,10 @@ void main() {
       for (var i = 0; i < 8; i++) {
         await t.pump(const Duration(milliseconds: 100));
       }
-      await t.drag(find.byType(Scrollable).hitTestable().last, const Offset(0, -900));
-      await t.pump(const Duration(milliseconds: 400));
-      expect(find.text(AppStrings.startTrial(14)), findsOneWidget);
-      expect(find.text('₹1,499.00'), findsOneWidget);
+      for (final s in [AppStrings.startTrial(14), '₹1,499.00']) {
+        await t.scrollUntilVisible(find.text(s), 200,
+            scrollable: find.byType(Scrollable).hitTestable().last);
+      }
       expect(t.takeException(), isNull);
       await close(t);
     });

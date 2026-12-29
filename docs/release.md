@@ -66,9 +66,23 @@ Raise `version` in `pubspec.yaml` for every upload.
 - Turn a repeating prepayment reminder on and wait for it.
 - Install on a phone with less than 8 GB of memory and ask the example questions.
 
-## Still open: the AI model for store users
+## 6. The AI model for store users
 
-The model is 2.5 GB. Store users cannot copy a file by hand, so they get the built-in
-answers for now. Google Play can deliver it as AI packs, but each pack is limited to
-1.5 GB, so the file has to be split in two and joined on the phone. That can only be
-tested with a Play Console account.
+Google Play brings the model as AI packs, after the user asks for it in Chat. A pack
+holds 1.5 GB at most, so the big model is cut in two and joined on the phone. Phones
+with 4 to 6 GB of memory get a small model if you add one.
+
+```powershell
+dart run tool/make_ai_packs.dart C:/path/gemma-4-E2B-it.litertlm C:/path/small.litertlm
+```
+
+Then build the bundle with the packs in it:
+
+```powershell
+flutter build appbundle --release --dart-define-from-file=play.json --android-project-arg=aiPacks=true
+```
+
+Without `aiPacks` the app has no download code at all and the model is picked as a file.
+The download itself can only be tested from a Play Console test track.
+
+Fill in the AI pack section of the Data safety form the same way: nothing is collected.

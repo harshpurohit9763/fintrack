@@ -8,7 +8,8 @@ CategoriesCompanion _c(String name, String icon, [EntryKind kind = EntryKind.exp
 
 final oneTimeIncome = _c('One-time income', 'oneTime', EntryKind.income);
 
-/// Locked categories: never editable or deletable, only their budget is.
+/// Locked categories: never editable or deletable, only their budget is. Their
+/// names are translated through the language files, like every other word.
 final defaultCategories = [
   _c('Food', 'food'),
   _c('Groceries', 'groceries'),

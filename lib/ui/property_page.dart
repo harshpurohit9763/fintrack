@@ -13,6 +13,7 @@ import '../core/widgets/surfaces.dart';
 import '../domain/enums.dart';
 import 'assets_tab.dart';
 import 'loan_page.dart';
+import 'papers_page.dart';
 
 class PropertyPage extends StatelessWidget {
   const PropertyPage(this.id, {super.key});
@@ -52,7 +53,7 @@ class PropertyPage extends StatelessWidget {
             ]),
           ),
           if (v.loans.isNotEmpty) ...[
-            const SectionTitle(AppStrings.loans),
+            SectionTitle(AppStrings.loans),
             Neu(
               child: Column(children: [
                 for (final l in v.loans)
@@ -69,7 +70,7 @@ class PropertyPage extends StatelessWidget {
             ),
           ],
           if (home) ...[
-            const SectionTitle(AppStrings.rentReceived),
+            SectionTitle(AppStrings.rentReceived),
             Neu(
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Fact(AppStrings.rentMonth, Fmt.money(v.rentThisMonth)),
@@ -91,12 +92,17 @@ class PropertyPage extends StatelessWidget {
               ]),
             ),
           ],
-          const SectionTitle(AppStrings.projection),
+          SectionTitle(AppStrings.projection),
           Neu(
             child: Column(children: [
               for (final y in assets.projection(a)) Fact(Fmt.monthYear(y.date), Fmt.money(y.value)),
             ]),
           ),
+          const SizedBox(height: AppDimens.lg),
+          Neu(
+              child: PapersRow(
+                  store.papers.where((p) => p.paper.assetId == a.id).toList(),
+                  onTap: () => Get.to(() => PapersPage(assetId: a.id)))),
         ],
       );
     });

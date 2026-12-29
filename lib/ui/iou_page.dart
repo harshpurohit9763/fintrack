@@ -55,7 +55,7 @@ class IouPage extends StatelessWidget {
           const SizedBox(height: AppDimens.lg),
           if (open.isNotEmpty) _IouList(open),
           if (done.isNotEmpty) ...[
-            const SectionTitle(AppStrings.settled),
+            SectionTitle(AppStrings.settled),
             _IouList(done),
           ],
         ],

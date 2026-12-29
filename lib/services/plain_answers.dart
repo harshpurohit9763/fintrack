@@ -1,9 +1,11 @@
 import '../controllers/finance_store.dart';
 import '../core/constants/app_constants.dart';
 import '../core/constants/app_strings.dart';
+import '../core/lang.dart';
 import '../core/utils/dates.dart';
 import '../core/utils/format.dart';
 import '../domain/enums.dart';
+import '../domain/milestones.dart';
 import '../domain/question_words.dart';
 import 'finance_tools.dart';
 
@@ -16,7 +18,8 @@ class PlainAnswers {
   FinanceStore get store => tools.store;
 
   /// Null when the question is not one of those it knows.
-  ToolResult? answer(String text) {
+  ToolResult? answer(String typed) {
+    final text = Lang.source(typed);
     tools.question = text;
     final q = text.toLowerCase();
     final rate = double.tryParse(QuestionWords.percent.firstMatch(q)?[1] ?? '');
@@ -25,6 +28,9 @@ class PlainAnswers {
 
     if (has(QuestionWords.people)) return _people();
     if (has(QuestionWords.move)) return _move(rate, amount);
+    if (has(QuestionWords.invest)) return _invest(rate, amount, has(QuestionWords.monthly));
+    if (has(QuestionWords.goals)) return _goals();
+    if (has(QuestionWords.debtFree) && store.debtFree.ends != null) return _debtFree();
     if (rate != null && has(QuestionWords.loanish)) return _rate(rate);
     if (amount != null && has(QuestionWords.extra)) {
       return has(QuestionWords.monthly) ? _monthly(amount) : _once(amount);
@@ -42,6 +48,21 @@ class PlainAnswers {
     if (has(QuestionWords.assets)) return _assets();
     return null;
   }
+
+  /// Questions it is sure to know, for a small model to choose from.
+  static const known = [
+    'How much do I still owe on my loans?',
+    'Which bills and EMIs are due soon?',
+    'How much can I safely spend?',
+    'Where did my money go this month?',
+    'Compare my last 3 months',
+    'What is my net worth?',
+    'Who owes me money?',
+    'How much is my credit card bill?',
+    'When will I be debt free?',
+    'How are my savings goals doing?',
+    'Which loan should I pay extra on each month?',
+  ];
 
   // Reading
 
@@ -92,7 +113,7 @@ class PlainAnswers {
 
   static String _list(Iterable<Object?> all) => all.map((x) => '- $x').join('\n');
 
-  static const _noLoan = ToolResult({}, said: AppStrings.plainNoLoan);
+  static ToolResult get _noLoan => ToolResult({}, said: AppStrings.plainNoLoan);
 
   ToolResult _failed(ToolResult r) =>
       store.activeLoans.isEmpty ? _noLoan : ToolResult(r.data, said: '${r.data['error']}');
@@ -137,7 +158,7 @@ class PlainAnswers {
     if (r.data['error'] != null) return _failed(r);
     final repaid = r.data['repaid_between_now_and_then'];
     return _say(r, [
-      '${r.data['answer']}'.replaceFirstMapped(RegExp('₹[\\d,]+'), (m) => '**${m[0]}**'),
+      '${r.data['answer']}'.replaceFirstMapped(Fmt.amount, (m) => '**${m[0]}**'),
       if (_loan == null) ...[for (final o in r.data['other_loans'] as List? ?? const []) '$o'],
       if (repaid != null)
         '\n${AppStrings.plainRepaid('$repaid', '${r.data['interest_paid_between_now_and_then']}')}',
@@ -182,7 +203,7 @@ class PlainAnswers {
 
   ToolResult _move(double? rate, int? charges) {
     if (store.activeLoans.isEmpty) return _noLoan;
-    if (rate == null) return const ToolResult({}, said: AppStrings.plainAskRate);
+    if (rate == null) return ToolResult({}, said: AppStrings.plainAskRate);
     final r = tools.look('check_loan_switch',
         {'loan': _loan, 'new_rate': rate, if (charges != null) 'charges': charges / 100});
     if (r.data['error'] != null) return _failed(r);
@@ -190,6 +211,48 @@ class PlainAnswers {
       '**${r.data['answer']}**\n',
       _list(r.data['what_happens'] as List),
       if (charges == null) '\n${AppStrings.plainNoCharges}',
+    ]);
+  }
+
+  ToolResult _invest(double? gives, int? amount, bool monthly) {
+    final r = tools.look('prepay_or_invest', {
+      'loan': _loan,
+      if (amount != null) 'amount': amount / 100,
+      'every_month': monthly,
+      'return': ?gives,
+    });
+    if (r.data['error'] != null) return _failed(r);
+    return r;
+  }
+
+  ToolResult _goals() {
+    final r = tools.look('goals_and_yearly_costs', {});
+    final goals = r.data['goals'] as List, yearly = r.data['yearly_costs'] as List;
+    String line(Map g) {
+      final s = AppStrings.plainGoal('${g['name']}', '${g['saved']}', g['target'] as String?);
+      final m = g['needed_each_month'];
+      return m == null ? s : AppStrings.plainGoalMonth(s, '$m');
+    }
+
+    return _say(r, [
+      goals.isEmpty ? AppStrings.plainNoGoals : _list([for (final g in goals) line(g as Map)]),
+      if (r.data['emergency_fund'] != null) '\n${r.data['emergency_fund']}',
+      if (yearly.isNotEmpty) ...[
+        '\n${AppStrings.plainAside('${r.data['put_aside_each_month_for_yearly_costs']}')}',
+        _list(yearly),
+      ],
+    ]);
+  }
+
+  ToolResult _debtFree() {
+    final r = tools.look('loans_today', {}), d = store.debtFree;
+    return _say(r, [
+      '${AppStrings.plainDebtFree(Fmt.month(d.ends!))}\n',
+      _list([
+        for (final m in d.milestones)
+          if (!m.done && m.kind != MilestoneKind.debtFree)
+            '${AppStrings.milestone(m.kind, m.loan ?? '')}: ${Fmt.monthYear(m.date!)}'
+      ]),
     ]);
   }
 
@@ -249,7 +312,7 @@ class PlainAnswers {
 
   ToolResult _safe() {
     final s = store.guiltFree;
-    const next = [AppStrings.askOverspent, AppStrings.askCompare];
+    final next = [AppStrings.askOverspent, AppStrings.askCompare];
     if (s == null) {
       return ToolResult(const {},
           next: next, said: store.splitRules.isEmpty ? AppStrings.plainNoRules : AppStrings.plainNoIncome);
@@ -264,7 +327,7 @@ class PlainAnswers {
   ToolResult _dues() {
     final d = tools.call('safe_to_spend_and_dues', {});
     final bills = d['repeating_bills'] as List;
-    return ToolResult(d, next: const [
+    return ToolResult(d, next: [
       AppStrings.askSafe
     ], said: [
       AppStrings.plainDues('${d['emis_still_due_this_month']}', '${d['repeating_bills_still_due_this_month']}'),
@@ -277,7 +340,7 @@ class PlainAnswers {
     ].join('\n'));
   }
 
-  ToolResult _cards() => ToolResult(const {}, next: const [
+  ToolResult _cards() => ToolResult(const {}, next: [
         AppStrings.askSafe
       ], said: store.cards.isEmpty
           ? AppStrings.plainNoCards
@@ -290,9 +353,7 @@ class PlainAnswers {
   ToolResult _people() {
     final all = tools.call('safe_to_spend_and_dues', {})['people'] as List;
     return ToolResult(const {},
-        said: all.isEmpty ? AppStrings.plainNoPeople : _list(all.map((p) => '$p'
-            .replaceFirst('The user owes', 'You owe')
-            .replaceFirst('owes the user', 'owes you'))));
+        said: all.isEmpty ? AppStrings.plainNoPeople : _list(all));
   }
 
   ToolResult _assets() {

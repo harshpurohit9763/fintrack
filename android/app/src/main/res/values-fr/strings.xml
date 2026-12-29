@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_name">Résumé FinTrack</string>
+    <string name="widget_about">Ce que vous pouvez encore dépenser, la prochaine échéance et un moyen rapide d’ajouter une dépense</string>
+    <string name="widget_old">Ouvrez FinTrack pour voir ce mois-ci</string>
+    <string name="quick_title">Ajout rapide</string>
+    <string name="widget_emi">Mensualité</string>
+    <string name="widget_spend">Dépensé</string>
+    <string name="widget_left">Reste</string>
+    <string name="widget_sample_label">Libre à dépenser</string>
+    <string name="widget_empty">Activez le widget dans les réglages de FinTrack</string>
+    <string name="shortcut_expense">Ajouter dépense</string>
+    <string name="shortcut_income">Ajouter revenu</string>
+</resources>

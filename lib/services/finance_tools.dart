@@ -2,6 +2,7 @@ import '../controllers/finance_store.dart';
 import '../core/constants/app_constants.dart';
 import '../core/constants/app_strings.dart';
 import '../core/utils/dates.dart';
+import '../core/lang.dart';
 import '../core/utils/format.dart';
 import '../domain/asset_projection.dart';
 import '../domain/entry_draft.dart';
@@ -11,6 +12,7 @@ import '../domain/extra_plan.dart';
 import '../domain/income_split.dart';
 import '../domain/loan_engine.dart';
 import '../domain/loan_switch.dart';
+import '../domain/prepay_or_invest.dart';
 import '../domain/reply.dart';
 import 'entry_parser.dart';
 import 'form_reader.dart';
@@ -117,9 +119,22 @@ class FinanceTools {
         'safe_to_spend_and_dues',
         'What can still be spent this month, unpaid credit card bills, repeating bills coming up, and money lent to or borrowed from people.',
         {},
-        (_) => ToolResult(_dues(), next: const [AppStrings.askOverspent, AppStrings.askCompare])),
+        (_) => ToolResult(_dues(), next: [AppStrings.askOverspent, AppStrings.askCompare])),
+    ToolSpec(
+        'prepay_or_invest',
+        'Compares putting extra money into a loan with investing the same money.',
+        {
+          ..._loanArg,
+          'amount': {'type': 'number', 'description': 'Rupees.'},
+          'every_month': {'type': 'boolean', 'description': 'True when it is paid every month.'},
+          'return': {'type': 'number', 'description': 'Yearly return in percent the user expects, if named.'}
+        },
+        _invest),
+    ToolSpec('goals_and_yearly_costs',
+        'Savings goals, the emergency fund, and what to put aside for yearly costs like insurance.', {},
+        (_) => _goals()),
     ToolSpec('assets', 'Property and investments, their growth forecast, and net worth.', {},
-        (_) => ToolResult(_assets(), next: const [AppStrings.askSafe])),
+        (_) => ToolResult(_assets(), next: [AppStrings.askSafe])),
     ToolSpec(
         'add_entries',
         'The user wants something recorded or added: spending, income, a loan, an asset, a bill, '
@@ -203,8 +218,21 @@ class FinanceTools {
     return const ToolResult({'error': 'Unknown tool.'});
   }
 
+  /// The same lookup for the AI to read: English data, while what is drawn for
+  /// the user keeps their language.
+  ToolResult lookForAi(String name, Map<String, dynamic> args) {
+    final shown = look(name, args);
+    if (Lang.isEnglish) return shown;
+    return ToolResult(Lang.inEnglish(() => look(name, args)).data,
+        blocks: shown.blocks,
+        next: shown.next,
+        drafts: shown.drafts,
+        forms: shown.forms,
+        said: shown.said);
+  }
+
   String get instructions => '''
-You are the assistant inside FinTrack, a private offline finance app. Today is ${Fmt.iso(store.now)}. Currency is Indian rupees.
+You are the assistant inside FinTrack, a private offline finance app. Today is ${Fmt.iso(store.now)}. Currency is ${Fmt.currency}.
 Call a tool to get figures before answering anything about the user's money. Copy figures from the tool result exactly, with what they belong to. Repeat best_way and what_happens faithfully when given. Never calculate, estimate or invent a figure.
 ${_loanLine}For a balance in any named month or year call loan_balance_in_month yourself. Never mention tools to the user. A figure from one date is never the answer for another date. If a tool result does not hold the answer, say what the user should add in the app.
 Answer only what was asked, in plain words a person who knows nothing about loans can follow, in 40 to 120 words:
@@ -214,7 +242,7 @@ Answer only what was asked, in plain words a person who knows nothing about loan
 - No section on what to do next, no general advice such as reviewing a budget or tracking progress, and nothing about loans the user did not ask about.
 - If one suggestion with a real figure would clearly save money, end with one line starting **Tip:**. Otherwise leave it out.
 No tables. The app draws charts below your answer, so do not describe or promise charts.
-Do not recommend specific stocks, funds or other investments.''';
+Do not recommend specific stocks, funds or other investments.${Lang.isEnglish ? '' : '\nWrite the whole answer in ${Lang.nameInEnglish}, in its own script. Keep figures as they are.'}''';
 
   String get _loanLine {
     final all = _byBalance;
@@ -274,8 +302,7 @@ Do not recommend specific stocks, funds or other investments.''';
   }
 
   String _balanceLine(LoanView l, DateTime end) =>
-      'At the end of ${Fmt.month(end)}, ${Fmt.money(_pendingAt(l, end))} '
-      '${end.isAfter(store.now) ? 'will be' : 'was'} pending on ${l.loan.name}.';
+      AppStrings.saidBalance(Fmt.month(end), Fmt.money(_pendingAt(l, end)), l.loan.name, end.isAfter(store.now));
 
   ToolResult _loansToday() {
     final asked = _askedMonth;
@@ -304,6 +331,8 @@ Do not recommend specific stocks, funds or other investments.''';
     return ToolResult({
         'loans': [for (final l in asked) _loan(l)],
         if (all) 'total_pending': Fmt.money(store.totalOwed),
+        if (all && store.debtFree.ends != null)
+          'debt_free_in': Fmt.month(store.debtFree.ends!),
       }, blocks: [
         for (final l in asked)
           if (l.forecast case final f? when f.ends != null)
@@ -369,10 +398,8 @@ Do not recommend specific stocks, funds or other investments.''';
     // bare figures.
     String at(int years) {
       final d = best.afterMonths(12 * years);
-      return 'After $years ${years == 1 ? 'year' : 'years'} (${Fmt.monthYear(d)}): extra paid '
-          '${Fmt.money(best.paidBy(d))}. ${both ? 'Pending on all loans together' : 'Pending'} '
-          '${Fmt.money(best.pendingAfter(d))} instead of ${Fmt.money(best.pendingBefore(d))}. '
-          'Interest saved by then ${Fmt.money(best.savedBy(d))}.';
+      return AppStrings.saidAfterYears(years, Fmt.monthYear(d), Fmt.money(best.paidBy(d)), both,
+          Fmt.money(best.pendingAfter(d)), Fmt.money(best.pendingBefore(d)), Fmt.money(best.savedBy(d)));
     }
 
     final first = order.first, firstEnds = best.after.first.payoff!;
@@ -390,23 +417,22 @@ Do not recommend specific stocks, funds or other investments.''';
       ],
       if (both) ...{
         'best_way': name == AppStrings.splitEqually
-            ? 'Split $money equally between the loans every month.'
-            : 'Put the whole $money on ${first.loan.name} every month and nothing extra on the other for now. '
-                'It is repaid in ${Fmt.monthYear(firstEnds)}. Then pay ${Fmt.money(amount + first.schedule.next!.emi)} extra '
-                'a month ($money plus the ${first.loan.name} EMI you no longer pay) on ${order[1].loan.name}.',
+            ? AppStrings.saidSplit(money)
+            : AppStrings.saidFirst(money, first.loan.name, Fmt.monthYear(firstEnds),
+                Fmt.money(amount + first.schedule.next!.emi), order[1].loan.name),
         if (first.schedule.currentRate > order[1].schedule.currentRate && name != AppStrings.splitEqually)
-          'why': '${first.loan.name} charges ${Fmt.rate(first.schedule.currentRate)}, more than '
-              '${Fmt.rate(order[1].schedule.currentRate)} on ${order[1].loan.name}, so every rupee paid there saves more.',
+          'why': AppStrings.saidWhy(first.loan.name, Fmt.rate(first.schedule.currentRate),
+              Fmt.rate(order[1].schedule.currentRate), order[1].loan.name),
         'ways_compared_same_money_each_month': [
-          for (final w in ways) '${w.$1}: saves ${Fmt.money(w.$3.saved)} interest in total${w.$3 == best ? ' (best)' : ''}'
+          for (final w in ways) '${AppStrings.saidWay(w.$1, Fmt.money(w.$3.saved))}${w.$3 == best ? ' (best)' : ''}'
         ],
       },
       'what_happens': [
         for (final n in AppConstants.planYears)
           if (best.endsBefore.isAfter(best.afterMonths(12 * n))) at(n),
-        'In total: interest saved ${Fmt.money(best.saved)}.',
+        AppStrings.saidTotal(Fmt.money(best.saved)),
         for (final (i, l) in order.indexed)
-          '${l.loan.name} ends ${Fmt.monthYear(best.after[i].payoff!)} instead of ${Fmt.monthYear(best.before[i].payoff!)}.',
+          AppStrings.saidEnds(l.loan.name, Fmt.monthYear(best.after[i].payoff!), Fmt.monthYear(best.before[i].payoff!)),
       ],
       'note': 'EMIs stay the same. Ask the bank about prepayment charges first.',
     }, blocks: [
@@ -461,7 +487,7 @@ Do not recommend specific stocks, funds or other investments.''';
           (AppStrings.totalOut, Fmt.money(s.out), false),
           (s.saved < 0 ? AppStrings.short : AppStrings.savedLabel, Fmt.money(s.saved.abs()), s.saved > 0),
         ]),
-    ], next: const [AppStrings.askCompare, AppStrings.askSafe]);
+    ], next: [AppStrings.askCompare, AppStrings.askSafe]);
   }
 
   ToolResult _compare(Map<String, dynamic> a) {
@@ -491,27 +517,31 @@ Do not recommend specific stocks, funds or other investments.''';
             return (Fmt.monthShort(s.month), s.income, s.out);
           }()
       ]),
-    ], next: const [AppStrings.askOverspent, AppStrings.askSafe]);
+    ], next: [AppStrings.askOverspent, AppStrings.askSafe]);
   }
 
   Map<String, dynamic> _loan(LoanView l) {
     final s = l.schedule, n = s.next, f = l.forecast;
+    final ends = s.payoff == null ? AppStrings.saidNever : Fmt.monthYear(s.payoff!);
     return {
       'name': l.loan.name,
       'lender': l.loan.lender,
       'type': AppStrings.loanCategory(l.loan.category),
       'pending_today': Fmt.money(s.outstanding),
       'roi': Fmt.rate(s.currentRate),
-      if (n != null) 'next_emi': '${Fmt.money(n.emi)} due ${Fmt.day(n.due)}',
+      if (n != null) 'next_emi': AppStrings.saidEmiDue(Fmt.money(n.emi), Fmt.day(n.due)),
       if (n != null) 'pending_after_next_emi': Fmt.money(n.closing),
       'late_payments': s.overdue.isEmpty
           ? 'No EMI is overdue'
           : 'Number of EMIs overdue: ${s.overdue.length}',
       'how_long_is_left': '${s.remainingCount} more monthly EMIs without extra payments',
       'interest_still_to_pay':
-          '${Fmt.money(s.interestAhead)}${f?.saved == null ? '' : ' without the planned extra payments, or ${Fmt.money(s.interestAhead - f!.saved!)} with them'}',
+          f?.saved == null
+              ? Fmt.money(s.interestAhead)
+              : AppStrings.saidWithPlan(
+                  Fmt.money(s.interestAhead), Fmt.money(s.interestAhead - f!.saved!)),
       'ends':
-          '${s.payoff == null ? 'never at this EMI' : Fmt.monthYear(s.payoff!)}${f?.ends == null ? '' : ' without the planned extra payments, or ${Fmt.monthYear(f!.ends!)} with them'}',
+          f?.ends == null ? ends : AppStrings.saidWithPlan(ends, Fmt.monthYear(f!.ends!)),
       if (f != null)
         'planned_extra_payments': [
           l.openPrepays
@@ -544,7 +574,7 @@ Do not recommend specific stocks, funds or other investments.''';
         'interest_paid_between_now_and_then': Fmt.money(interestUntil(l.schedule, end)),
       },
       'loan_ends':
-          l.schedule.payoff == null ? 'never at this EMI' : Fmt.monthYear(l.schedule.payoff!),
+          l.schedule.payoff == null ? AppStrings.saidNever : Fmt.monthYear(l.schedule.payoff!),
       'includes_forecast': end.isAfter(store.now),
     }, blocks: [
       if (years.length > 1)
@@ -593,21 +623,21 @@ Do not recommend specific stocks, funds or other investments.''';
         .firstWhere((r) => r.due.isAfter(store.now), orElse: () => s.rows.last)
         .emi;
     final was = Fmt.money(emi(before)), now = Fmt.money(emi(after));
-    if (after.neverEnds) return ['At an EMI of $now the loan would never end.'];
-    final out = [now == was ? 'EMI stays $now.' : 'EMI becomes $now instead of $was.'];
+    if (after.neverEnds) return [AppStrings.saidNeverAt(now)];
+    final out = [AppStrings.saidEmi(now, now == was ? null : was)];
     if (before.neverEnds || next == null) {
-      return out..add('The loan ends ${Fmt.monthYear(after.payoff!)}.');
+      return out..add(AppStrings.saidLoanEnds(Fmt.monthYear(after.payoff!)));
     }
     final year = addMonths(next.due, 11);
     final diff = before.interestAhead - after.interestAhead;
     final ends = Fmt.monthYear(after.payoff!), ended = Fmt.monthYear(before.payoff!);
     return out
-      ..add(ends == ended ? 'The loan still ends $ends.' : 'The loan ends $ends instead of $ended.')
-      ..add('After 1 year (${Fmt.monthYear(year)}) pending is ${Fmt.money(balanceAfter(after, year))} '
-          'instead of ${Fmt.money(balanceAfter(before, year))}.')
+      ..add(ends == ended ? AppStrings.saidStillEnds(ends) : AppStrings.saidEndsMoved(ends, ended))
+      ..add(AppStrings.saidYear(Fmt.monthYear(year), Fmt.money(balanceAfter(after, year)),
+          Fmt.money(balanceAfter(before, year))))
       ..add(diff >= 0
-          ? 'Over the whole loan, not one year, this saves ${Fmt.money(diff)} interest.'
-          : 'Over the whole loan this costs ${Fmt.money(-diff)} MORE interest. Nothing is saved.');
+          ? AppStrings.saidSaves(Fmt.money(diff))
+          : AppStrings.saidCosts(Fmt.money(-diff)));
   }
 
   ToolResult _prepay(Map<String, dynamic> a) {
@@ -615,7 +645,7 @@ Do not recommend specific stocks, funds or other investments.''';
     if (l == null) return _noLoan;
     final amount = (_num(a['amount']) * 100).round();
     if (amount <= 0 || amount >= l.schedule.outstanding) {
-      return ToolResult({'error': 'Amount must be between zero and ${Fmt.money(l.schedule.outstanding)}.'});
+      return ToolResult({'error': AppStrings.saidBounds(Fmt.money(l.schedule.outstanding))});
     }
     LoanEventInput e(EmiEffect x) => LoanEventInput(
         type: LoanEventType.prepayment, date: store.now, amount: amount, effect: x);
@@ -657,7 +687,7 @@ Do not recommend specific stocks, funds or other investments.''';
       return const ToolResult({'error': 'Ask the user which new ROI they are offered.'});
     }
     if (!LoanSwitch.fits(l.terms, l.schedule)) {
-      return const ToolResult({'error': AppStrings.switchNoFit});
+      return ToolResult({'error': AppStrings.switchNoFit});
     }
     final rate = _num(a['new_rate']).toDouble();
     final charges = a['charges'] == null ? 0 : (_num(a['charges']) * 100).round();
@@ -669,16 +699,16 @@ Do not recommend specific stocks, funds or other investments.''';
           ? AppStrings.switchYes(l.loan.name, Fmt.rate(rate), Fmt.money(s.net))
           : AppStrings.switchNo(l.loan.name, Fmt.rate(rate)),
       'what_happens': [
-        'ROI goes from ${Fmt.rate(l.schedule.currentRate)} to ${Fmt.rate(rate)}.',
+        AppStrings.saidRate(Fmt.rate(l.schedule.currentRate), Fmt.rate(rate)),
         if (s.after.neverEnds)
-          'At the same EMI the loan would never end.'
+          AppStrings.saidRateNever
         else ...[
           s.interestSaved >= 0
-              ? 'Interest saved over the whole loan is ${Fmt.money(s.interestSaved)}, before charges.'
-              : 'The loan costs ${Fmt.money(-s.interestSaved)} MORE interest.',
-          if (charges > 0) 'Charges are ${Fmt.money(charges)}.',
-          if (months != null && charges > 0) 'The charges are recovered after ${Fmt.months(months)}.',
-          'With the same EMI the loan ends ${Fmt.monthYear(end!)} instead of ${Fmt.monthYear(s.before.payoff!)}.',
+              ? AppStrings.saidRateSaves(Fmt.money(s.interestSaved))
+              : AppStrings.saidRateCosts(Fmt.money(-s.interestSaved)),
+          if (charges > 0) AppStrings.saidCharges(Fmt.money(charges)),
+          if (months != null && charges > 0) AppStrings.saidRecovered(Fmt.months(months)),
+          AppStrings.saidSameEmi(Fmt.monthYear(end!), Fmt.monthYear(s.before.payoff!)),
         ],
       ],
       if (charges == 0) 'note': 'No charges were given, so none are counted. The user can enter them under Loans, Loan switch check.',
@@ -697,6 +727,65 @@ Do not recommend specific stocks, funds or other investments.''';
       AppStrings.askExtra(Fmt.money(AppConstants.askMonthly)),
     ]);
   }
+
+  ToolResult _invest(Map<String, dynamic> a) {
+    final l = _find(a['loan']);
+    if (l == null) return _noLoan;
+    if (!LoanSwitch.fits(l.terms, l.schedule)) {
+      return ToolResult({'error': AppStrings.switchNoFit});
+    }
+    if (a['amount'] == null) return ToolResult({'error': AppStrings.askInvestAmount});
+    final monthly = a['every_month'] == true;
+    final amount = (_num(a['amount']) * 100).round().clamp(1, l.schedule.outstanding);
+    final gives = a['return'] == null ? AppConstants.investReturn : _num(a['return']).toDouble();
+    final r = PrepayOrInvest.of(l.terms, l.schedule, store.now, amount: amount, monthly: monthly);
+    final x = r.ifPrepaid(gives, AppConstants.investTax);
+    final y = r.ifInvested(gives, AppConstants.investTax);
+    final even = r.breakEven(AppConstants.investTax);
+    final answer = x >= y
+        ? AppStrings.prepayWins(Fmt.money(x - y))
+        : AppStrings.investWins(Fmt.money(y - x), Fmt.rate(gives));
+    final happens = [
+      AppStrings.ifReturn(Fmt.rate(gives), Fmt.rate(AppConstants.investTax)),
+      if (even != null) AppStrings.breakEven(Fmt.rate(double.parse(even.toStringAsFixed(1)))),
+      AppStrings.sureOrNot,
+    ];
+    // Worded here, as the AI turns the figures into advice.
+    return ToolResult({
+      'loan': l.loan.name,
+      'answer': answer,
+      'what_happens': happens,
+    }, said: '**$answer**\n\n${happens.map((h) => '- $h').join('\n')}', blocks: [
+      BarsBlock(AppStrings.inHandBy(Fmt.monthYear(r.before.payoff!)),
+          [(AppStrings.ifPrepay, x), (AppStrings.ifInvest, y)]),
+    ], next: [
+      if (monthly) AppStrings.askExtra(Fmt.money(amount)) else AppStrings.askOnce(Fmt.money(amount)),
+    ]);
+  }
+
+  ToolResult _goals() => ToolResult({
+        'goals': [
+          for (final g in store.goals)
+            {
+              'name': g.goal.name.isEmpty ? AppStrings.emergencyFund : g.goal.name,
+              'saved': Fmt.money(g.saved),
+              if (g.target > 0) 'target': Fmt.money(g.target),
+              if (g.left > 0) 'still_to_save': Fmt.money(g.left),
+              if (g.perMonth(store.now) case final m?) 'needed_each_month': Fmt.money(m),
+            }
+        ],
+        if (!store.goals.any((g) => g.goal.kind == GoalKind.emergency) && store.usualMonth > 0)
+          'emergency_fund': AppStrings.emergencyNeed(
+              Fmt.money(store.usualMonth),
+              AppConstants.emergencyMonths.first,
+              Fmt.money(store.usualMonth * AppConstants.emergencyMonths.first)),
+        'yearly_costs': [
+          for (final r in store.yearlyCosts)
+            AppStrings.plainDue(store.billName(r), Fmt.money(store.estimate(r)), Fmt.day(r.nextDate))
+        ],
+        if (store.yearlyCosts.isNotEmpty)
+          'put_aside_each_month_for_yearly_costs': Fmt.money(store.yearlyPerMonth),
+      }, next: [AppStrings.askSafe]);
 
   static LinesBlock switchCurve(LoanSwitch s) {
     final a = s.before.payoff!, b = s.after.payoff!;
@@ -732,8 +821,11 @@ Do not recommend specific stocks, funds or other investments.''';
           Fmt.money(store.billsDue.values.fold(0, (s, v) => s + v)),
       'repeating_bills': [
         for (final r in store.recurrings.where((r) => r.kind == EntryKind.expense))
-          '${store.billName(r)}: ${r.varies ? 'about ' : ''}${Fmt.money(store.estimate(r))}, '
-              '${AppStrings.every(r.everyMonths).toLowerCase()}, next ${Fmt.day(r.nextDate)}'
+          AppStrings.saidBill(
+              store.billName(r),
+              r.varies ? AppStrings.about(Fmt.money(store.estimate(r))) : Fmt.money(store.estimate(r)),
+              AppStrings.every(r.everyMonths).toLowerCase(),
+              Fmt.day(r.nextDate))
       ],
       if (store.expected.isNotEmpty)
         'income_expected_but_not_received_or_counted': [
@@ -751,8 +843,8 @@ Do not recommend specific stocks, funds or other investments.''';
       'people': [
         for (final i in store.ious.where((i) => !i.settled))
           i.iou.kind == IouKind.lent
-              ? '${i.iou.person} owes the user ${Fmt.money(i.left)}'
-              : 'The user owes ${i.iou.person} ${Fmt.money(i.left)}'
+              ? AppStrings.saidOwes(i.iou.person, Fmt.money(i.left))
+              : AppStrings.saidYouOwe(i.iou.person, Fmt.money(i.left))
       ],
     };
   }

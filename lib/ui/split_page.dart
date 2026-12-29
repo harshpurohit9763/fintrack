@@ -36,7 +36,7 @@ class SplitPage extends StatelessWidget {
         ],
         children: [
           if (s.uses.isEmpty)
-            const EmptyState(
+            EmptyState(
                 icon: Icons.pie_chart_rounded,
                 title: AppStrings.noRules,
                 body: AppStrings.noRulesBody,
@@ -58,11 +58,14 @@ class SplitPage extends StatelessWidget {
                     Fact(AppStrings.outsideSpent, '\u2212${Fmt.money(s.otherSpent)}'),
                   if (s.otherDue > 0)
                     Fact(AppStrings.outsideDue, '\u2212${Fmt.money(s.otherDue)}'),
+                  if (s.goalsOver != 0)
+                    Fact(s.goalsOver > 0 ? AppStrings.putInGoals : AppStrings.tookFromGoals,
+                        '${s.goalsOver > 0 ? '\u2212' : '+'}${Fmt.money(s.goalsOver.abs())}'),
                   if (s.over > 0) Fact(AppStrings.rulesOver, '\u2212${Fmt.money(s.over)}'),
                 ],
               ]),
             ),
-            const SectionTitle(AppStrings.yourRules),
+            SectionTitle(AppStrings.yourRules),
             for (final u in s.uses)
               Padding(
                 padding: const EdgeInsets.only(bottom: AppDimens.md),

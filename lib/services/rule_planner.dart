@@ -24,7 +24,7 @@ class RulePlanner {
   /// [typed] is an income the user gave in the message.
   RulePlan plan([int? typed]) {
     final (income, basis) = typed != null ? (typed, AppStrings.incomeTyped) : _income();
-    if (income <= 0) return const RulePlan(AppStrings.askIncome);
+    if (income <= 0) return RulePlan(AppStrings.askIncome);
 
     double share(num amount) => (amount * 100 / income).ceilToDouble();
     final emis = store.monthlyEmis, extra = store.monthlyPrepays;

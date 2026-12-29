@@ -36,7 +36,7 @@ class CategoriesPage extends StatelessWidget {
           mine.isEmpty
               ? Text(AppStrings.noneYet, style: context.t.body)
               : _list(context, mine),
-          const SectionTitle(AppStrings.defaults),
+          SectionTitle(AppStrings.defaults),
           _list(context, all.where((c) => c.locked).toList()),
         ],
       );

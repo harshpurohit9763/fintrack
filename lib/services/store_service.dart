@@ -55,9 +55,15 @@ class StoreService {
     return days * (p.billingCycleCount < 1 ? 1 : p.billingCycleCount);
   }
 
+  final _held = <String, GooglePlayPurchaseDetails>{};
+
+  /// Whether [id] will be charged again. Null when that is not known.
+  bool? renews(String id) => _held[id]?.billingClientPurchase.isAutoRenewing;
+
   /// Product ids this Google account owns now. Null when Google Play cannot
   /// say, which is not the same as owning nothing.
   Future<Set<String>?> owned() async {
+    _held.clear();
     final past = await _iap
         .getPlatformAddition<InAppPurchaseAndroidPlatformAddition>()
         .queryPastPurchases();
@@ -68,6 +74,7 @@ class StoreService {
       // Google refunds a purchase that is not accepted within three days.
       if (p.pendingCompletePurchase) await _iap.completePurchase(p);
       ids.add(p.productID);
+      _held[p.productID] = p;
     }
     return ids;
   }
@@ -87,11 +94,26 @@ class StoreService {
         }
       });
 
-  Future<bool> buy(ProPlan plan) {
+  /// With [replacing], the subscription held now turns into [plan] instead of
+  /// a second one starting next to it.
+  Future<bool> buy(ProPlan plan, {String? replacing}) {
     final p = plan.raw!;
+    final old = _held[replacing];
+    if (replacing != null && old == null) return Future.value(false);
     return _iap.buyNonConsumable(
         purchaseParam: p is GooglePlayProductDetails
-            ? GooglePlayPurchaseParam(productDetails: p, offerToken: p.offerToken)
+            ? GooglePlayPurchaseParam(
+                productDetails: p,
+                offerToken: p.offerToken,
+                changeSubscriptionParam: old == null
+                    ? null
+                    : ChangeSubscriptionParam(
+                        oldPurchaseDetails: old,
+                        // A longer plan starts at once and keeps the days
+                        // already paid. A shorter one waits for them to end.
+                        replacementMode: plan.id == AppConstants.proYearly
+                            ? ReplacementMode.chargeFullPrice
+                            : ReplacementMode.deferred))
             : PurchaseParam(productDetails: p));
   }
 }

@@ -30,9 +30,9 @@ class _YearPageState extends State<YearPage> {
   List<Widget> _tax(YearSummary y) {
     final letOut = _store.homeLetOut;
     final HomeLoanTax tax = y.homeLoanTax(letOut: letOut);
-    if (tax.isEmpty) return const [];
+    if (tax.isEmpty || !Fmt.isRupee) return const [];
     return [
-      const SectionTitle(AppStrings.taxTitle),
+      SectionTitle(AppStrings.taxTitle),
       Neu(
         child: ProController.to.isPro
             ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -96,7 +96,7 @@ class _YearPageState extends State<YearPage> {
                 Fact(AppStrings.rentReceived, Fmt.money(y.rentTotal), strong: true),
               ]),
             ),
-            const SectionTitle(AppStrings.loansPaid),
+            SectionTitle(AppStrings.loansPaid),
             Neu(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 if (y.loans.isEmpty) Text(AppStrings.noneInYear, style: context.t.body),
@@ -111,14 +111,14 @@ class _YearPageState extends State<YearPage> {
               ]),
             ),
             ..._tax(y),
-            const SectionTitle(AppStrings.rentReceived),
+            SectionTitle(AppStrings.rentReceived),
             Neu(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 if (y.rent.isEmpty) Text(AppStrings.noneInYear, style: context.t.body),
                 for (final r in y.rent.entries) Fact(r.key, Fmt.money(r.value)),
               ]),
             ),
-            const SectionTitle(AppStrings.money),
+            SectionTitle(AppStrings.money),
             Neu(
               child: Column(children: [
                 Fact(AppStrings.income, Fmt.money(y.income)),

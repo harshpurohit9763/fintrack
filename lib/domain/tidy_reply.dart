@@ -1,7 +1,10 @@
+import '../core/constants/app_strings.dart';
+import '../core/utils/format.dart';
+
 /// Takes repeated sentences and filler out of what the AI wrote. [earlier]
 /// holds its answers before this one in the same chat.
 String tidyReply(String raw, {Iterable<String> earlier = const []}) {
-  final seen = <String>{}, told = <String>{};
+  final seen = <String>{}, told = <String>{}, here = <String>{};
   for (final e in earlier) {
     told.addAll(_figures(e));
     for (final line in e.split('\n')) {
@@ -28,7 +31,10 @@ String tidyReply(String raw, {Iterable<String> earlier = const []}) {
         ..add(line);
       continue;
     }
-    if (_tip.hasMatch(line) && _figures(line).isEmpty) continue;
+    final tip = _tip.hasMatch(line);
+    // A tip must bring a figure the answer has not given yet.
+    if (tip && here.containsAll(_figures(line))) continue;
+    here.addAll(_figures(line));
     if (line.trim().isEmpty) {
       if (out.isNotEmpty && out.last.isNotEmpty) out.add('');
       continue;
@@ -52,7 +58,8 @@ String tidyReply(String raw, {Iterable<String> earlier = const []}) {
       out.addAll(headings);
       headings.clear();
     }
-    out.add('$mark${kept.join(' ')}');
+    final said = kept.join(' ');
+    out.add('$mark${tip ? said.replaceFirst(_tipWord, AppStrings.tip) : said}');
   }
   return out.join('\n').trim();
 }
@@ -68,12 +75,13 @@ final _labelOnly = RegExp(r'^\s*\*\*[^*]+\*\*:?\s*$');
 
 /// A suggestion with no figure in it is only general advice.
 final _tip = RegExp(r'^\W*tip\b', caseSensitive: false);
+final _tipWord = RegExp(r'\btip\b', caseSensitive: false);
 final _empty = RegExp(r'^\s*\*{0,2}(?:loan name|name)\s*:', caseSensitive: false);
 
 Set<String> _figures(String s) =>
-    {for (final m in RegExp(r'₹\s?[\d,]*\d(?:\.\d+)?').allMatches(s)) m[0]!};
+    {for (final m in Fmt.amount.allMatches(s)) m[0]!};
 List<String> _sentences(String s) =>
-    s.split(RegExp(r'(?<=[.!?])\s+(?=[A-Z*₹])')).where((x) => x.trim().isNotEmpty).toList();
+    s.split(RegExp(r'(?<=[.!?])\s+(?=\p{Lu}|[*\p{Sc}])|(?<=।)\s+', unicode: true)).where((x) => x.trim().isNotEmpty).toList();
 String _key(String s) =>
     s.replaceFirst(_label, '').toLowerCase().replaceAll(RegExp(r'[^\p{L}\p{N}]', unicode: true), '');
 bool _counts(String key) => key.length >= 12;

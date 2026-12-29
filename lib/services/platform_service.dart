@@ -1,6 +1,11 @@
+import 'dart:io';
+
 import 'package:flutter/services.dart';
 
 import '../core/constants/app_constants.dart';
+import '../domain/enums.dart';
+
+typedef PaperFile = ({bool pdf, Uint8List bytes});
 
 /// Every call into Android goes through here. Files are only ever ones the
 /// user picks in the system picker.
@@ -18,19 +23,35 @@ class PlatformService {
     });
   }
 
-  Future<bool> supportsAi() async => await _ch.invokeMethod<bool>('supportsAi') ?? false;
+  /// Which AI model this phone has the memory for. Null for none.
+  Future<AiSize?> aiFit() async => switch (await _ch.invokeMethod<String>('aiFit')) {
+        'full' => AiSize.full,
+        'small' => AiSize.small,
+        _ => null,
+      };
+
+  /// Whether Google Play can bring the model, so no file has to be picked.
+  Future<bool> deliversModel() async => await _ch.invokeMethod<bool>('deliversModel') ?? false;
 
   /// Path of the model if it is on the phone, else null.
   Future<String?> modelPath() =>
       _ch.invokeMethod('modelPath', {'name': AppConstants.modelFile});
 
+  Future<int> sizeOf(String path) async {
+    final f = File(path);
+    return await f.exists() ? await f.length() : AppConstants.smallModelMost + 1;
+  }
+
   /// File name of the model the user picked.
   Future<String?> modelName() => _ch.invokeMethod('modelName');
 
-  Future<bool> importModel(void Function(double) onProgress) async {
+  Future<bool> importModel(void Function(double) onProgress) => _bring('importModel', onProgress);
+  Future<bool> fetchModel(void Function(double) onProgress) => _bring('fetchModel', onProgress);
+
+  Future<bool> _bring(String how, void Function(double) onProgress) async {
     _onCopy = onProgress;
     try {
-      return await _ch.invokeMethod<bool>('importModel', {'name': AppConstants.modelFile}) ??
+      return await _ch.invokeMethod<bool>(how, {'name': AppConstants.modelFile}) ??
           false;
     } finally {
       _onCopy = null;
@@ -61,6 +82,13 @@ class PlatformService {
   Future<String> version() async => await _ch.invokeMethod<String>('version') ?? '';
 
   Future<Uint8List?> openFile() => _ch.invokeMethod('openFile');
+
+  /// Photos, made smaller, and PDF files the user picks.
+  Future<List<PaperFile>> pickPapers() async => [
+        for (final p in await _ch.invokeListMethod<Map>('pickPapers') ?? const <Map>[])
+          (pdf: p['pdf'] as bool, bytes: p['bytes'] as Uint8List)
+      ];
+  Future<Uint8List?> takePhoto() => _ch.invokeMethod('takePhoto');
 
   Future<void> setPrivateScreen(bool on) => _ch.invokeMethod('setPrivateScreen', {'on': on});
 

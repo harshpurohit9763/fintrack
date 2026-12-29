@@ -8,19 +8,19 @@ FinTrack keeps everything on your phone. It has no internet permission, no accou
 
 ## What is stored
 
-Only what you type in: loans, expenses, income, bills, assets, money lent and your chats. It is kept in an encrypted database on your phone. The key is protected by Android.
+Only what you enter or choose to add: loans, expenses, income, bills, goals, assets, money lent, papers, statement entries and your chats. It is kept encrypted on your phone. The key is protected by Android.
 
 ## What it never reads
 
-FinTrack does not read your messages, emails, contacts, location or other apps.
+FinTrack does not read your messages, emails, contacts, location or other apps. It opens a statement, photo or file only when you pick it, and the phone's own camera app takes the photos.
 
 ## The AI
 
-If your phone can run it, the AI model works on the phone itself. Your questions are not sent anywhere.
+If your phone can run it, the AI model works on the phone itself. Your questions are not sent anywhere. In the Google Play version, Google Play delivers the model.
 
 ## Files you make
 
-Backups are encrypted with your passphrase. PDF and CSV files are not encrypted. They go only where you choose to save them.
+Backups and family files are encrypted with a password you choose. PDF, Excel and CSV files are not encrypted. They go only where you choose to save them.
 
 ## Permissions
 

@@ -235,6 +235,7 @@ The home loan ends in **October 2046**.
     test('loan names over their figures stay, general advice goes', () {
       const t = 'You owe **₹55,000**.\n\n* **Home loan:**\n  * Pending is ₹50,000.\n* **Car loan**\n  * Pending is ₹5,000.';
       expect(tidyReply('$t\n\n**Tip:** Spend less to save more.'), t.replaceAll('\n* **Car', '\n\n* **Car'));
+      expect(tidyReply('Pay the car loan to save ₹900.\n**Tip:** Paying it saves ₹900.'), 'Pay the car loan to save ₹900.');
       expect(tidyReply('Fine.\n**Tip:** Paying ₹500 more saves ₹900.'), contains('₹900'));
     });
 

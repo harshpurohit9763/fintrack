@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_name">FinTrack சுருக்கம்</string>
+    <string name="widget_about">இன்னும் எவ்வளவு செலவழிக்கலாம், அடுத்து என்ன கெடு, விரைவாகச் செலவு சேர்க்கும் வழி</string>
+    <string name="widget_old">இந்த மாதத்தைப் பார்க்க FinTrack-ஐத் திறங்கள்</string>
+    <string name="quick_title">விரைவாகச் சேர்</string>
+    <string name="widget_emi">EMI</string>
+    <string name="widget_spend">செலவு</string>
+    <string name="widget_left">மீதம்</string>
+    <string name="widget_sample_label">தாராளமாகச் செலவழிக்க</string>
+    <string name="widget_empty">FinTrack அமைப்புகளில் விட்ஜெட்டை இயக்குங்கள்</string>
+    <string name="shortcut_expense">செலவு சேர்</string>
+    <string name="shortcut_income">வருமானம் சேர்</string>
+</resources>

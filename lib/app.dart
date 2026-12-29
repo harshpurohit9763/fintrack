@@ -1,14 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:get/get.dart';
 
 import 'controllers/finance_store.dart';
+import 'controllers/prefs.dart';
 import 'controllers/settings_controller.dart';
 import 'core/constants/app_strings.dart';
+import 'core/lang.dart';
 import 'core/theme/app_theme.dart';
 import 'core/widgets/controls.dart';
 import 'core/widgets/display.dart';
 import 'core/widgets/surfaces.dart';
 import 'ui/shell.dart';
+import 'ui/welcome_page.dart';
 
 class FinTrackApp extends StatelessWidget {
   const FinTrackApp({super.key});
@@ -19,12 +23,38 @@ class FinTrackApp extends StatelessWidget {
     return Obx(() => GetMaterialApp(
           title: AppStrings.app,
           debugShowCheckedModeBanner: false,
+          locale: Lang.locale,
+          supportedLocales: Lang.locales,
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
           theme: AppTheme.light,
           darkTheme: AppTheme.dark,
           themeMode: settings.themeMode,
-          home: const Shell(),
+          home: const _Home(),
           builder: (context, child) => _Gate(child: child!),
         ));
+  }
+}
+
+class _Home extends StatefulWidget {
+  const _Home();
+
+  @override
+  State<_Home> createState() => _HomeState();
+}
+
+class _HomeState extends State<_Home> {
+  /// Deleting the last item must not bring the welcome back.
+  bool _inside = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final store = Get.find<FinanceStore>();
+    return Obx(() {
+      store.version.value;
+      if (!store.ready.value) return const SizedBox.shrink();
+      _inside = _inside || !store.needsWelcome;
+      return _inside ? const Shell() : const WelcomePage();
+    });
   }
 }
 
@@ -76,7 +106,7 @@ class BrokenPart extends StatelessWidget {
   const BrokenPart({super.key});
 
   @override
-  Widget build(BuildContext context) => const Directionality(
+  Widget build(BuildContext context) => Directionality(
         textDirection: TextDirection.ltr,
         child: Padding(padding: AppDimens.card, child: Text(AppStrings.errorTitle)),
       );

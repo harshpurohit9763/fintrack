@@ -152,7 +152,7 @@ class _AppFieldState extends State<AppField> {
         padding: const EdgeInsets.symmetric(horizontal: AppDimens.md),
         child: Row(children: [
           if (w.money) ...[
-            Text('₹', style: context.t.amount.copyWith(color: context.c.inkSoft)),
+            Text(Fmt.sign, style: context.t.amount.copyWith(color: context.c.inkSoft)),
             const SizedBox(width: AppDimens.xs),
           ],
           Expanded(
@@ -278,7 +278,7 @@ class AppSelect<T> extends StatelessWidget {
     this.icon,
     this.error,
     this.hint,
-    this.empty = AppStrings.choose,
+    this.empty,
   });
   final String label;
   final T? value;
@@ -289,12 +289,12 @@ class AppSelect<T> extends StatelessWidget {
   final String? error, hint;
 
   /// Shown while nothing is chosen.
-  final String empty;
+  final String? empty;
 
   @override
   Widget build(BuildContext context) => _TapField(
         label: label,
-        text: value == null ? empty : text(value as T),
+        text: value == null ? empty ?? AppStrings.choose : text(value as T),
         icon: Icons.expand_more_rounded,
         error: error,
         hint: hint,

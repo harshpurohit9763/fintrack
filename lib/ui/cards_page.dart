@@ -133,7 +133,7 @@ class CardPage extends StatelessWidget {
               label: AppStrings.payBill,
               icon: Icons.check_rounded,
               onTap: () => openCardPayment(v)),
-          const SectionTitle(AppStrings.payments),
+          SectionTitle(AppStrings.payments),
           Neu(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               if (v.payments.isEmpty) Text(AppStrings.nothingYet, style: context.t.body),
@@ -149,7 +149,7 @@ class CardPage extends StatelessWidget {
                 ),
             ]),
           ),
-          const SectionTitle(AppStrings.purchases),
+          SectionTitle(AppStrings.purchases),
           Neu(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               for (final e in v.purchases)

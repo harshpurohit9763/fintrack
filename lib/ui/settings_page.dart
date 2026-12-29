@@ -6,10 +6,12 @@ import 'package:get/get.dart';
 import '../controllers/chat_controller.dart';
 import '../controllers/finance_store.dart';
 import '../controllers/money_controller.dart';
+import '../controllers/prefs.dart';
 import '../controllers/pro_controller.dart';
 import '../controllers/settings_controller.dart';
 import '../core/constants/app_constants.dart';
 import '../core/constants/app_strings.dart';
+import '../core/lang.dart';
 import '../core/theme/app_icons.dart';
 import '../core/theme/app_theme.dart';
 import '../core/utils/format.dart';
@@ -17,12 +19,15 @@ import '../core/widgets/controls.dart';
 import '../core/widgets/display.dart';
 import '../core/widgets/overlays.dart';
 import '../core/widgets/surfaces.dart';
+import '../domain/pro_feature.dart';
 import 'about_page.dart';
 import 'categories_page.dart';
+import 'family_page.dart';
 import 'pro_page.dart';
 import 'recurring_sheet.dart';
 import 'shell.dart';
 import 'split_page.dart';
+import 'statement_page.dart';
 import 'year_page.dart';
 
 class SettingsPage extends StatelessWidget {
@@ -37,16 +42,14 @@ class SettingsPage extends StatelessWidget {
     return Obx(() {
       store.version.value;
       return AppPage(title: AppStrings.settings, children: [
-        if (ProController.to.sells) ...[
-          Neu(
+        Neu(
             child: ListRow(
                 icon: Icons.workspace_premium_rounded,
-                title: AppStrings.pro,
-                subtitle: ProController.to.isPro ? AppStrings.proActive : AppStrings.proTitle,
+                title: AppStrings.yourPlan,
+                subtitle: ProController.to.planLabel,
                 onTap: () => Get.to(() => const ProPage())),
           ),
           const SizedBox(height: AppDimens.lg),
-        ],
         Text(AppStrings.appearance, style: context.t.heading),
         const SizedBox(height: AppDimens.sm),
         AppSegmented<ThemeMode>(
@@ -58,7 +61,41 @@ class SettingsPage extends StatelessWidget {
                   ThemeMode.dark => AppStrings.darkMode,
                 },
             onChanged: s.setTheme),
-        const SectionTitle(AppStrings.savings),
+        SectionTitle(AppStrings.languageAndCurrency),
+        Neu(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            ListRow(
+                icon: Icons.translate_rounded,
+                title: AppStrings.language,
+                subtitle: s.language == Lang.phone
+                    ? '${AppStrings.phoneLanguage}, ${Lang.all[Lang.code]}'
+                    : Lang.all[Lang.code]!,
+                onTap: pickLanguage),
+            ListRow(
+                icon: Icons.currency_exchange_rounded,
+                title: AppStrings.currency,
+                subtitle: '${Fmt.currency}, ${AppStrings.currencyHint}',
+                onTap: () async {
+                  final c = await AppOverlay.pick(
+                      title: AppStrings.currency,
+                      options: Fmt.currencies.keys.toList(),
+                      label: (c) => switch (Fmt.currencies[c]!.sign.trim()) {
+                            final sign when sign != c => '$c ($sign)',
+                            _ => c,
+                          },
+                      selected: Fmt.currency);
+                  if (c != null) s.setCurrency(c);
+                }),
+            if (!Lang.isEnglish) ...[
+              Text(AppStrings.chatLanguageHint, style: context.t.caption),
+              if (!Lang.prints) ...[
+                const SizedBox(height: AppDimens.xs),
+                Text(AppStrings.pdfEnglish, style: context.t.caption),
+              ],
+            ],
+          ]),
+        ),
+        SectionTitle(AppStrings.savings),
         Neu(
           child: Column(children: [
             ListRow(
@@ -84,7 +121,7 @@ class SettingsPage extends StatelessWidget {
           ]),
         ),
         if (store.recurrings.isNotEmpty) ...[
-          const SectionTitle(AppStrings.repeating),
+          SectionTitle(AppStrings.repeating),
           Neu(
             child: Column(children: [
               for (final r in store.recurrings)
@@ -101,7 +138,7 @@ class SettingsPage extends StatelessWidget {
             ]),
           ),
         ],
-        const SectionTitle(AppStrings.reminders),
+        SectionTitle(AppStrings.reminders),
         Neu(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             ListRow(
@@ -124,7 +161,7 @@ class SettingsPage extends StatelessWidget {
             Text(AppStrings.batteryHint, style: context.t.caption),
           ]),
         ),
-        const SectionTitle(AppStrings.privacy),
+        SectionTitle(AppStrings.privacy),
         Neu(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             AppSwitchRow(
@@ -148,29 +185,52 @@ class SettingsPage extends StatelessWidget {
             Text(AppStrings.offline, style: context.t.caption),
           ]),
         ),
-        const SectionTitle(AppStrings.data),
+        SectionTitle(AppStrings.data),
         Neu(
           child: Column(children: [
             ListRow(
                 icon: Icons.lock_rounded,
                 title: AppStrings.backup,
                 subtitle: AppStrings.backupHint,
-                onTap: () => AppOverlay.sheet(
-                    title: AppStrings.backup, child: const _PassphraseForm())),
+                onTap: openBackupSheet),
+            ListRow(
+                icon: Icons.notifications_active_rounded,
+                title: AppStrings.backupRemindLabel,
+                subtitle: '${AppStrings.backupEveryLabel(store.backupEvery)}. '
+                    '${AppStrings.lastBackupOn(store.lastBackup == null ? null : Fmt.day(store.lastBackup!))}',
+                onTap: () async {
+                  final n = await AppOverlay.pick<int>(
+                      title: AppStrings.backupRemindLabel,
+                      options: AppConstants.backupChoices,
+                      label: AppStrings.backupEveryLabel,
+                      selected: store.backupEvery);
+                  if (n != null) s.setBackupEvery(n);
+                }),
             ListRow(
                 icon: Icons.restore_rounded,
                 title: AppStrings.restore,
-                onTap: () async {
-                  final file = await s.pickBackup();
-                  if (file != null) {
-                    AppOverlay.sheet(
-                        title: AppStrings.restore, child: _PassphraseForm(file: file));
-                  }
-                }),
+                onTap: openRestore),
             ListRow(
                 icon: Icons.summarize_rounded,
                 title: AppStrings.yearSummary,
                 onTap: () => Get.to(() => const YearPage())),
+            ListRow(
+                icon: Icons.family_restroom_rounded,
+                title: AppStrings.family,
+                subtitle: AppStrings.familyHint,
+                onTap: () => Get.to(() => const FamilyPage())),
+            ListRow(
+                icon: Icons.account_balance_rounded,
+                title: AppStrings.statementsLabel,
+                subtitle: AppStrings.statementsHint,
+                onTap: () => Get.to(() => const StatementsPage())),
+            ListRow(
+                icon: Icons.grid_on_rounded,
+                title: AppStrings.exportExcel,
+                subtitle: AppStrings.exportExcelHint,
+                onTap: () async {
+                  if (await allowPro(ProFeature.reports)) s.exportExcel();
+                }),
             ListRow(
                 icon: Icons.table_chart_rounded,
                 title: AppStrings.exportCsv,
@@ -180,11 +240,11 @@ class SettingsPage extends StatelessWidget {
               ListRow(
                   icon: Icons.memory_rounded,
                   title: AppStrings.addModel,
-                  subtitle: AppStrings.modelMissingBody,
+                  subtitle: AppStrings.modelMissingBody(chat.size.value, chat.delivers.value),
                   onTap: () {
                     Get.back();
                     Shell.tab.value = Shell.chatTab;
-                    chat.importModel();
+                    chat.delivers.value ? chat.fetchModel() : chat.importModel();
                   }),
             if (chat.state.value == AiState.idle)
               ListRow(
@@ -238,6 +298,27 @@ class _TargetEditorState extends State<_TargetEditor> {
               Navigator.pop(context);
             }),
       ]);
+}
+
+/// Asks for the backup password and saves the file.
+Future<void> openBackupSheet() => AppOverlay.sheet(
+    title: AppStrings.backup, child: const _PassphraseForm());
+
+Future<void> pickLanguage() async {
+  final s = Get.find<SettingsController>();
+  final code = await AppOverlay.pick(
+      title: AppStrings.language,
+      options: [Lang.phone, ...Lang.all.keys],
+      label: (c) => Lang.all[c] ?? AppStrings.phoneLanguage,
+      selected: s.language);
+  if (code != null) await s.setLanguage(code);
+}
+
+Future<void> openRestore() async {
+  final file = await Get.find<SettingsController>().pickBackup();
+  if (file != null) {
+    await AppOverlay.sheet(title: AppStrings.restore, child: _PassphraseForm(file: file));
+  }
 }
 
 /// Makes a backup, or restores [file] when one is given.

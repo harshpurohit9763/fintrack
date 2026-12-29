@@ -12,16 +12,16 @@ import '../core/widgets/overlays.dart';
 class RemindField extends StatelessWidget {
   const RemindField(
       {super.key,
-      this.label = AppStrings.remindMe,
+      this.label,
       required this.selected,
       required this.onToggle});
-  final String label;
+  final String? label;
   final Set<int> selected;
   final ValueChanged<int> onToggle;
 
   @override
   Widget build(BuildContext context) => FieldShell(
-        label: label,
+        label: label ?? AppStrings.remindMe,
         child: Wrap(spacing: AppDimens.sm, runSpacing: AppDimens.sm, children: [
           for (final d in AppConstants.reminderChoices)
             AppChoiceChip(
@@ -69,17 +69,17 @@ class RepeatFields extends StatelessWidget {
 
 /// Save, and Delete below it when editing. Closes the sheet on success.
 class FormButtons extends StatelessWidget {
-  const FormButtons({super.key, required this.save, this.onSaved, this.delete, this.label = AppStrings.save, this.deleteLabel = AppStrings.delete});
+  const FormButtons({super.key, required this.save, this.onSaved, this.delete, this.label, this.deleteLabel});
   final Future<bool> Function() save;
   final Future<bool> Function()? delete;
   final VoidCallback? onSaved;
-  final String label, deleteLabel;
+  final String? label, deleteLabel;
 
   @override
   Widget build(BuildContext context) =>
       Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         AppButton(
-            label: label,
+            label: label ?? AppStrings.save,
             onTap: () async {
               if (!await save()) return;
               Get.back();
@@ -88,7 +88,7 @@ class FormButtons extends StatelessWidget {
         if (delete != null) ...[
           const SizedBox(height: AppDimens.md),
           AppButton(
-              label: deleteLabel,
+              label: deleteLabel ?? AppStrings.delete,
               kind: ButtonKind.soft,
               onTap: () async {
                 if (await delete!()) Get.back();

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import '../controllers/finance_store.dart';
+import '../controllers/prefs.dart';
 import '../core/constants/app_constants.dart';
 import '../core/constants/app_strings.dart';
 import '../core/utils/dates.dart';
@@ -8,7 +9,7 @@ import '../core/utils/format.dart';
 import '../domain/card_bill.dart';
 import '../domain/enums.dart';
 
-enum ReminderKind { emi, bill, card, iou, income, prepay }
+enum ReminderKind { emi, bill, card, iou, income, prepay, paper, backup }
 
 /// What a reminder is about. Travels with the notification as text.
 class ReminderTarget {
@@ -125,6 +126,24 @@ List<Reminder> planReminders(FinanceStore store, DateTime now, int hour) {
         ReminderTarget(ReminderKind.income, e.id),
         AppStrings.incomeReminderBody(Fmt.money(e.amount)),
         (d) => AppStrings.incomeReminder(store.expectedName(e), d));
+  }
+  for (final p in store.papers) {
+    final due = p.paper.expiresOn;
+    if (due == null) continue;
+    add(
+        due,
+        FinanceStore.parseDays(p.paper.reminderDays),
+        ReminderTarget(ReminderKind.paper, p.paper.id),
+        AppStrings.paperReminderBody(Fmt.day(due)),
+        (d) => AppStrings.paperReminder(p.paper.name, d));
+  }
+  if (store.backupDue case var due?) {
+    // Late already: once a week on the same weekday until it is made.
+    while (!DateTime(due.year, due.month, due.day, hour).isAfter(now)) {
+      due = due.add(const Duration(days: AppConstants.backupNagDays));
+    }
+    add(due, const [0], const ReminderTarget(ReminderKind.backup, 0),
+        AppStrings.backupReminderBody, (_) => AppStrings.backupReminder);
   }
   out.sort((a, b) => a.at.compareTo(b.at));
   return out.take(AppConstants.maxScheduledReminders).toList();

@@ -12,6 +12,7 @@ import 'controllers/loan_controller.dart';
 import 'controllers/money_controller.dart';
 import 'controllers/pro_controller.dart';
 import 'controllers/settings_controller.dart';
+import 'core/lang.dart';
 import 'data/database.dart';
 import 'data/open_database.dart';
 import 'data/repository.dart';
@@ -35,6 +36,7 @@ Future<void> main() async {
     await registerServices(await openAppDatabase());
   } catch (e) {
     debugPrint('Startup failed: $e');
+    await Lang.use(Lang.resolve(null));
     runApp(StartupFailedApp(keyMissing: e is KeyMissingException));
     return;
   }

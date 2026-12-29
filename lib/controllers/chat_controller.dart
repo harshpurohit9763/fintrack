@@ -25,6 +25,7 @@ import '../services/form_reader.dart';
 import '../services/plain_answers.dart';
 import '../services/platform_service.dart';
 import 'finance_store.dart';
+import 'prefs.dart';
 import 'pro_controller.dart';
 import 'settings_controller.dart';
 
@@ -55,6 +56,12 @@ class ChatController extends GetxController with WidgetsBindingObserver {
   final threads = <ChatThread>[].obs;
   final partial = ''.obs;
   final modelFile = AppConstants.modelFile.obs;
+
+  /// The model here, or the one this phone could run.
+  final size = AiSize.full.obs;
+
+  /// Google Play brings the model on a tap.
+  final delivers = false.obs;
   final input = TextEditingController();
   final scroll = ScrollController();
   int? _thread;
@@ -100,23 +107,38 @@ class ChatController extends GetxController with WidgetsBindingObserver {
   }
 
   Future<void> check() async {
-    if (!await platform.supportsAi()) {
+    final fit = await platform.aiFit();
+    if (fit == null) {
       state.value = AiState.unsupported;
-    } else {
-      modelFile.value = await platform.modelName() ?? AppConstants.modelFile;
-      state.value = await platform.modelPath() == null ? AiState.missing : AiState.idle;
+      return;
     }
+    delivers.value = await platform.deliversModel();
+    modelFile.value = await platform.modelName() ?? AppConstants.modelFile;
+    final path = await platform.modelPath();
+    final bytes = path == null ? null : await platform.sizeOf(path);
+    size.value = bytes == null
+        ? fit
+        : bytes > AppConstants.smallModelMost
+            ? AiSize.full
+            : AiSize.small;
+    state.value = path == null ? AiState.missing : AiState.idle;
   }
 
-  Future<void> importModel() async {
+  Future<void> importModel() => _bring(platform.importModel, AppStrings.modelFailed);
+  Future<void> fetchModel() => _bring(platform.fetchModel, AppStrings.modelNotFetched);
+
+  Future<void> _bring(
+      Future<bool> Function(void Function(double)) how, String failure) async {
     progress.value = 0;
     state.value = AiState.copying;
     try {
-      if (await settings.outside(() => platform.importModel((p) => progress.value = p))) {
+      if (await settings.outside(() => how((p) => progress.value = p))) {
         AppOverlay.toast(AppStrings.modelAdded);
+      } else if (delivers.value) {
+        AppOverlay.toast(failure, tone: ToastTone.bad);
       }
     } catch (_) {
-      AppOverlay.toast(AppStrings.modelFailed, tone: ToastTone.bad);
+      AppOverlay.toast(failure, tone: ToastTone.bad);
     }
     await check();
   }
@@ -245,7 +267,12 @@ class ChatController extends GetxController with WidgetsBindingObserver {
       _toEnd();
       return;
     }
-    final spent = !plain && !ProController.to.isPro && _answersToday >= AppConstants.freeAnswersADay;
+    if (!plain && size.value == AiSize.small) {
+      await _keep(text, mine: true);
+      await _answerSmall(text);
+      return;
+    }
+    final spent = !plain && !ProController.to.isPro && store.answersToday >= AppConstants.freeAnswersADay;
     if (plain || spent) {
       await _keep(text, mine: true);
       final r = _plainly.answer(text);
@@ -290,7 +317,7 @@ class ChatController extends GetxController with WidgetsBindingObserver {
         await ai.stop();
         partial.value = '';
         state.value = AiState.idle;
-        await _show(own);
+        await (own.drafts.isEmpty && own.forms.isEmpty ? _answer(own) : _show(own));
         return;
       }
       // A chart just above is not drawn again.
@@ -310,7 +337,7 @@ class ChatController extends GetxController with WidgetsBindingObserver {
               blocks: blocks.values.toList(),
               next: _followUps(looked.isEmpty ? AppStrings.prompts : looked.last.next)));
       // One that failed is not counted.
-      await _repo.setSetting('aiAnswers', '${Fmt.iso(store.now)} ${_answersToday + 1}');
+      await _repo.setSetting('aiAnswers', '${Fmt.iso(store.now)} ${store.answersToday + 1}');
     } catch (e) {
       debugPrint('Chat failed: $e');
       await ai.unload();
@@ -318,13 +345,38 @@ class ChatController extends GetxController with WidgetsBindingObserver {
       state.value = AiState.idle;
       final r = _plainly.answer(text);
       r == null
-          ? messages.add(const ChatMessage(AppStrings.chatFailed, failed: true))
+          ? messages.add(ChatMessage(AppStrings.chatFailed, failed: true))
           : await _answer(r);
     } finally {
       partial.value = '';
       if (busy) state.value = AiState.idle;
       _toEnd();
     }
+  }
+
+  /// The app answers. The model only finds which question was meant.
+  Future<void> _answerSmall(String text) async {
+    var r = _plainly.answer(text);
+    if (r == null) {
+      state.value = ai.loaded ? AiState.answering : AiState.loading;
+      _toEnd();
+      try {
+        final path = await platform.modelPath();
+        if (path != null) {
+          if (!ai.loaded) await ai.load(path, size: AiSize.small);
+          state.value = AiState.answering;
+          final i = await ai.pick(text, PlainAnswers.known);
+          if (i != null) r = _plainly.answer(PlainAnswers.known[i]);
+        }
+      } catch (e) {
+        debugPrint('Small model failed: $e');
+        await ai.unload();
+      } finally {
+        state.value = AiState.idle;
+      }
+    }
+    await _answer(r ??
+        ToolResult(const {}, next: AppStrings.prompts, said: AppStrings.plainUnknown));
   }
 
   Future<void> stop() async {
@@ -338,10 +390,6 @@ class ChatController extends GetxController with WidgetsBindingObserver {
     _toEnd();
   }
 
-  int get _answersToday {
-    final kept = (store.settings['aiAnswers'] ?? '').split(' ');
-    return kept.first == Fmt.iso(store.now) ? int.tryParse(kept.last) ?? 0 : 0;
-  }
 
   Future<void> report(ChatMessage m) => settings.outside(() => platform.email(
       AppConstants.supportEmail, AppStrings.reportSubject, AppStrings.reportBody(m.text)));
@@ -540,7 +588,7 @@ class ChatController extends GetxController with WidgetsBindingObserver {
           extra: ReplyExtra(
               next: left > 0
                   ? const []
-                  : _followUps(const [AppStrings.askSafe, AppStrings.askOverspent])));
+                  : _followUps([AppStrings.askSafe, AppStrings.askOverspent])));
       _toEnd();
     } finally {
       _saving = false;

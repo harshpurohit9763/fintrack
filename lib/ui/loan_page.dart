@@ -18,6 +18,7 @@ import '../domain/pro_feature.dart';
 import '../domain/loan_engine.dart';
 import 'loan_event_sheet.dart';
 import 'loan_form_page.dart';
+import 'papers_page.dart';
 import 'prepay_form.dart';
 import 'pro_page.dart';
 import 'switch_page.dart';
@@ -35,36 +36,21 @@ class _LoanPageState extends State<LoanPage> {
   int? _year;
 
   Future<void> _more(LoanView v) async {
-    final pick = await AppOverlay.pick<String>(
-      title: v.loan.name,
-      options: const [
-        AppStrings.correct,
-        AppStrings.switchTitle,
-        AppStrings.exportPdf,
-        AppStrings.editLoan,
-        AppStrings.delete,
-      ],
-      label: (s) => s,
-      icon: (s) => switch (s) {
-        AppStrings.correct => Icons.balance_rounded,
-        AppStrings.switchTitle => Icons.compare_arrows_rounded,
-        AppStrings.exportPdf => Icons.picture_as_pdf_rounded,
-        AppStrings.editLoan => Icons.edit_rounded,
-        _ => Icons.delete_rounded,
-      },
-    );
-    switch (pick) {
-      case AppStrings.correct:
-        openLoanEventSheet(v, LoanEventType.correction);
-      case AppStrings.switchTitle:
-        openSwitchPage(v.loan.id);
-      case AppStrings.exportPdf:
+    final all = <(String, IconData, Future<void>? Function())>[
+      (AppStrings.correct, Icons.balance_rounded,
+          () => openLoanEventSheet(v, LoanEventType.correction)),
+      (AppStrings.switchTitle, Icons.compare_arrows_rounded, () => openSwitchPage(v.loan.id)),
+      (AppStrings.exportPdf, Icons.picture_as_pdf_rounded, () async {
         if (await allowPro(ProFeature.reports)) Get.find<SettingsController>().exportLoanPdf(v);
-      case AppStrings.editLoan:
-        Get.to(() => LoanFormPage(editing: v));
-      case AppStrings.delete:
+      }),
+      (AppStrings.editLoan, Icons.edit_rounded, () => Get.to(() => LoanFormPage(editing: v))),
+      (AppStrings.delete, Icons.delete_rounded, () async {
         if (await _loans.delete(v)) Get.back();
-    }
+      }),
+    ];
+    final pick = await AppOverlay.pick(
+        title: v.loan.name, options: all, label: (x) => x.$1, icon: (x) => x.$2);
+    pick?.$3();
   }
 
   @override
@@ -130,7 +116,7 @@ class _LoanPageState extends State<LoanPage> {
               ]),
             ],
             if (!s.closed || v.prepays.isNotEmpty) ...[
-              const SectionTitle(AppStrings.repeatPrepay),
+              SectionTitle(AppStrings.repeatPrepay),
               RepeatPrepaySection(v),
             ],
             const SizedBox(height: AppDimens.lg),
@@ -153,8 +139,14 @@ class _LoanPageState extends State<LoanPage> {
                   Fact(AppStrings.topUpOn, _store.loan(v.loan.parentId!)?.loan.name ?? ''),
               ]),
             ),
+            const SizedBox(height: AppDimens.lg),
+            Neu(
+              child: PapersRow(
+                  [for (final p in _store.papers) if (p.paper.loanId == v.loan.id) p],
+                  onTap: () => Get.to(() => PapersPage(loanId: v.loan.id))),
+            ),
             if (years.length > 1) ...[
-              const SectionTitle(AppStrings.balanceCurve),
+              SectionTitle(AppStrings.balanceCurve),
               Neu(
                 child: Column(children: [
                   BalanceChart([
@@ -174,13 +166,13 @@ class _LoanPageState extends State<LoanPage> {
               ),
             ],
             if (years.isNotEmpty) ...[
-              const SectionTitle(AppStrings.schedule),
+              SectionTitle(AppStrings.schedule),
               _YearPicker(
                   years: years, value: year, onChanged: (y) => setState(() => _year = y)),
               const SizedBox(height: AppDimens.md),
               _YearCard(v, year),
             ],
-            const SectionTitle(AppStrings.history),
+            SectionTitle(AppStrings.history),
             _History(v),
           ],
         );

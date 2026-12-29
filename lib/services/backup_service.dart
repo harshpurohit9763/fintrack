@@ -34,6 +34,9 @@ class BackupService {
     await repo.restore(json['tables'] as Map<String, dynamic>, schema: json['schema'] as int);
   }
 
+  Future<Uint8List> sealText(String text, String pass) => Isolate.run(() => seal(text, pass));
+  Future<String> openText(Uint8List file, String pass) => Isolate.run(() => open(file, pass));
+
   static Future<SecretKey> _key(String pass, List<int> salt) => Pbkdf2(
         macAlgorithm: Hmac.sha256(),
         iterations: AppConstants.backupIterations,

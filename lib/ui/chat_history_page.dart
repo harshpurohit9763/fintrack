@@ -75,7 +75,7 @@ class _ChatHistoryPageState extends State<ChatHistoryPage> {
                     onTap: _picked.isEmpty ? null : _delete),
             children: [
               if (all.isEmpty)
-                const EmptyState(
+                EmptyState(
                     icon: Icons.forum_rounded,
                     title: AppStrings.noChats,
                     body: AppStrings.noChatsBody)

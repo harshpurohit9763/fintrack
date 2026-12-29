@@ -19,7 +19,10 @@ import 'entry_sheet.dart';
 import 'expected_page.dart';
 import 'iou_page.dart';
 import 'loan_page.dart';
+import 'goals_page.dart';
+import 'statement_page.dart';
 import 'year_page.dart';
+import 'yearly_page.dart';
 
 class MoneyTab extends StatefulWidget {
   const MoneyTab({super.key});
@@ -88,7 +91,7 @@ class _MoneyTabState extends State<MoneyTab> {
               const _Accounts(),
             ] else ...[
               if (s.buckets.isNotEmpty) _Breakdown(s),
-              const SectionTitle(AppStrings.trend),
+              SectionTitle(AppStrings.trend),
               Neu(
                 child: Column(children: [
                   InOutChart(_m.trend),
@@ -105,7 +108,7 @@ class _MoneyTabState extends State<MoneyTab> {
               ),
               const SizedBox(height: AppDimens.lg),
               const _Accounts(),
-              const SectionTitle(AppStrings.entries),
+              SectionTitle(AppStrings.entries),
               AppSegmented<MoneyFilter>(
                   options: MoneyFilter.values,
                   value: _m.filter.value,
@@ -170,6 +173,24 @@ class _Accounts extends StatelessWidget {
               onTap: () => Get.to(() => const BillsPage()),
             ),
             ListRow(
+              icon: Icons.event_repeat_rounded,
+              title: AppStrings.yearlyCosts,
+              subtitle: store.yearlyCosts.isEmpty ? null : AppStrings.setAsideMonthly,
+              trailing: store.yearlyCosts.isEmpty
+                  ? null
+                  : MoneyText(Fmt.money(store.yearlyPerMonth), EntryKind.expense),
+              onTap: () => Get.to(() => const YearlyPage()),
+            ),
+            ListRow(
+              icon: Icons.flag_rounded,
+              title: AppStrings.goals,
+              subtitle: store.goals.isEmpty ? AppStrings.goalsHint : AppStrings.savedInGoals,
+              trailing: store.goals.isEmpty
+                  ? null
+                  : Text(Fmt.money(store.goalsSaved), style: context.t.amount),
+              onTap: () => Get.to(() => const GoalsPage()),
+            ),
+            ListRow(
               icon: Icons.event_available_rounded,
               title: AppStrings.expectedIncome,
               subtitle: store.expected.isEmpty
@@ -202,6 +223,12 @@ class _Accounts extends StatelessWidget {
                   ? null
                   : Text(Fmt.money(people.abs()), style: context.t.amount),
               onTap: () => Get.to(() => const IouPage()),
+            ),
+            ListRow(
+              icon: Icons.account_balance_rounded,
+              title: AppStrings.statementsLabel,
+              subtitle: AppStrings.statementsHint,
+              onTap: () => Get.to(() => const StatementsPage()),
             ),
             ListRow(
               icon: Icons.summarize_rounded,

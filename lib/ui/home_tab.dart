@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../controllers/finance_store.dart';
+import '../controllers/prefs.dart';
 import '../controllers/settings_controller.dart';
 import '../core/constants/app_strings.dart';
 import '../core/theme/app_icons.dart';
@@ -14,6 +15,7 @@ import '../core/widgets/surfaces.dart';
 import '../domain/enums.dart';
 import '../domain/income_split.dart';
 import 'cards_page.dart';
+import 'debt_free_page.dart';
 import 'entry_sheet.dart';
 import 'expected_page.dart';
 import 'loan_form_page.dart';
@@ -133,6 +135,20 @@ class HomeTab extends StatelessWidget {
               ]),
             ),
           ],
+          if (store.backupDue?.isAfter(store.now) == false) ...[
+            const SizedBox(height: AppDimens.lg),
+            Neu(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Text(AppStrings.backupReminder, style: context.t.strong),
+                Text(AppStrings.backupReminderBody, style: context.t.caption),
+                const SizedBox(height: AppDimens.sm),
+                AppButton(
+                    label: AppStrings.createBackup,
+                    kind: ButtonKind.soft,
+                    onTap: openBackupSheet),
+              ]),
+            ),
+          ],
           if ((store.activeLoans.isNotEmpty ||
                   store.recurrings.isNotEmpty ||
                   store.cards.isNotEmpty) &&
@@ -148,7 +164,7 @@ class HomeTab extends StatelessWidget {
             ),
           ],
           if (store.toConfirm.isNotEmpty || store.prepaysDue.isNotEmpty) ...[
-            const SectionTitle(AppStrings.confirmTitle),
+            SectionTitle(AppStrings.confirmTitle),
             for (final r in store.toConfirm) RecurringCard(r),
             for (final (l, p) in store.prepaysDue) RepeatPrepayCard(l, p, named: true),
           ],
@@ -165,7 +181,7 @@ class HomeTab extends StatelessWidget {
                 style: context.t.caption),
           ],
           if (store.cardsDue.isNotEmpty) ...[
-            const SectionTitle(AppStrings.cardBillDue),
+            SectionTitle(AppStrings.cardBillDue),
             for (final c in store.cardsDue)
               Padding(
                 padding: const EdgeInsets.only(bottom: AppDimens.md),
@@ -173,7 +189,7 @@ class HomeTab extends StatelessWidget {
               ),
           ],
           if (store.comingUp.isNotEmpty || store.prepaysSoon.isNotEmpty) ...[
-            const SectionTitle(AppStrings.comingUp),
+            SectionTitle(AppStrings.comingUp),
             for (final r in store.comingUp) RecurringCard(r),
             for (final (l, p) in store.prepaysSoon) RepeatPrepayCard(l, p, named: true),
           ],
@@ -181,13 +197,24 @@ class HomeTab extends StatelessWidget {
             SectionTitle(AppStrings.nextDue,
                 action: AppStrings.seeAll, onAction: () => Shell.tab.value = 1),
             DueCard(due.$1),
+            if (store.debtFree.ends case final ends?) ...[
+              const SizedBox(height: AppDimens.lg),
+              Neu(
+                child: ListRow(
+                    icon: Icons.celebration_rounded,
+                    title: AppStrings.debtFree,
+                    subtitle:
+                        '${Fmt.month(ends)}, ${AppStrings.timeLeft(Fmt.months(monthsBetween(store.now, ends)))}',
+                    onTap: () => Get.to(() => const DebtFreePage())),
+              ),
+            ],
           ],
           if (insights.isNotEmpty) ...[
-            const SectionTitle(AppStrings.insights),
+            SectionTitle(AppStrings.insights),
             InsightList(insights),
           ],
           if (store.totalOwned != 0 || store.totalDebt != 0) ...[
-            const SectionTitle(AppStrings.netWorth),
+            SectionTitle(AppStrings.netWorth),
             Neu(
               onTap: () => Shell.tab.value = 3,
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

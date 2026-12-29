@@ -72,7 +72,7 @@ void main() {
   setUp(() async {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
         const MethodChannel(AppConstants.channel),
-        (c) async => c.method == 'supportsAi' ? true : c.method == 'modelPath' ? '/m' : null);
+        (c) async => c.method == 'aiFit' ? 'full' : c.method == 'modelPath' ? '/m' : null);
     db = AppDatabase(NativeDatabase.memory());
     repo = Repository(db);
     store = FinanceStore(repo, clock: () => now)..onInit();
@@ -113,6 +113,21 @@ void main() {
           categoryId: store.categories.firstWhere((c) => c.icon == icon && c.kind == k).id,
           date: on,
           note: ''));
+
+  test('prepay or invest is told in the words of the app, not as advice from the AI', () async {
+    await addLoan();
+    ai
+      ..tool = 'prepay_or_invest'
+      ..args = {'amount': 10000, 'every_month': true}
+      ..reply = 'Investing is better for you.';
+    await chat.send('I have some spare cash, what now?');
+    final m = chat.messages.last;
+    expect(ai.asked, hasLength(1));
+    expect(m.text, isNot(contains('better for you.')));
+    expect(m.text, contains(AppStrings.sureOrNot));
+    expect(m.extra.blocks, hasLength(1));
+    expect(m.extra.next, isNotEmpty);
+  });
 
   group('rules', () {
     List<SplitRule> rules() => SplitRule.decode(chat.messages.last.extra.forms.single.rules);

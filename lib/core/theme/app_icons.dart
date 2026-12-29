@@ -62,6 +62,15 @@ abstract final class AppIcons {
         AssetType.other => Icons.work_rounded,
       };
 
+  static IconData paper(PaperKind k) => switch (k) {
+        PaperKind.loan => Icons.account_balance_rounded,
+        PaperKind.insurance => Icons.shield_rounded,
+        PaperKind.warranty => Icons.verified_rounded,
+        PaperKind.bill => Icons.receipt_long_rounded,
+        PaperKind.identity => Icons.badge_rounded,
+        PaperKind.other => Icons.description_rounded,
+      };
+
   static IconData status(EmiStatus s) => switch (s) {
         EmiStatus.paid || EmiStatus.paidLate => Icons.check_rounded,
         EmiStatus.overdue => Icons.priority_high_rounded,

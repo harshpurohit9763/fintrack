@@ -9,6 +9,8 @@ import '../core/utils/format.dart';
 import '../core/widgets/controls.dart';
 import '../core/widgets/display.dart';
 import '../core/widgets/surfaces.dart';
+import 'debt_free_page.dart';
+import 'invest_page.dart';
 import 'loan_form_page.dart';
 import 'loan_page.dart';
 import 'planner_page.dart';
@@ -47,6 +49,10 @@ class LoansTab extends StatelessWidget {
             ),
           if (active.isNotEmpty) ...[
             const SizedBox(height: AppDimens.lg),
+            Neu(
+                onTap: () => Get.to(() => const DebtFreePage()),
+                child: DebtFreeSummary(store.debtFree)),
+            const SizedBox(height: AppDimens.lg),
             AppButton(
                 label: AppStrings.planner,
                 icon: Icons.fast_forward_rounded,
@@ -58,11 +64,17 @@ class LoansTab extends StatelessWidget {
                 icon: Icons.compare_arrows_rounded,
                 kind: ButtonKind.soft,
                 onTap: openSwitchPage),
+            const SizedBox(height: AppDimens.md),
+            AppButton(
+                label: AppStrings.investTitle,
+                icon: Icons.balance_rounded,
+                kind: ButtonKind.soft,
+                onTap: openInvestPage),
           ],
           const SizedBox(height: AppDimens.lg),
           for (final l in active) _LoanCard(l),
           if (closed.isNotEmpty) ...[
-            const SectionTitle(AppStrings.closedLoans),
+            SectionTitle(AppStrings.closedLoans),
             for (final l in closed) _LoanCard(l),
           ],
         ],

@@ -51,6 +51,10 @@ Map<String, String> widgetSummary(FinanceStore store, String theme) {
     'emi': Fmt.money(m.emi),
     'spent': Fmt.money(m.spend),
     'left': Fmt.money(math.max(0, m.saved)),
+    'emiLabel': AppStrings.emi,
+    'spentLabel': AppStrings.spent,
+    'leftLabel': AppStrings.savedLabel,
+    'old': AppStrings.widgetOld,
     if (whole > 0) 'emiPart': part(m.emi),
     if (whole > 0) 'outPart': part(m.out),
     if (next != null)

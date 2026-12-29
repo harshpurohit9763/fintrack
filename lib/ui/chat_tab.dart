@@ -30,7 +30,7 @@ class ChatTab extends StatelessWidget {
       store.version.value;
       switch (chat.state.value) {
         case AiState.checking:
-          return const TabPage(title: AppStrings.chat, children: []);
+          return TabPage(title: AppStrings.chat, children: []);
         case AiState.copying:
           return _setup(context, store, [
             Glass(
@@ -52,7 +52,7 @@ class ChatTab extends StatelessWidget {
         title: AppStrings.chat,
         children: [
           ...top,
-          const SectionTitle(AppStrings.insights),
+          SectionTitle(AppStrings.insights),
           store.insights.isEmpty
               ? Text(AppStrings.noInsights, style: context.t.body)
               : InsightList(store.insights),
@@ -140,18 +140,20 @@ class _Conversation extends StatelessWidget {
           const SizedBox(height: AppDimens.lg),
           for (final p in AppStrings.prompts) _Question(p, chat),
           // Store users have no model file to pick.
-          if (chat.state.value == AiState.missing && !AppConstants.sells) ...[
+          if (chat.state.value == AiState.missing &&
+              (chat.delivers.value || !AppConstants.sells)) ...[
             const SizedBox(height: AppDimens.md),
             Neu(
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Text(AppStrings.modelMissing, style: context.t.strong),
-                Text(AppStrings.modelMissingBody, style: context.t.caption),
+                Text(AppStrings.modelMissingBody(chat.size.value, chat.delivers.value),
+                    style: context.t.caption),
                 const SizedBox(height: AppDimens.sm),
                 AppButton(
-                    label: AppStrings.chooseFile,
+                    label: chat.delivers.value ? AppStrings.getModel : AppStrings.chooseFile,
                     icon: Icons.memory_rounded,
                     kind: ButtonKind.soft,
-                    onTap: chat.importModel),
+                    onTap: chat.delivers.value ? chat.fetchModel : chat.importModel),
               ]),
             ),
           ],

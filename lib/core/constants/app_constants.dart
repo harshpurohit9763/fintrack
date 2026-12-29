@@ -23,6 +23,18 @@ abstract final class AppConstants {
   static const projectionYears = 3;
   static const projectionChoices = [3, 5, 10];
 
+  // Papers. The limit keeps a backup small enough to make and to restore.
+  static const papersMostBytes = 60000000;
+  static const defaultPaperReminders = '15,3';
+
+  // Backup reminder, in months. Zero is off.
+  static const backupChoices = [0, 1, 3, 6];
+  static const backupEvery = 1, backupNagDays = 7;
+
+  // Goals and yearly costs
+  static const emergencyMonths = [3, 6, 9, 12];
+  static const yearlyFrom = 3;
+
   // Insights
   static const comparisonMonths = 3;
   static const spikeRatio = 1.25;
@@ -34,6 +46,8 @@ abstract final class AppConstants {
   // Entry help
   static const suggestionCount = 4;
   static const duplicateWindowDays = 7;
+  static const familyMonths = 13;
+  static const statementNearDays = 3, statementBillDays = 12, statementExpectedDays = 20;
   static const upcomingBillDays = 7;
   static const billAverageOf = 3;
   static const repeatChoices = [1, 2, 3, 6, 12];
@@ -55,6 +69,9 @@ abstract final class AppConstants {
   static const prepayEvery = [1, 3, 6, 12];
   static const maxStepUp = 50.0;
 
+  // Prepay or invest: only where the fields start, never advice
+  static const investReturn = 10.0, investTax = 12.5;
+
   // Loan switch
   static const switchCharges = 1000000;
   static const switchBetterBy = 0.5;
@@ -73,6 +90,7 @@ abstract final class AppConstants {
   static const proPlans = [proYearly, proMonthly, proLifetime];
   static const proKeyName = 'fintrack_pro';
   static const freeLoans = 1, freeCards = 1, freeAnswersADay = 5;
+  static const freePapers = 3, freeStatements = 1;
 
   /// How long a subscription is trusted while Google Play cannot be reached.
   static const proGraceDays = 35;
@@ -88,7 +106,8 @@ abstract final class AppConstants {
 
   // Offline AI
   static const modelFile = 'gemma-4-E2B-it.litertlm';
-  static const aiContextTokens = 4096;
+  static const aiContextTokens = 4096, aiSmallTokens = 1024, aiPickTokens = 8;
+  static const smallModelMost = 1200000000;
   static const aiMaxOutput = 900;
   static const aiHistoryMessages = 4;
   static const aiHistoryChars = 260;

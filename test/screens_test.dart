@@ -1,5 +1,7 @@
 // Opens every screen, sheet and dialog in both themes on a small phone with
 // large text. Any overflow or build error fails the test.
+import 'dart:convert';
+
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:fintrack/app.dart';
@@ -10,12 +12,14 @@ import 'package:fintrack/controllers/finance_store.dart';
 import 'package:fintrack/controllers/iou_controller.dart';
 import 'package:fintrack/controllers/loan_controller.dart';
 import 'package:fintrack/controllers/money_controller.dart';
+import 'package:fintrack/controllers/prefs.dart';
 import 'package:fintrack/controllers/settings_controller.dart';
 import 'package:fintrack/core/constants/app_constants.dart';
 import 'package:fintrack/core/constants/app_strings.dart';
+import 'package:fintrack/core/lang.dart';
 import 'package:fintrack/core/utils/dates.dart';
 import 'package:fintrack/core/widgets/overlays.dart';
-import 'package:fintrack/data/database.dart';
+import 'package:fintrack/data/database.dart' hide PaperPage;
 import 'package:fintrack/data/repository.dart';
 import 'package:fintrack/domain/enums.dart';
 import 'package:fintrack/domain/income_split.dart';
@@ -49,7 +53,17 @@ import 'package:fintrack/ui/shell.dart';
 import 'package:fintrack/ui/split_page.dart';
 import 'package:fintrack/ui/year_page.dart';
 import 'package:fintrack/ui/about_page.dart';
+import 'package:fintrack/domain/pro_feature.dart';
+import 'package:fintrack/services/family_share.dart';
+import 'package:fintrack/ui/debt_free_page.dart';
+import 'package:fintrack/ui/family_page.dart';
+import 'package:fintrack/ui/goals_page.dart';
+import 'package:fintrack/ui/invest_page.dart';
+import 'package:fintrack/ui/papers_page.dart';
 import 'package:fintrack/ui/pro_page.dart';
+import 'package:fintrack/ui/statement_page.dart';
+import 'package:fintrack/ui/welcome_page.dart';
+import 'package:fintrack/ui/yearly_page.dart';
 import 'package:fintrack/ui/switch_page.dart';
 import 'package:flutter/material.dart' hide Column;
 import 'package:flutter/services.dart';
@@ -79,8 +93,9 @@ void main() {
       await loader.load();
     }
   });
-  for (final theme in ['light', 'dark']) {
-    testWidgets('every screen, $theme', (t) async {
+  for (final (theme, language) in [('light', 'en'), ('dark', 'en'), ('light', 'hi'), ('light', 'ta'), ('light', 'de')]) {
+    testWidgets('every screen, $theme, $language', (t) async {
+      addTearDown(() => Lang.use(Lang.english));
       t.view.physicalSize = const Size(360, 740);
       t.view.devicePixelRatio = 1;
       t.platformDispatcher.textScaleFactorTestValue = 1.3;
@@ -88,7 +103,15 @@ void main() {
       addTearDown(t.platformDispatcher.clearAllTestValues);
       t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
           const MethodChannel(AppConstants.channel),
-          (c) async => c.method == 'supportsAi' ? true : c.method == 'modelPath' ? '/m' : null);
+          (c) async => switch (c.method) {
+                'aiFit' => 'full',
+                'modelPath' => '/m',
+                'openFile' => Uint8List.fromList(utf8.encode('Date,Narration,Debit,Credit,Balance\n'
+                    '20/12/2026,UPI/DR/612345678901/A SHOP WITH A LONG NAME/YESB/x@ybl,450.00,,9550.00\n'
+                    '27/12/2026,DINNER,1450.50,,8099.50\n28/12/2026,ATM WDL,500.00,,7599.50\n'
+                    '29/12/2026,ODD ONE,100.00,,1.00\n')),
+                _ => null,
+              });
 
       t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
           const MethodChannel('app.fintrack/widget'), (c) async => null);
@@ -99,6 +122,7 @@ void main() {
         db = AppDatabase(NativeDatabase.memory());
         final repo = Repository(db);
         await repo.setSetting('theme', theme);
+        await repo.setSetting('language', language);
         await repo.saveLoan(
             LoansCompanion.insert(
                 name: 'Home loan',
@@ -172,6 +196,63 @@ void main() {
             nextDate: dateOf(2026, 12, 30),
             everyMonths: const Value(3),
             varies: const Value(true)));
+        await repo.saveGoal(
+            GoalsCompanion.insert(
+                name: '', kind: GoalKind.emergency, target: 0, months: const Value(6)),
+            opening: 5000000,
+            on: now);
+        await repo.saveGoal(
+            GoalsCompanion.insert(
+                name: 'A new phone for the whole family',
+                kind: GoalKind.saving,
+                target: 6000000,
+                byDate: Value(dateOf(2027, 6, 1))),
+            opening: 1000000,
+            on: now);
+        await repo.addRecurring(RecurringsCompanion.insert(
+            kind: EntryKind.expense,
+            amount: 1800000,
+            categoryId: 5,
+            note: 'Car insurance',
+            day: 9,
+            nextDate: dateOf(2027, 3, 9),
+            everyMonths: const Value(12)));
+        await repo.savePaper(
+            PapersCompanion.insert(
+                name: 'Sanction letter',
+                kind: PaperKind.loan,
+                loanId: const Value(1),
+                expiresOn: Value(dateOf(2026, 12, 1)),
+                reminderDays: const Value('7'),
+                note: 'In the blue folder'),
+            add: [
+              (
+                pdf: false,
+                bytes: base64Decode(
+                    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==')
+              )
+            ]);
+        await repo.saveStatement('Bank account, 1 Nov 2026 to 30 Nov 2026', now, []);
+        await repo.saveFamily(FamilyFilesCompanion.insert(
+            source: 'x',
+            person: 'Asha',
+            madeOn: dateOf(2026, 12, 20),
+            data: FamilyShare(
+                source: 'x',
+                person: 'Asha',
+                madeOn: dateOf(2026, 12, 20),
+                owned: 900000000,
+                otherDebt: 100000,
+                months: const {'2026-12': (9000000, 4000000)},
+                loans: [
+                  FamilyLoan(
+                      name: 'Our flat',
+                      lender: 'Bank with a long name',
+                      principal: 500000000,
+                      start: dateOf(2025, 12, 5),
+                      left: 480000000,
+                      rate: 9)
+                ]).encode()));
         await repo.saveIou(IousCompanion.insert(
             kind: IouKind.lent,
             person: 'Ravi',
@@ -272,7 +353,8 @@ void main() {
       Shell.tab.value = 0;
       await t.pumpWidget(const FinTrackApp());
       await settle();
-      expect(find.text(AppStrings.confirmTitle), findsOneWidget);
+      await t.scrollUntilVisible(find.text(AppStrings.confirmTitle), 200,
+          scrollable: find.byType(Scrollable).hitTestable().first);
       for (var i = 0; i < 5; i++) {
         Shell.tab.value = i;
         await scan();
@@ -295,6 +377,15 @@ void main() {
         const ChatHistoryPage(),
         const SwitchPage(),
         const ProPage(),
+        const ProPage(ProFeature.family),
+        const GoalsPage(),
+        const DebtFreePage(),
+        const YearlyPage(),
+        const InvestPage(),
+        const PapersPage(),
+        const PaperPage(1),
+        const StatementsPage(),
+        const FamilyPage(),
         const AboutPage(),
         const PrivacyPage(),
         const LicencesPage(),
@@ -303,6 +394,38 @@ void main() {
         await scan();
         await back();
       }
+      Get.to(() => const StatementsPage());
+      await settle();
+      await t.runAsync(() async {
+        await t.tap(find.text(AppStrings.chooseStatement));
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+      });
+      await scan();
+      expect(find.text(AppStrings.saveLines(1)), findsOneWidget);
+      await t.scrollUntilVisible(find.text('Dinner'), -300,
+          scrollable: find
+              .descendant(of: find.byType(StatementsPage), matching: find.byType(Scrollable))
+              .first);
+      await t.tap(find.text('Dinner'));
+      await scan();
+      expect(find.text(AppStrings.whatToDo), findsOneWidget);
+      await back();
+      await back();
+      for (final open in [
+        () => t.tap(find.text(AppStrings.getStarted)),
+        for (var i = 0; i < 4; i++) () => t.tap(find.text(AppStrings.goOn)),
+      ]) {
+        if (find.byType(WelcomePage).evaluate().isEmpty) {
+          Get.to(() => const WelcomePage());
+          await scan();
+        }
+        await open();
+        await scan();
+        await t.pump(const Duration(seconds: 3));
+        await settle();
+      }
+      expect(find.text(AppStrings.welcomeStart), findsOneWidget);
+      await back();
       Get.to(() => const PlannerPage());
       await settle();
       await t.tap(find.text(AppStrings.repeatingKind));
@@ -330,6 +453,12 @@ void main() {
         openRecurringSheet,
         () => openQuickSheet(unlock: () async => true),
         openSplitRule,
+        openGoalForm,
+        () => openGoalForm(editing: store.goals.first),
+        () => openGoal(store.goals.last.goal.id),
+        openPaperForm,
+        () => openPaperForm(editing: store.papers.first),
+        openBackupSheet,
         () => openSplitRule(store.splitRules.last),
         () => openCardSheet(store.cards.first.card),
         () => openCardPayment(store.cards.first),
@@ -352,6 +481,25 @@ void main() {
       expect(find.text(AppStrings.saved), findsOneWidget);
       await t.pump(const Duration(seconds: 4));
       await settle();
+
+      // Deleting everything does not bring the welcome back.
+      await t.runAsync(() async {
+        for (final l in store.loans.toList()) {
+          await store.repo.deleteLoan(l.loan.id);
+        }
+        for (final a in store.assets.toList()) {
+          await store.repo.deleteAsset(a.id);
+        }
+        for (final e in store.entries.toList()) {
+          await store.repo.deleteEntry(e.id);
+        }
+        while (!store.needsWelcome) {
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+        }
+      });
+      await settle();
+      expect(find.byType(WelcomePage), findsNothing);
+      expect(find.byType(Shell), findsOneWidget);
 
       await t.pumpWidget(const SizedBox());
       Get.reset();

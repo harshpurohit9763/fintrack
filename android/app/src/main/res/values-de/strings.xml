@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_name">FinTrack-Übersicht</string>
+    <string name="widget_about">Was Sie noch ausgeben können, was als Nächstes fällig ist, und schnelles Hinzufügen einer Ausgabe</string>
+    <string name="widget_old">FinTrack öffnen, um diesen Monat zu sehen</string>
+    <string name="quick_title">Schnell hinzufügen</string>
+    <string name="widget_emi">Rate</string>
+    <string name="widget_spend">Ausgegeben</string>
+    <string name="widget_left">Übrig</string>
+    <string name="widget_sample_label">Frei verfügbar</string>
+    <string name="widget_empty">Widget in den FinTrack-Einstellungen einschalten</string>
+    <string name="shortcut_expense">Neue Ausgabe</string>
+    <string name="shortcut_income">Neues Einkommen</string>
+</resources>

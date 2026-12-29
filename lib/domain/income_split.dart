@@ -101,6 +101,7 @@ class IncomeSplit {
     required this.otherSpent,
     required this.otherDue,
     required this.days,
+    this.toGoals = 0,
   });
   final int income;
   final List<RuleUse> uses;
@@ -109,9 +110,18 @@ class IncomeSplit {
   /// Days left in the month, today included.
   final int days;
 
+  /// Put into savings goals this month, below zero when more came out.
+  final int toGoals;
+
+  /// Goals are filled from the shares kept aside first. Only what is more
+  /// than those comes out of guilt-free money. Money taken out is free again.
+  int get goalsOver => toGoals < 0
+      ? toGoals
+      : math.max(0, toGoals - uses.where((u) => u.rule.keptAside).fold(0, (s, u) => s + u.left));
+
   int get share => income - uses.fold(0, (s, u) => s + u.share);
   int get over => uses.fold(0, (s, u) => s + u.shortfall);
-  int get amount => share - otherSpent - otherDue - over;
+  int get amount => share - otherSpent - otherDue - over - goalsOver;
   int get perDay => amount <= 0 ? 0 : amount ~/ days;
 
   /// [spent] and [due] are by category; EMIs are given apart.
@@ -123,6 +133,7 @@ class IncomeSplit {
     required int emiSpent,
     required int emiDue,
     required int days,
+    int toGoals = 0,
   }) {
     int sum(Map<int, int> m, bool Function(int) test) =>
         m.entries.where((e) => test(e.key)).fold(0, (s, e) => s + e.value);
@@ -142,6 +153,7 @@ class IncomeSplit {
       otherSpent: sum(spent, (c) => !covered.contains(c)) + (emis ? 0 : emiSpent),
       otherDue: sum(due, (c) => !covered.contains(c)) + (emis ? 0 : emiDue),
       days: days,
+      toGoals: toGoals,
     );
   }
 

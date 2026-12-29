@@ -232,6 +232,93 @@ class Assets extends Table {
       integer().nullable().references(Loans, #id, onDelete: KeyAction.setNull)();
 }
 
+/// Money being saved up for something. What is in it is the sum of its moves.
+class Goals extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get name => text()();
+  TextColumn get kind => textEnum<GoalKind>()();
+
+  /// Zero while [months] decides it.
+  IntColumn get target => integer()();
+
+  /// For an emergency fund: how many months of usual costs it should cover.
+  IntColumn get months => integer().nullable()();
+  IntColumn get byDate => integer().map(const DateConverter()).nullable()();
+}
+
+/// Money put into a goal, or taken out when negative. Never spending: it is
+/// still the user's.
+class GoalMoves extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get goalId => integer().references(Goals, #id, onDelete: KeyAction.cascade)();
+  IntColumn get amount => integer()();
+  IntColumn get date => integer().map(const DateConverter())();
+
+  /// Saved before the app knew the goal, so not out of any month's income.
+  BoolColumn get opening => boolean().withDefault(const Constant(false))();
+}
+
+/// A loan paper, a warranty card, a policy. Its pages live in [PaperPages].
+class Papers extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get name => text()();
+  TextColumn get kind => textEnum<PaperKind>()();
+  IntColumn get loanId =>
+      integer().nullable().references(Loans, #id, onDelete: KeyAction.setNull)();
+  IntColumn get assetId =>
+      integer().nullable().references(Assets, #id, onDelete: KeyAction.setNull)();
+  IntColumn get expiresOn => integer().map(const DateConverter()).nullable()();
+  TextColumn get reminderDays => text().withDefault(const Constant(''))();
+  TextColumn get note => text()();
+}
+
+/// One photo or PDF file, inside the encrypted database like everything else.
+class PaperPages extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get paperId => integer().references(Papers, #id, onDelete: KeyAction.cascade)();
+  BoolColumn get pdf => boolean()();
+  BlobColumn get bytes => blob()();
+}
+
+/// One bank statement that was read.
+class Statements extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get name => text()();
+  IntColumn get importedOn => integer().map(const DateConverter())();
+}
+
+/// Every statement line the user has decided about, so the same line in a
+/// later statement is recognised and never offered as new.
+class StatementRows extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get statementId =>
+      integer().references(Statements, #id, onDelete: KeyAction.cascade)();
+  TextColumn get print => text().unique()();
+  IntColumn get date => integer().map(const DateConverter())();
+
+  /// Money in is positive, money out negative.
+  IntColumn get amount => integer()();
+  TextColumn get narration => text()();
+  TextColumn get state => textEnum<StatementRowState>()();
+  IntColumn get entryId =>
+      integer().nullable().references(Entries, #id, onDelete: KeyAction.setNull)();
+
+  /// What else this line changed, as JSON, so it can be taken back.
+  TextColumn get undo => text().withDefault(const Constant(''))();
+}
+
+/// What a family member shared as a file. Only ever shown next to the user's
+/// own figures. A newer file from the same person replaces the old one.
+@DataClassName('FamilyFile')
+class FamilyFiles extends Table {
+  TextColumn get source => text()();
+  TextColumn get person => text()();
+  IntColumn get madeOn => integer().map(const DateConverter())();
+  TextColumn get data => text()();
+  @override
+  Set<Column> get primaryKey => {source};
+}
+
 class Settings extends Table {
   TextColumn get key => text()();
   TextColumn get value => text()();
@@ -255,6 +342,13 @@ class Settings extends Table {
   ChatThreads,
   ChatLines,
   Assets,
+  Goals,
+  GoalMoves,
+  Papers,
+  PaperPages,
+  Statements,
+  StatementRows,
+  FamilyFiles,
   Settings,
 ])
 class AppDatabase extends _$AppDatabase {
@@ -273,7 +367,7 @@ class AppDatabase extends _$AppDatabase {
       }));
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -312,6 +406,19 @@ class AppDatabase extends _$AppDatabase {
           if (from < 5) {
             await m.createTable(repeatPrepays);
             await m.addColumn(loanEvents, loanEvents.planId);
+          }
+          if (from < 6) {
+            for (final t in <TableInfo>[
+              goals,
+              goalMoves,
+              papers,
+              paperPages,
+              statements,
+              statementRows,
+              familyFiles,
+            ]) {
+              await m.createTable(t);
+            }
           }
         }),
         beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),

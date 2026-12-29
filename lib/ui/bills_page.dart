@@ -55,7 +55,7 @@ class BillsPage extends StatelessWidget {
           else
             _BillList(bills),
           if (fixed.isNotEmpty) ...[
-            const SectionTitle(AppStrings.regular),
+            SectionTitle(AppStrings.regular),
             _BillList(fixed),
           ],
         ],

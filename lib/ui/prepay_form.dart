@@ -128,9 +128,9 @@ class RepeatPrepayBody extends StatelessWidget {
 }
 
 class RepeatPrepayFields extends StatelessWidget {
-  const RepeatPrepayFields(this.f, {super.key, this.emptyText = AppStrings.fillPlan});
+  const RepeatPrepayFields(this.f, {super.key, this.emptyText});
   final RepeatPrepayForm f;
-  final String emptyText;
+  final String? emptyText;
 
   @override
   Widget build(BuildContext context) => Obx(() {
@@ -200,7 +200,7 @@ class RepeatPrepayFields extends StatelessWidget {
           Inset(
             padding: AppDimens.cardTight,
             child: o == null
-                ? Text(emptyText, style: context.t.body)
+                ? Text(emptyText ?? AppStrings.fillPlan, style: context.t.body)
                 : PrepayOutcome(o, chart: true),
           ),
           if (o != null && f.onTopOfOthers) ...[

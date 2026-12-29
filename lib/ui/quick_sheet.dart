@@ -106,7 +106,7 @@ class _QuickSheetState extends State<QuickSheet> {
             _store.version.value;
             final bills = _bills;
             return bills.isEmpty
-                ? const EmptyState(
+                ? EmptyState(
                     icon: Icons.receipt_long_rounded,
                     title: AppStrings.noneDue,
                     body: AppStrings.noneDueBody)

@@ -29,10 +29,21 @@ class ProController extends GetxController with WidgetsBindingObserver {
 
   /// The product that gives Pro, if any.
   final owned = RxnString();
+  /// Whether the subscription goes on by itself. Null when not known.
+  final renews = RxnBool();
+
+  /// A subscription still running next to a lifetime purchase.
+  final extraPlan = RxnString();
   final plans = <ProPlan>[].obs;
   final state = PlansState.loading.obs;
   final buying = false.obs;
   StreamSubscription? _sub;
+
+  String get planLabel => !sells
+      ? AppStrings.planOwn
+      : owned.value == null
+          ? AppStrings.planFree
+          : '${AppStrings.pro}, ${AppStrings.planName(owned.value!)}';
 
   bool get isPro => !sells || owned.value != null;
 
@@ -81,6 +92,10 @@ class ProController extends GetxController with WidgetsBindingObserver {
       final best = [AppConstants.proLifetime, AppConstants.proYearly, AppConstants.proMonthly]
           .firstWhereOrNull(ids.contains);
       owned.value = best;
+      renews.value = best == null ? null : shop.renews(best);
+      extraPlan.value = best != AppConstants.proLifetime
+          ? null
+          : ids.where((id) => id != best && shop.renews(id) != false).firstOrNull;
       await memory.write(best == null ? null : '$best ${Fmt.iso(today())}');
       return true;
     } catch (e) {
@@ -104,12 +119,20 @@ class ProController extends GetxController with WidgetsBindingObserver {
     if (buying.value) return;
     buying.value = true;
     try {
-      if (!await shop.buy(p)) _failed();
+      final from = owned.value;
+      final change = from != null && p.id != AppConstants.proLifetime;
+      if (!await shop.buy(p, replacing: change ? from : null)) _failed();
     } catch (e) {
       debugPrint('Could not start the purchase: $e');
       _failed();
     }
   }
+
+  /// What the user could change to from what they have.
+  List<ProPlan> get choices => [
+        for (final p in plans)
+          if (owned.value != AppConstants.proLifetime && p.id != owned.value) p
+      ];
 
   void _failed() {
     buying.value = false;
@@ -119,10 +142,15 @@ class ProController extends GetxController with WidgetsBindingObserver {
   Future<void> _onResult(BuyResult r) async {
     switch (r) {
       case BuyResult.bought:
+        final before = owned.value;
         await refreshOwned();
         final started = buying.value;
         buying.value = false;
-        if (started && isPro) AppOverlay.toast(AppStrings.proOn);
+        if (started && isPro) {
+          // A shorter plan only takes over once the paid time ends.
+          final waits = before == owned.value && before != null;
+          AppOverlay.toast(waits ? AppStrings.changeStarted : AppStrings.proOn);
+        }
       case BuyResult.pending:
         buying.value = false;
         AppOverlay.toast(AppStrings.buyPending, tone: ToastTone.info);
@@ -149,6 +177,8 @@ class ProController extends GetxController with WidgetsBindingObserver {
       switch (f) {
         ProFeature.loans => store.activeLoans.length < AppConstants.freeLoans,
         ProFeature.cards => store.cards.length < AppConstants.freeCards,
+        ProFeature.papers => store.papers.length < AppConstants.freePapers,
+        ProFeature.statements => store.statements.length < AppConstants.freeStatements,
         _ => false,
       };
 }

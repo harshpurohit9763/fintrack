@@ -50,3 +50,6 @@ app.*.map.json
 *.jks
 *.keystore
 /play.json
+
+# AI model parts for a Google Play bundle
+/android/ai_model_*/src/

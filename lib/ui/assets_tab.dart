@@ -16,6 +16,7 @@ import '../core/widgets/surfaces.dart';
 import '../data/database.dart';
 import '../domain/enums.dart';
 import '../domain/form_draft.dart';
+import 'papers_page.dart';
 import 'property_page.dart';
 
 class AssetsTab extends StatelessWidget {
@@ -36,8 +37,9 @@ class AssetsTab extends StatelessWidget {
               primary: true,
               onTap: () => openAssetSheet()),
         ],
-        children: assets.isEmpty
-            ? [
+        children: [
+          ...assets.isEmpty
+            ? <Widget>[
                 EmptyState(
                     icon: Icons.apartment_rounded,
                     title: AppStrings.noAssets,
@@ -65,6 +67,9 @@ class AssetsTab extends StatelessWidget {
                 const SizedBox(height: AppDimens.lg),
                 for (final x in assets) _AssetCard(a, x),
               ],
+          if (assets.isEmpty) const SizedBox(height: AppDimens.lg),
+          Neu(child: PapersRow(a.store.papers, onTap: () => Get.to(() => const PapersPage()))),
+        ],
       );
     });
   }

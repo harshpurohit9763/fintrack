@@ -220,6 +220,55 @@ void main() {
     await fresh.close();
   });
 
+  void version5(raw.Database db) {
+    for (final s in File('test/fixtures/schema_v5.sql').readAsStringSync().split(';\n')) {
+      if (s.trim().isNotEmpty) db.execute(s);
+    }
+    for (final s in [
+      "INSERT INTO categories (id,name,kind,icon,locked) VALUES (1,'Bills','expense','bills',1)",
+      rows[1],
+      "INSERT INTO loan_events (id,loan_id,type,date,amount,effect) VALUES (1,1,'prepayment',20600,10000000,'changeTenure')",
+      rows[3],
+      "INSERT INTO expected_incomes (id,amount,category_id,note,date) VALUES (1,500,1,'x',20830)",
+    ]) {
+      db.execute(s);
+    }
+    db.execute('PRAGMA user_version = 5');
+  }
+
+  Future<void> checkV5(Repository repo) async {
+    final store = FinanceStore(repo, clock: () => dateOf(2026, 12, 27))..onInit();
+    if (!store.ready.value) await store.ready.stream.first;
+    final l = store.loans.single;
+    expect((l.events.single.amount, l.events.single.planId), (10000000, null));
+    expect((l.prepays.length, l.forecast), (0, null));
+    expect(store.expected.length, 1);
+    store.onClose();
+  }
+
+  test('a version 5 database and backup keep everything', () async {
+    final db = AppDatabase(NativeDatabase.memory(setup: version5));
+    await checkV5(Repository(db));
+    expect(await db.customSelect('PRAGMA foreign_key_check').get(), isEmpty);
+    await db.close();
+
+    final v5 = raw.sqlite3.openInMemory();
+    version5(v5);
+    final tables = {
+      for (final t in v5.select("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"))
+        t['name'] as String: [
+          for (final r in v5.select('SELECT * FROM ${t['name']}')) Map<String, Object?>.from(r)
+        ]
+    };
+    v5.close();
+    final file =
+        await BackupService.seal(jsonEncode({'schema': 5, 'tables': tables}), 'correct horse');
+    final fresh = AppDatabase(NativeDatabase.memory());
+    await BackupService(Repository(fresh)).import(file, 'correct horse');
+    await checkV5(Repository(fresh));
+    await fresh.close();
+  });
+
   test('an upgraded database has the same schema as a new one', () async {
     Future<Map<String, Set<String>>> shape(AppDatabase db) async => {
           for (final t in db.allTables)
@@ -243,6 +292,9 @@ void main() {
     final four = AppDatabase(NativeDatabase.memory(setup: version4));
     expect(await shape(four), now);
     await four.close();
+    final five = AppDatabase(NativeDatabase.memory(setup: version5));
+    expect(await shape(five), now);
+    await five.close();
     await old.close();
     await fresh.close();
   });

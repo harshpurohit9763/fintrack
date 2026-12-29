@@ -18,6 +18,8 @@ import 'iou_page.dart';
 import 'loan_page.dart';
 import 'loans_tab.dart';
 import 'money_tab.dart';
+import 'papers_page.dart';
+import 'settings_page.dart';
 
 /// Tells a tab whether the nav bar is over it. The page below a Scaffold
 /// cannot see the keyboard by itself.
@@ -42,7 +44,7 @@ class Shell extends StatefulWidget {
 
 class _ShellState extends State<Shell> {
   static const _tabs = [HomeTab(), LoansTab(), MoneyTab(), AssetsTab(), ChatTab()];
-  static const _nav = [
+  static List<(IconData, String)> get _nav => [
     (Icons.grid_view_rounded, AppStrings.home),
     (Icons.account_balance_rounded, AppStrings.loans),
     (Icons.swap_vert_rounded, AppStrings.money),
@@ -67,6 +69,10 @@ class _ShellState extends State<Shell> {
           Get.to(() => const IouPage());
         case ReminderKind.income:
           Get.to(() => const ExpectedPage());
+        case ReminderKind.paper:
+          Get.to(() => const PapersPage());
+        case ReminderKind.backup:
+          Get.to(() => const SettingsPage());
         case ReminderKind.bill:
           Get.until((r) => r.isFirst);
           Shell.tab.value = 0;

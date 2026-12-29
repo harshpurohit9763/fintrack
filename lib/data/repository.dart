@@ -1,9 +1,52 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
 
 import '../core/utils/dates.dart';
 import '../domain/enums.dart';
 import '../domain/income_split.dart';
 import 'database.dart';
+
+/// What a line of a bank statement turns into.
+sealed class RowAction {
+  const RowAction();
+}
+
+class LeaveRow extends RowAction {
+  const LeaveRow();
+}
+
+class AddRow extends RowAction {
+  const AddRow(this.entry);
+  final EntriesCompanion entry;
+}
+
+class BillRow extends RowAction {
+  const BillRow(this.bill, this.next, this.amount, this.date);
+  final Recurring bill;
+  final DateTime next, date;
+  final int amount;
+}
+
+class ExpectedRow extends RowAction {
+  const ExpectedRow(this.income, this.amount, this.date);
+  final ExpectedIncome income;
+  final int amount;
+  final DateTime date;
+}
+
+class CardRow extends RowAction {
+  const CardRow(this.cardId, this.amount, this.date);
+  final int cardId, amount;
+  final DateTime date;
+}
+
+class PrepayRow extends RowAction {
+  const PrepayRow(this.plan, this.next, this.amount, this.date);
+  final RepeatPrepay plan;
+  final DateTime next, date;
+  final int amount;
+}
 
 /// The only class that writes to the database.
 class Repository {
@@ -116,6 +159,7 @@ class Repository {
         ..where((t) => t.loanId.equals(loanId) & t.number.equals(number)))
       .go();
 
+  Future<int> addEntry(EntriesCompanion c) => db.into(db.entries).insert(c);
   Future<void> saveEntry(EntriesCompanion c) => c.id.present
       ? (db.update(db.entries)..where((t) => t.id.equals(c.id.value))).write(c)
       : db.into(db.entries).insert(c);
@@ -154,7 +198,7 @@ class Repository {
       : db.into(db.cards).insert(c);
   Future<void> deleteCard(int id) =>
       (db.delete(db.cards)..where((t) => t.id.equals(id))).go();
-  Future<void> addCardPayment(int cardId, int amount, DateTime date) => db
+  Future<int> addCardPayment(int cardId, int amount, DateTime date) => db
       .into(db.cardPayments)
       .insert(CardPaymentsCompanion.insert(cardId: cardId, amount: amount, date: date));
   Future<void> deleteCardPayment(int id) =>
@@ -194,11 +238,12 @@ class Repository {
 
   /// Moves a repeating entry on, recording it first unless it was skipped.
   /// [keepAmount] makes a changed amount the usual one from now on.
-  Future<void> settleRecurring(Recurring r, DateTime next,
+  Future<int?> settleRecurring(Recurring r, DateTime next,
           {required bool record, int? amount, DateTime? date, bool keepAmount = false}) =>
       db.transaction(() async {
+        int? id;
         if (record) {
-          await db.into(db.entries).insert(EntriesCompanion.insert(
+          id = await addEntry(EntriesCompanion.insert(
               kind: r.kind,
               amount: amount ?? r.amount,
               categoryId: r.categoryId,
@@ -213,6 +258,7 @@ class Repository {
             .write(RecurringsCompanion(
                 nextDate: Value(next),
                 amount: keepAmount && amount != null ? Value(amount) : const Value.absent()));
+        return id;
       });
 
   Future<void> saveExpected(ExpectedIncomesCompanion c) => c.id.present
@@ -222,10 +268,10 @@ class Repository {
       (db.delete(db.expectedIncomes)..where((t) => t.id.equals(id))).go();
 
   /// Turns expected income into a real entry, once.
-  Future<void> receiveExpected(ExpectedIncome e, int amount, DateTime date) =>
+  Future<int?> receiveExpected(ExpectedIncome e, int amount, DateTime date) =>
       db.transaction(() async {
-        if (await deleteExpected(e.id) == 0) return;
-        await saveEntry(EntriesCompanion.insert(
+        if (await deleteExpected(e.id) == 0) return null;
+        return addEntry(EntriesCompanion.insert(
             kind: EntryKind.income,
             amount: amount,
             categoryId: e.categoryId,
@@ -261,6 +307,162 @@ class Repository {
   Future<void> deleteAsset(int id) =>
       (db.delete(db.assets)..where((t) => t.id.equals(id))).go();
 
+  Stream<List<Goal>> goals() => db.select(db.goals).watch();
+  Stream<List<GoalMove>> goalMoves() => (db.select(db.goalMoves)
+        ..orderBy([(t) => OrderingTerm.desc(t.date), (t) => OrderingTerm.desc(t.id)]))
+      .watch();
+
+  /// [opening] is what a new goal already holds.
+  Future<void> saveGoal(GoalsCompanion c, {int opening = 0, DateTime? on}) =>
+      db.transaction(() async {
+        if (c.id.present) {
+          await (db.update(db.goals)..where((t) => t.id.equals(c.id.value))).write(c);
+          return;
+        }
+        final id = await db.into(db.goals).insert(c);
+        if (opening > 0) {
+          await db.into(db.goalMoves).insert(GoalMovesCompanion.insert(
+              goalId: id, amount: opening, date: on!, opening: const Value(true)));
+        }
+      });
+  Future<void> deleteGoal(int id) => (db.delete(db.goals)..where((t) => t.id.equals(id))).go();
+  Future<void> moveGoal(int goalId, int amount, DateTime date) => db
+      .into(db.goalMoves)
+      .insert(GoalMovesCompanion.insert(goalId: goalId, amount: amount, date: date));
+  Future<void> deleteGoalMove(int id) =>
+      (db.delete(db.goalMoves)..where((t) => t.id.equals(id))).go();
+
+  Stream<List<Paper>> papers() =>
+      (db.select(db.papers)..orderBy([(t) => OrderingTerm.desc(t.id)])).watch();
+
+  /// Pages without their bytes, which are read only when shown.
+  Stream<List<({int id, int paperId, bool pdf})>> paperPages() {
+    final p = db.paperPages;
+    return (db.selectOnly(p)
+          ..addColumns([p.id, p.paperId, p.pdf])
+          ..orderBy([OrderingTerm(expression: p.id)]))
+        .map((r) => (id: r.read(p.id)!, paperId: r.read(p.paperId)!, pdf: r.read(p.pdf)!))
+        .watch();
+  }
+
+  Future<Uint8List?> paperBytes(int pageId) async =>
+      (await (db.select(db.paperPages)..where((t) => t.id.equals(pageId))).getSingleOrNull())
+          ?.bytes;
+  Future<int> paperBytesTotal() async =>
+      (await db.customSelect('SELECT coalesce(sum(length(bytes)), 0) AS n FROM paper_pages')
+              .getSingle())
+          .read<int>('n');
+
+  Future<void> savePaper(PapersCompanion c,
+          {List<({bool pdf, Uint8List bytes})> add = const [], Set<int> remove = const {}}) =>
+      db.transaction(() async {
+        final int id;
+        if (c.id.present) {
+          id = c.id.value;
+          await (db.update(db.papers)..where((t) => t.id.equals(id))).write(c);
+        } else {
+          id = await db.into(db.papers).insert(c);
+        }
+        await (db.delete(db.paperPages)..where((t) => t.id.isIn(remove))).go();
+        for (final p in add) {
+          await db.into(db.paperPages).insert(
+              PaperPagesCompanion.insert(paperId: id, pdf: p.pdf, bytes: p.bytes));
+        }
+      });
+  Future<void> deletePaper(int id) =>
+      (db.delete(db.papers)..where((t) => t.id.equals(id))).go();
+
+  Stream<List<Statement>> statements() =>
+      (db.select(db.statements)..orderBy([(t) => OrderingTerm.desc(t.id)])).watch();
+  Stream<List<StatementRow>> statementRows() => (db.select(db.statementRows)
+        ..orderBy([(t) => OrderingTerm(expression: t.id)]))
+      .watch();
+
+  /// Saves what was decided about a statement, all of it or nothing.
+  Future<void> saveStatement(
+          String name, DateTime on, List<(StatementRowsCompanion, RowAction)> rows) =>
+      db.transaction(() async {
+        final id = await db
+            .into(db.statements)
+            .insert(StatementsCompanion.insert(name: name, importedOn: on));
+        for (final (r, action) in rows) {
+          final (entry, undo) = await _apply(action);
+          // Left out before and changed now: the new decision stays.
+          await (db.delete(db.statementRows)..where((t) => t.print.equals(r.print.value))).go();
+          await db.into(db.statementRows).insert(r.copyWith(
+              statementId: Value(id),
+              entryId: Value(entry),
+              undo: Value(undo == null ? '' : jsonEncode(undo))));
+        }
+      });
+
+  Future<(int?, Map<String, Object?>?)> _apply(RowAction a) async {
+    switch (a) {
+      case LeaveRow():
+        return (null, null);
+      case AddRow(:final entry):
+        return (await addEntry(entry), null);
+      case BillRow(:final bill, :final next, :final amount, :final date):
+        return (
+          await settleRecurring(bill, next, record: true, amount: amount, date: date),
+          {'bill': bill.id, 'next': bill.nextDate.toIso8601String()}
+        );
+      case ExpectedRow(:final income, :final amount, :final date):
+        return (await receiveExpected(income, amount, date), {'expected': income.toJson()});
+      case CardRow(:final cardId, :final amount, :final date):
+        return (null, {'cardPayment': await addCardPayment(cardId, amount, date)});
+      case PrepayRow(:final plan, :final next, :final amount, :final date):
+        await settleRepeatPrepay(plan, next, amount: amount, date: date);
+        return (
+          null,
+          {'plan': plan.id, 'paid': date.toIso8601String(), 'next': plan.nextDate.toIso8601String()}
+        );
+    }
+  }
+
+  /// Takes back everything a statement added.
+  Future<void> undoStatement(int id) => db.transaction(() async {
+        final rows =
+            await (db.select(db.statementRows)..where((t) => t.statementId.equals(id))).get();
+        for (final r in rows.reversed) {
+          if (r.undo.isEmpty) continue;
+          final u = jsonDecode(r.undo) as Map<String, dynamic>;
+          DateTime day(String k) => DateTime.parse(u[k] as String).asDate;
+          if (u['bill'] case final int bill when r.entryId != null) {
+            await editRecurring(bill, RecurringsCompanion(nextDate: Value(day('next'))));
+          }
+          if (u['cardPayment'] case final int payment) await deleteCardPayment(payment);
+          if (u['expected'] case final Map<String, dynamic> e when r.entryId != null) {
+            await db.into(db.expectedIncomes).insert(ExpectedIncome.fromJson(e),
+                mode: InsertMode.insertOrIgnore);
+          }
+          if (u['plan'] case final int plan) {
+            final gone = await (db.delete(db.loanEvents)
+                  ..where((t) =>
+                      t.planId.equals(plan) &
+                      t.date.equalsValue(day('paid')) &
+                      t.amount.equals(-r.amount)))
+                .go();
+            if (gone > 0) {
+              await (db.update(db.repeatPrepays)..where((t) => t.id.equals(plan)))
+                  .write(RepeatPrepaysCompanion(nextDate: Value(day('next'))));
+            }
+          }
+        }
+        await (db.delete(db.entries)
+              ..where((t) => t.id.isIn(rows.map((r) => r.entryId).nonNulls)))
+            .go();
+        await (db.delete(db.statements)..where((t) => t.id.equals(id))).go();
+      });
+
+  Stream<List<FamilyFile>> family() => (db.select(db.familyFiles)
+        ..orderBy([(t) => OrderingTerm(expression: t.person)]))
+      .watch();
+  Future<void> saveFamily(FamilyFilesCompanion c) =>
+      db.into(db.familyFiles).insertOnConflictUpdate(c);
+  Future<void> deleteFamily(String source) =>
+      (db.delete(db.familyFiles)..where((t) => t.source.equals(source))).go();
+
   Future<void> setSetting(String key, String value) => db
       .into(db.settings)
       .insertOnConflictUpdate(SettingsCompanion.insert(key: key, value: value));
@@ -295,6 +497,13 @@ class Repository {
         db.expectedIncomes,
         db.chatThreads,
         db.chatLines,
+        db.goals,
+        db.goalMoves,
+        db.papers,
+        db.paperPages,
+        db.statements,
+        db.statementRows,
+        db.familyFiles,
         db.settings,
       ];
 
@@ -302,9 +511,14 @@ class Repository {
         for (final t in _tables)
           t.actualTableName: [
             for (final r in await db.customSelect('SELECT * FROM ${t.actualTableName}').get())
-              r.data
+              {for (final e in r.data.entries) e.key: _packed(e.value)}
           ],
       };
+
+  /// A backup is text, so photos travel as base64.
+  static Object? _packed(Object? v) => v is Uint8List ? base64Encode(v) : v;
+  static Object? _unpacked(GeneratedColumn c, Object? v) =>
+      v is String && c.type == DriftSqlType.blob ? base64Decode(v) : v;
 
   /// Makes every open screen read the database again.
   void refresh() => db.markTablesUpdated(_tables);
@@ -323,12 +537,12 @@ class Repository {
         for (final row in rows ?? const []) {
           final cols = [
             for (final c in t.$columns)
-              if (schema == db.schemaVersion || (row as Map).containsKey(c.name)) c.name
+              if (schema == db.schemaVersion || (row as Map).containsKey(c.name)) c
           ];
           await db.customInsert(
-            'INSERT INTO ${t.actualTableName} (${cols.join(',')}) '
+            'INSERT INTO ${t.actualTableName} (${cols.map((c) => c.name).join(',')}) '
             'VALUES (${List.filled(cols.length, '?').join(',')})',
-            variables: [for (final c in cols) Variable((row as Map)[c])],
+            variables: [for (final c in cols) Variable(_unpacked(c, (row as Map)[c.name]))],
           );
         }
       }

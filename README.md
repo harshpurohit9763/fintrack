@@ -6,7 +6,10 @@ own entries.
 
 - **Offline.** The app has no internet permission. Nothing leaves the phone.
 - **Encrypted.** Data sits in an encrypted database; the key is protected by Android.
-- **One source of truth.** Only what the user types in. No messages, email or other apps.
+- **One source of truth.** Only what the user types in or picks, such as a bank statement
+  file. No messages, email or other apps.
+- **10 languages, 27 currencies.** English, Hindi, Marathi, Gujarati, Bengali, Tamil,
+  Spanish, French, Portuguese and German. Words are in `assets/lang`, keyed by the English text.
 - **AI on the phone.** Gemma 4 E2B on phones with about 8 GB of memory. Other phones get
   the same questions answered by the app itself, without a model.
 

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_name">FinTrack सार</string>
+    <string name="widget_about">अब कितना खर्च कर सकते हैं, आगे क्या देना है, और खर्च झटपट जोड़ने का तरीका</string>
+    <string name="widget_old">यह महीना देखने के लिए FinTrack खोलें</string>
+    <string name="quick_title">झटपट जोड़ें</string>
+    <string name="widget_emi">EMI</string>
+    <string name="widget_spend">खर्च</string>
+    <string name="widget_left">बचा</string>
+    <string name="widget_sample_label">बेफ़िक्र खर्च के लिए</string>
+    <string name="widget_empty">FinTrack सेटिंग्स में विजेट चालू करें</string>
+    <string name="shortcut_expense">खर्च जोड़ें</string>
+    <string name="shortcut_income">आय जोड़ें</string>
+</resources>

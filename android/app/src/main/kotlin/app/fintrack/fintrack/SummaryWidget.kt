@@ -49,14 +49,14 @@ class SummaryWidget : AppWidgetProvider() {
             val day = text("day")
             // Last month's figures would be read as this month's.
             val message = when {
-                day.isEmpty() -> R.string.widget_empty
-                day.take(7) != today.take(7) -> R.string.widget_old
+                day.isEmpty() -> context.getString(R.string.widget_empty)
+                day.take(7) != today.take(7) -> text("old").ifEmpty { context.getString(R.string.widget_old) }
                 else -> null
             }
             show(R.id.message, message != null)
             show(R.id.content, message == null)
             if (message != null) {
-                v.setTextViewText(R.id.message, context.getString(message))
+                v.setTextViewText(R.id.message, message)
                 manager.updateAppWidget(id, v)
                 return
             }
@@ -73,6 +73,9 @@ class SummaryWidget : AppWidgetProvider() {
                 "emi" to R.id.emi, "spent" to R.id.spend, "left" to R.id.left,
                 "dueTitle" to R.id.due_title, "dueAmount" to R.id.due_amount,
             )) v.setTextViewText(view, text(key))
+            for ((key, view) in listOf(
+                "emiLabel" to R.id.emi_label, "spentLabel" to R.id.spend_label, "leftLabel" to R.id.left_label,
+            )) if (text(key).isNotEmpty()) v.setTextViewText(view, text(key))
             v.setProgressBar(R.id.flow, 1000, text("emiPart").toIntOrNull() ?: 0, false)
             v.setInt(R.id.flow, "setSecondaryProgress", text("outPart").toIntOrNull() ?: 0)
             v.setOnClickPendingIntent(R.id.quick_add, open(context, QuickActivity.intent(context)))

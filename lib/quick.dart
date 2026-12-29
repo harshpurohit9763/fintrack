@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:get/get.dart';
 
 import 'controllers/card_controller.dart';
@@ -9,6 +10,7 @@ import 'controllers/money_controller.dart';
 import 'controllers/prefs.dart';
 import 'core/constants/app_constants.dart';
 import 'core/constants/app_strings.dart';
+import 'core/lang.dart';
 import 'core/theme/app_theme.dart';
 import 'core/widgets/surfaces.dart';
 import 'data/open_database.dart';
@@ -70,7 +72,10 @@ class _QuickAppState extends State<QuickApp> {
   @override
   Widget build(BuildContext context) => GetMaterialApp(
         title: AppStrings.quickAdd,
-        debugShowCheckedModeBanner: false,
+          debugShowCheckedModeBanner: false,
+          locale: Lang.locale,
+          supportedLocales: Lang.locales,
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
         theme: AppTheme.light,
         darkTheme: AppTheme.dark,
         themeMode: Get.find<FinanceStore>().themeMode,
