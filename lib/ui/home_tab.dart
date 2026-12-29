@@ -18,6 +18,7 @@ import 'entry_sheet.dart';
 import 'expected_page.dart';
 import 'loan_form_page.dart';
 import 'loan_page.dart';
+import 'prepay_form.dart';
 import 'recurring_sheet.dart';
 import 'settings_page.dart';
 import 'shell.dart';
@@ -146,9 +147,10 @@ class HomeTab extends StatelessWidget {
               ]),
             ),
           ],
-          if (store.toConfirm.isNotEmpty) ...[
+          if (store.toConfirm.isNotEmpty || store.prepaysDue.isNotEmpty) ...[
             const SectionTitle(AppStrings.confirmTitle),
             for (final r in store.toConfirm) RecurringCard(r),
+            for (final (l, p) in store.prepaysDue) RepeatPrepayCard(l, p, named: true),
           ],
           if (store.expectedThisMonth.isNotEmpty) ...[
             SectionTitle(AppStrings.expectedIncome,
@@ -170,9 +172,10 @@ class HomeTab extends StatelessWidget {
                 child: CardSummary(c, onTap: () => Get.to(() => CardPage(c.card.id))),
               ),
           ],
-          if (store.comingUp.isNotEmpty) ...[
+          if (store.comingUp.isNotEmpty || store.prepaysSoon.isNotEmpty) ...[
             const SectionTitle(AppStrings.comingUp),
             for (final r in store.comingUp) RecurringCard(r),
+            for (final (l, p) in store.prepaysSoon) RepeatPrepayCard(l, p, named: true),
           ],
           if (due != null) ...[
             SectionTitle(AppStrings.nextDue,

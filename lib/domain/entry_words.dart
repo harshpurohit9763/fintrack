@@ -63,6 +63,7 @@ abstract final class EntryWords {
   ];
 
   static final emi = RegExp(r'\b(emis?|loan (payment|instal?lment))\b', caseSensitive: false);
+  static final loanFee = RegExp(r'\b(fees?|charges?|processing|stamp|file)\b', caseSensitive: false);
   static final cardBill = RegExp(
       r'\b(credit\s*card|card)\s+(bill|payment|dues?)\b|\bbill of\b.*\bcard\b',
       caseSensitive: false);

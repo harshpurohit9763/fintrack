@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/widgets.dart';
@@ -13,10 +14,14 @@ import '../data/repository.dart';
 import '../domain/entry_draft.dart';
 import '../domain/entry_words.dart';
 import '../domain/enums.dart';
+import '../domain/form_draft.dart';
+import '../domain/income_split.dart';
 import '../domain/reply.dart';
+import '../domain/tidy_reply.dart';
 import '../services/ai_service.dart';
 import '../services/entry_parser.dart';
 import '../services/finance_tools.dart';
+import '../services/form_reader.dart';
 import '../services/platform_service.dart';
 import 'finance_store.dart';
 import 'settings_controller.dart';
@@ -56,6 +61,10 @@ class ChatController extends GetxController with WidgetsBindingObserver {
 
   FinanceStore get store => ai.tools.store;
   EntryParser get parser => ai.tools.parser;
+  FormReader get reader => ai.tools.reader;
+
+  /// Opens a form in front of the chat. Set by the screen.
+  void Function(ChatMessage m, int i)? onForm;
   Repository get _repo => store.repo;
   bool get busy => state.value == AiState.loading || state.value == AiState.answering;
 
@@ -180,7 +189,9 @@ class ChatController extends GetxController with WidgetsBindingObserver {
 
   /// The last few messages, short, so "and what about 20,000?" makes sense.
   String get _recent {
-    final said = messages.where((m) => !m.failed && m.extra.drafts.isEmpty).toList();
+    final said = messages
+        .where((m) => !m.failed && m.extra.drafts.isEmpty && m.extra.forms.isEmpty)
+        .toList();
     final last = said.skip(said.length > AppConstants.aiHistoryMessages
         ? said.length - AppConstants.aiHistoryMessages
         : 0);
@@ -207,6 +218,19 @@ class ChatController extends GetxController with WidgetsBindingObserver {
       await addAll();
       return;
     }
+    final income = _typedIncome(text);
+    if (income != null || reader.wantsRules(text)) {
+      await _keep(text, mine: true);
+      await _show(ai.tools.suggestRules(income ?? _amountIn(text)));
+      return;
+    }
+    final (:forms, :rest) = reader.read(text);
+    if (forms.isNotEmpty) {
+      await _keep(text, mine: true);
+      await _show(ToolResult(const {},
+          forms: forms, drafts: parser.parse(rest), said: AppStrings.checkForms(forms.length)));
+      return;
+    }
     if (parser.looksLikeEntries(text)) {
       final found = parser.parse(text);
       await _keep(text, mine: true);
@@ -219,6 +243,10 @@ class ChatController extends GetxController with WidgetsBindingObserver {
     partial.value = '';
     _stopped = false;
     final looked = <ToolResult>[];
+    final before = [for (final m in messages) if (!m.mine && !m.failed) m];
+    final again = messages.any((m) => m.mine && m.text.toLowerCase() == text.toLowerCase());
+    final earlier = again ? const <String>[] : [for (final m in before) m.text];
+    final raw = StringBuffer();
     try {
       final recent = _recent;
       await _keep(text, mine: true);
@@ -234,29 +262,35 @@ class ChatController extends GetxController with WidgetsBindingObserver {
       state.value = AiState.answering;
       await for (final t in ai.ask(text, recent: recent, onLook: looked.add)) {
         // The app words the cards itself. The AI tends to say they are saved.
-        if (looked.every((l) => l.drafts.isEmpty)) partial.value += t;
+        if (looked.any((l) => l.said != null)) break;
+        raw.write(t);
+        partial.value = tidyReply('$raw', earlier: earlier);
         if (_stopped) break;
       }
       final reply = partial.value.trim();
+      final own = looked.where((l) => l.said != null).lastOrNull;
+      if (own != null) {
+        await ai.stop();
+        partial.value = '';
+        state.value = AiState.idle;
+        await _show(own);
+        return;
+      }
+      // A chart just above is not drawn again.
+      final drawn = {
+        if (!again)
+          for (final m in before)
+            for (final b in m.extra.blocks) jsonEncode(b.toJson())
+      };
       final blocks = <String, ReplyBlock>{
         for (final l in looked)
-          for (final b in l.blocks) '${b.runtimeType}${b.title}': b
+          for (final b in l.blocks)
+            if (!drawn.contains(jsonEncode(b.toJson()))) '${b.runtimeType}${b.title}': b
       };
-      final drafts = [
-        for (final l in looked) if (l.drafts.isNotEmpty) l.drafts
-      ].lastOrNull ?? const <EntryDraft>[];
-      await _keep(
-          drafts.isNotEmpty
-              ? AppStrings.checkCards(drafts.length)
-              : reply.isEmpty
-                  ? AppStrings.noAnswer
-                  : reply,
-          extra: drafts.isNotEmpty
-              ? ReplyExtra(drafts: drafts)
-              : ReplyExtra(
-                  blocks: blocks.values.toList(),
-                  next: _followUps(
-                      looked.isEmpty ? AppStrings.prompts : looked.last.next)));
+      await _keep(reply.isEmpty ? AppStrings.noAnswer : reply,
+          extra: ReplyExtra(
+              blocks: blocks.values.toList(),
+              next: _followUps(looked.isEmpty ? AppStrings.prompts : looked.last.next)));
     } catch (e) {
       debugPrint('Chat failed: $e');
       messages.add(const ChatMessage(AppStrings.chatFailed, failed: true));
@@ -273,6 +307,73 @@ class ChatController extends GetxController with WidgetsBindingObserver {
     await ai.stop();
   }
 
+  /// Adds the app's own answer, and opens its form when there is just one.
+  Future<void> _show(ToolResult r) async {
+    await _keep(r.said!, extra: ReplyExtra(drafts: r.drafts, forms: r.forms));
+    _toEnd();
+    if (r.forms.length == 1 && r.drafts.isEmpty && r.forms.single.kind != FormKind.rules) {
+      onForm?.call(messages.last, 0);
+    }
+  }
+
+  int? _amountIn(String text) => parser
+      .amounts(text)
+      .map((a) => a.$3)
+      .where((a) => a >= AppConstants.minIncome)
+      .firstOrNull;
+
+  /// The amount, when the last thing asked was the monthly income.
+  int? _typedIncome(String text) {
+    final last = messages.lastOrNull;
+    if (last == null || last.mine || last.text != AppStrings.askIncome) return null;
+    return reader.read(text).forms.any((f) => f.kind != FormKind.entry) ? null : _amountIn(text);
+  }
+
+  // Forms
+
+  Future<void> closeForm(ChatMessage m, int i, DraftState s) =>
+      _setForm(m, i, (d) => d.copyWith(state: s));
+
+  Future<void> changeRules(ChatMessage m, int i, List<SplitRule> rules) =>
+      _setForm(m, i, (d) => d.copyWith(rules: SplitRule.encode(rules)));
+
+  Future<void> _setForm(ChatMessage m, int i, FormDraft Function(FormDraft) change,
+          [Future<void> Function()? write]) =>
+      _inTurn(() async {
+        final now = _fresh(m), d = now.extra.forms[i];
+        if (!d.isOpen) return;
+        await _setExtra(
+            now, now.extra.copyWith(forms: [...now.extra.forms]..[i] = change(d)), write);
+      });
+
+  Future<void> useRules(ChatMessage m, int i) async {
+    final rules = SplitRule.decode(_fresh(m).extra.forms[i].rules);
+    if (store.splitRules.isNotEmpty &&
+        !await AppOverlay.confirm(
+            title: AppStrings.useRules,
+            body: AppStrings.replacesRules(store.splitRules.length),
+            action: AppStrings.useRules)) {
+      return;
+    }
+    await _setForm(m, i, (d) => d.copyWith(state: DraftState.added),
+        () => _repo.saveSplitRules(rules));
+    AppOverlay.toast(AppStrings.rulesSaved);
+  }
+
+  /// Turns a card into the form it should have been.
+  Future<void> toForm(ChatMessage m, int i, FormKind kind) async {
+    final d = _fresh(m).extra.drafts[i];
+    if (!d.isOpen) return;
+    await removeDraft(m, i);
+    await _show(ToolResult(const {}, said: AppStrings.checkForms(1), forms: [
+      FormDraft(kind,
+          name: d.note.isEmpty ? null : d.note,
+          amount: d.amount,
+          date: d.date,
+          refId: kind == FormKind.bill ? d.categoryId : null)
+    ]));
+  }
+
   // Entry cards
 
   /// Cards in this chat the user has not decided on.
@@ -284,7 +385,10 @@ class ChatController extends GetxController with WidgetsBindingObserver {
 
   Future<void> _setDrafts(ChatMessage m, List<EntryDraft> drafts,
       [Future<void> Function()? write]) async {
-    final extra = ReplyExtra(blocks: m.extra.blocks, next: m.extra.next, drafts: drafts);
+    await _setExtra(m, m.extra.copyWith(drafts: drafts), write);
+  }
+
+  Future<void> _setExtra(ChatMessage m, ReplyExtra extra, [Future<void> Function()? write]) async {
     await _repo.setChatExtra(m.id!, extra.encode(), write);
     final at = messages.indexWhere((x) => x.id == m.id);
     if (at >= 0) messages[at] = ChatMessage(m.text, id: m.id, mine: m.mine, extra: extra);

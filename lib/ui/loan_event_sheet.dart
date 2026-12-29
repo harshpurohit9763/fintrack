@@ -10,17 +10,46 @@ import '../core/widgets/controls.dart';
 import '../core/widgets/overlays.dart';
 import '../core/widgets/surfaces.dart';
 import '../domain/enums.dart';
+import 'prepay_form.dart';
 
 Future<void> openLoanEventSheet(LoanView v, LoanEventType type,
-        {int? amount, EmiEffect? effect}) =>
+        {int? amount,
+        double? rate,
+        DateTime? on,
+        EmiEffect? effect,
+        int? every,
+        bool repeating = false,
+        VoidCallback? onSaved}) =>
     AppOverlay.sheet(
       title: switch (type) {
         LoanEventType.rateChange => AppStrings.changeRoi,
         LoanEventType.prepayment => AppStrings.prepay,
         LoanEventType.correction => AppStrings.correct,
       },
-      child: GetBuilder<LoanEventForm>(
-        init: LoanEventForm(Get.find(), v, type, initial: amount, initialEffect: effect),
+      child: type == LoanEventType.prepayment
+          ? PrepayChoice(v,
+              amount: amount,
+              effect: effect,
+              every: every,
+              repeating: repeating,
+              on: on,
+              onSaved: onSaved)
+          : LoanEventBody(v, type, rate: rate, on: on, onSaved: onSaved),
+    );
+
+class LoanEventBody extends StatelessWidget {
+  const LoanEventBody(this.view, this.type, {super.key, this.amount, this.effect, this.rate, this.on, this.onSaved});
+  final LoanView view;
+  final LoanEventType type;
+  final int? amount;
+  final double? rate;
+  final DateTime? on;
+  final EmiEffect? effect;
+  final VoidCallback? onSaved;
+
+  @override
+  Widget build(BuildContext context) => GetBuilder<LoanEventForm>(
+        init: LoanEventForm(Get.find(), view, type, initial: amount, initialEffect: effect, initialRate: rate, on: on),
         global: false,
         builder: (f) => Obx(() {
           final e = f.errors;
@@ -76,12 +105,14 @@ Future<void> openLoanEventSheet(LoanView v, LoanEventType type,
             AppButton(
                 label: AppStrings.save,
                 onTap: () async {
-                  if (await f.save()) Get.back();
+                  if (!await f.save()) return;
+                  Get.back();
+                  onSaved?.call();
                 }),
           ]);
         }),
-      ),
-    );
+      );
+}
 
 class _EffectOption extends StatelessWidget {
   const _EffectOption(this.f, this.e);

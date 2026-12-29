@@ -4,6 +4,7 @@ import '../data/database.dart';
 import '../domain/entry_draft.dart';
 import '../domain/entry_words.dart';
 import '../domain/enums.dart';
+import '../domain/form_words.dart';
 import '../domain/loan_engine.dart';
 
 /// Reads entries out of a chat message, such as "50 train ticket yesterday,
@@ -81,7 +82,7 @@ class EntryParser {
   }
 
   /// Amounts in [s] with where they stand, dates and counts left out.
-  List<(int start, int end, int paise)> _amounts(String s) {
+  List<(int start, int end, int paise)> amounts(String s) {
     final hidden = s.replaceAllMapped(_date, (m) => '~' * m[0]!.length);
     final marked = <(int, int, int)>[], bare = <(int, int, int)>[];
     for (final m in _amount.allMatches(hidden)) {
@@ -136,12 +137,12 @@ class EntryParser {
       var held = '';
       for (final s in sides) {
         final joined = held.isEmpty ? s : '$held and $s';
-        final amounts = _amounts(joined).length;
-        if (_amounts(s).isNotEmpty && held.isNotEmpty && _amounts(held).isNotEmpty) {
+        final found = amounts(joined).length;
+        if (amounts(s).isNotEmpty && held.isNotEmpty && amounts(held).isNotEmpty) {
           parts.add(held);
           held = s;
         } else {
-          held = amounts >= 0 ? joined : s;
+          held = found >= 0 ? joined : s;
         }
       }
       parts.add(held);
@@ -166,12 +167,12 @@ class EntryParser {
   }
 
   bool _startsWithAmount(String s) {
-    final a = _amounts(s);
+    final a = amounts(s);
     return a.isNotEmpty && _clean(s.substring(0, a.first.$1)).isEmpty;
   }
 
   List<String> _cut(String s) {
-    final a = _amounts(s);
+    final a = amounts(s);
     if (a.length < 2) return [s];
     if (_startsWithAmount(s)) {
       return [
@@ -188,7 +189,7 @@ class EntryParser {
   _Clause _read(String s) {
     final c = _Clause();
     var rest = s;
-    final a = _amounts(s);
+    final a = amounts(s);
     if (a.isNotEmpty) {
       c.amount = a.first.$3;
       rest = '${s.substring(0, a.first.$1)} ${s.substring(a.first.$2)}';
@@ -299,10 +300,15 @@ class EntryParser {
     return icon == null ? null : _builtIn(icon!, kind);
   }
 
+  Category? categoryFor(String text, EntryKind kind) =>
+      _guess(text, kind == EntryKind.income ? EntryWords.income : EntryWords.categories, kind) ??
+      _builtIn('other', kind);
+
   Category? _builtIn(String icon, EntryKind kind) =>
       store.categoriesOf(kind).where((c) => c.locked && c.icon == icon).firstOrNull;
 
-  int? _loan(String text, int amount) {
+  /// The open loan [text] is about. Null when it could be more than one.
+  int? loanFor(String text, [int? amount]) {
     final open = store.activeLoans;
     if (open.length <= 1) return open.firstOrNull?.loan.id;
     int score(LoanView v) {
@@ -322,9 +328,11 @@ class EntryParser {
 
   EntryDraft _draft(_Clause c) {
     final date = c.date ?? store.now, text = c.words, amount = c.amount!;
-    if (EntryWords.emi.hasMatch(text) && store.activeLoans.isNotEmpty) {
+    if ((EntryWords.emi.hasMatch(text) ||
+            (FormWords.loan.hasMatch(text) && !EntryWords.loanFee.hasMatch(text))) &&
+        store.activeLoans.isNotEmpty) {
       return EntryDraft(
-          kind: DraftKind.emi, amount: amount, date: date, loanId: _loan(text, amount));
+          kind: DraftKind.emi, amount: amount, date: date, loanId: loanFor(text, amount));
     }
     final onlyCard = c.mode == PaymentMode.creditCard && c.note.isEmpty;
     if (store.cards.isNotEmpty && (_isCardBill(text) || onlyCard)) {

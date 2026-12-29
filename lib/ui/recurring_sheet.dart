@@ -15,12 +15,13 @@ import '../core/widgets/overlays.dart';
 import '../core/widgets/surfaces.dart';
 import '../data/database.dart';
 import '../domain/enums.dart';
+import '../domain/form_draft.dart';
 import 'form_parts.dart';
 
-Future<void> openRecurringSheet([Recurring? r]) => AppOverlay.sheet(
+Future<void> openRecurringSheet([Recurring? r, FormDraft? draft, VoidCallback? onSaved]) => AppOverlay.sheet(
       title: r == null ? AppStrings.addBill : AppStrings.editRepeat,
       child: GetBuilder<RecurringForm>(
-        init: RecurringForm(Get.find(), r),
+        init: RecurringForm(Get.find(), r, draft),
         global: false,
         builder: (f) => Obx(() {
           final now = f.store.now, e = f.errors;
@@ -91,6 +92,7 @@ Future<void> openRecurringSheet([Recurring? r]) => AppOverlay.sheet(
             RemindField(selected: f.reminders.toSet(), onToggle: f.toggleReminder),
             FormButtons(
                 save: f.save,
+                onSaved: onSaved,
                 delete: r == null ? null : () => Get.find<MoneyController>().stopRecurring(r),
                 deleteLabel: AppStrings.stop),
           ]);

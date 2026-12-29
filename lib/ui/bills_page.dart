@@ -32,7 +32,7 @@ class BillsPage extends StatelessWidget {
               icon: Icons.add_rounded,
               label: AppStrings.addBill,
               primary: true,
-              onTap: openRecurringSheet),
+              onTap: () => openRecurringSheet()),
         ],
         children: [
           if (out.isNotEmpty) ...[
@@ -46,12 +46,12 @@ class BillsPage extends StatelessWidget {
             const SizedBox(height: AppDimens.lg),
           ],
           if (bills.isEmpty)
-            const EmptyState(
+            EmptyState(
                 icon: Icons.receipt_long_rounded,
                 title: AppStrings.noBills,
                 body: AppStrings.noBillsBody,
                 action: AppStrings.addBill,
-                onAction: openRecurringSheet)
+                onAction: () => openRecurringSheet())
           else
             _BillList(bills),
           if (fixed.isNotEmpty) ...[

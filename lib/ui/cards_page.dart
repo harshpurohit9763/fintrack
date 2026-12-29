@@ -13,6 +13,7 @@ import '../core/widgets/display.dart';
 import '../core/widgets/overlays.dart';
 import '../core/widgets/surfaces.dart';
 import '../data/database.dart';
+import '../domain/form_draft.dart';
 import 'entry_sheet.dart';
 import 'form_parts.dart';
 
@@ -170,10 +171,10 @@ class CardPage extends StatelessWidget {
   }
 }
 
-Future<void> openCardSheet([CreditCard? editing]) => AppOverlay.sheet(
+Future<void> openCardSheet([CreditCard? editing, FormDraft? draft, VoidCallback? onSaved]) => AppOverlay.sheet(
       title: editing == null ? AppStrings.addCard : AppStrings.editCard,
       child: GetBuilder<CardForm>(
-        init: CardForm(Get.find(), editing),
+        init: CardForm(Get.find(), editing, draft),
         global: false,
         builder: (f) => Obx(() {
           final e = f.errors;
@@ -208,6 +209,7 @@ Future<void> openCardSheet([CreditCard? editing]) => AppOverlay.sheet(
             RemindField(selected: f.reminders.toSet(), onToggle: f.toggleReminder),
             FormButtons(
                 save: f.save,
+                onSaved: onSaved,
                 delete: editing == null
                     ? null
                     : () async {

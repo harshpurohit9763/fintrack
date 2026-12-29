@@ -7,6 +7,7 @@ import '../core/utils/format.dart';
 import '../core/widgets/overlays.dart';
 import '../data/database.dart';
 import '../domain/enums.dart';
+import '../domain/form_draft.dart';
 import 'finance_store.dart';
 import 'form_errors.dart';
 
@@ -42,7 +43,8 @@ class IouController extends GetxController {
 }
 
 class IouForm extends GetxController with FormErrors {
-  IouForm(this.store, [this.editing]);
+  IouForm(this.store, [this.editing, this.draft]);
+  final FormDraft? draft;
   final FinanceStore store;
   final IouView? editing;
 
@@ -60,7 +62,17 @@ class IouForm extends GetxController with FormErrors {
         text: {'person': person, 'amount': amount}, choices: {'due': dueOn, 'date': date});
     final i = editing?.iou;
     date.value = i?.date ?? store.now;
-    if (i == null) return;
+    if (i == null) {
+      final d = draft;
+      if (d == null) return;
+      kind.value = IouKind.values.asNameMap()[d.sub] ?? IouKind.lent;
+      person.text = d.party ?? '';
+      amount.text = Fmt.input(d.amount);
+      note.text = d.name ?? '';
+      if (d.date != null && !d.date!.isAfter(store.now)) date.value = d.date;
+      dueOn.value = d.next;
+      return;
+    }
     kind.value = i.kind;
     person.text = i.person;
     amount.text = Fmt.input(i.amount);

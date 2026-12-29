@@ -171,6 +171,55 @@ void main() {
     await db.close();
   });
 
+  void version4(raw.Database db) {
+    for (final s in File('test/fixtures/schema_v4.sql').readAsStringSync().split(';\n')) {
+      if (s.trim().isNotEmpty) db.execute(s);
+    }
+    for (final s in [
+      "INSERT INTO categories (id,name,kind,icon,locked) VALUES (1,'Bills','expense','bills',1)",
+      rows[1],
+      rows[2],
+      rows[3],
+      "INSERT INTO expected_incomes (id,amount,category_id,note,date) VALUES (1,500,1,'x',20830)",
+    ]) {
+      db.execute(s);
+    }
+    db.execute('PRAGMA user_version = 4');
+  }
+
+  Future<void> checkV4(Repository repo) async {
+    final store = FinanceStore(repo, clock: () => dateOf(2026, 12, 27))..onInit();
+    if (!store.ready.value) await store.ready.stream.first;
+    final l = store.loans.single;
+    expect((l.events.single.amount, l.events.single.planId), (10000000, null));
+    expect((l.prepays.length, l.forecast), (0, null));
+    expect(store.expected.length, 1);
+    store.onClose();
+  }
+
+  test('a version 4 database and backup keep everything', () async {
+    final db = AppDatabase(NativeDatabase.memory(setup: version4));
+    await checkV4(Repository(db));
+    expect(await db.customSelect('PRAGMA foreign_key_check').get(), isEmpty);
+    await db.close();
+
+    final v4 = raw.sqlite3.openInMemory();
+    version4(v4);
+    final tables = {
+      for (final t in v4.select("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"))
+        t['name'] as String: [
+          for (final r in v4.select('SELECT * FROM ${t['name']}')) Map<String, Object?>.from(r)
+        ]
+    };
+    v4.close();
+    final file =
+        await BackupService.seal(jsonEncode({'schema': 4, 'tables': tables}), 'correct horse');
+    final fresh = AppDatabase(NativeDatabase.memory());
+    await BackupService(Repository(fresh)).import(file, 'correct horse');
+    await checkV4(Repository(fresh));
+    await fresh.close();
+  });
+
   test('an upgraded database has the same schema as a new one', () async {
     Future<Map<String, Set<String>>> shape(AppDatabase db) async => {
           for (final t in db.allTables)
@@ -191,6 +240,9 @@ void main() {
     final three = AppDatabase(NativeDatabase.memory(setup: version3));
     expect(await shape(three), now);
     await three.close();
+    final four = AppDatabase(NativeDatabase.memory(setup: version4));
+    expect(await shape(four), now);
+    await four.close();
     await old.close();
     await fresh.close();
   });

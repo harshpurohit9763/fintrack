@@ -12,6 +12,7 @@ import '../core/widgets/display.dart';
 import '../core/widgets/surfaces.dart';
 import '../domain/enums.dart';
 import 'loan_event_sheet.dart';
+import 'prepay_form.dart';
 
 class PlannerPage extends StatelessWidget {
   const PlannerPage({super.key});
@@ -30,18 +31,24 @@ class PlannerPage extends StatelessWidget {
             else ...[
               Glass(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  PrepayKind(value: p.repeating.value, onChanged: p.setRepeating),
+                  const SizedBox(height: AppDimens.lg),
                   AppField(
-                      label: AppStrings.plannerIntro,
+                      label: p.repeating.value
+                          ? AppStrings.plannerRepeat
+                          : AppStrings.plannerIntro,
                       controller: p.text,
                       money: true,
                       onChanged: p.typed),
                   AppSlider(
                       label: AppStrings.plannerIntro,
                       value: p.amount.value.toDouble(),
-                      max: p.most.toDouble(),
+                      max: p.slideMost.toDouble(),
                       text: Fmt.money(p.amount.value),
                       onChanged: p.slide),
                   const SizedBox(height: AppDimens.md),
+                  if (p.repeating.value)
+                    PrepayEvery(value: p.every.value, onChanged: (n) => p.every.value = n),
                   Text(AppStrings.whatDropped, style: context.t.label),
                   const SizedBox(height: AppDimens.xs),
                   AppSegmented<EmiEffect>(
@@ -55,7 +62,7 @@ class PlannerPage extends StatelessWidget {
               for (final (i, x) in plans.indexed)
                 Padding(
                   padding: const EdgeInsets.only(bottom: AppDimens.lg),
-                  child: _PlanCard(x, best: canRank && i == 0, effect: p.effect.value),
+                  child: _PlanCard(x, best: canRank && i == 0, effect: p.effect.value, every: p.repeating.value ? p.every.value : null),
                 ),
               Text(AppStrings.plannerHint, style: context.t.caption),
             ],
@@ -65,10 +72,13 @@ class PlannerPage extends StatelessWidget {
 }
 
 class _PlanCard extends StatelessWidget {
-  const _PlanCard(this.p, {required this.best, required this.effect});
+  const _PlanCard(this.p, {required this.best, required this.effect, this.every});
   final PrepayPlan p;
   final bool best;
   final EmiEffect effect;
+
+  /// Months between payments. Null for a single one.
+  final int? every;
 
   @override
   Widget build(BuildContext context) {
@@ -106,12 +116,15 @@ class _PlanCard extends StatelessWidget {
             Fact(effect == EmiEffect.changeEmi ? AppStrings.newEmi : AppStrings.emi,
                 Fmt.money(p.emi!)),
         ],
+        if (p.extra != null) Fact(AppStrings.extraTotal, Fmt.money(p.extra!)),
+        if (p.extra != null && p.view.openPrepays.isNotEmpty)
+          Text(AppStrings.onTopOfPlan, style: context.t.caption),
         const SizedBox(height: AppDimens.sm),
         AppButton(
-            label: AppStrings.recordPrepay,
+            label: every == null ? AppStrings.recordPrepay : AppStrings.startPlan,
             kind: ButtonKind.soft,
             onTap: () => openLoanEventSheet(p.view, LoanEventType.prepayment,
-                amount: p.amount, effect: effect)),
+                amount: p.amount, effect: effect, every: every, repeating: every != null)),
       ]),
     );
   }

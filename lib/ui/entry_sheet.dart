@@ -13,10 +13,11 @@ import '../core/widgets/display.dart';
 import '../core/widgets/overlays.dart';
 import '../data/database.dart';
 import '../domain/enums.dart';
+import '../domain/form_draft.dart';
 import 'form_parts.dart';
 
 Future<void> openEntrySheet(
-        {Entry? editing, ExpectedIncome? expecting, EntryKind? kind, bool later = false}) =>
+        {Entry? editing, ExpectedIncome? expecting, EntryKind? kind, bool later = false, FormDraft? draft, VoidCallback? onDone}) =>
     AppOverlay.sheet(
       title: editing != null
           ? AppStrings.editEntry
@@ -27,9 +28,12 @@ Future<void> openEntrySheet(
               : AppStrings.addExpense,
       child: GetBuilder<EntryForm>(
         init: EntryForm(Get.find(),
-            editing: editing, expecting: expecting, kind: kind, later: later),
+            editing: editing, expecting: expecting, kind: kind, later: later, draft: draft),
         global: false,
-        builder: (f) => EntryFields(f, onSaved: Get.back),
+        builder: (f) => EntryFields(f, onSaved: () {
+          Get.back();
+          onDone?.call();
+        }),
       ),
     );
 

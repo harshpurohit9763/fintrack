@@ -59,7 +59,9 @@ class LoanTerms {
   final List<LoanEventInput> events;
   final Map<int, PaymentInput> payments;
 
-  LoanTerms withEvent(LoanEventInput e) => LoanTerms(
+  LoanTerms withEvent(LoanEventInput e) => withEvents([e]);
+
+  LoanTerms withEvents(List<LoanEventInput> more) => LoanTerms(
         principal: principal,
         rate: rate,
         start: start,
@@ -68,7 +70,7 @@ class LoanTerms {
         emiOverride: emiOverride,
         method: method,
         rest: rest,
-        events: [...events, e],
+        events: [...events, ...more],
         payments: payments,
       );
 }

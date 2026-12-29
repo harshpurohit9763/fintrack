@@ -14,6 +14,9 @@ Map<String, String> widgetSummary(FinanceStore store, String theme) {
   final due = <(DateTime, String, String)>[
     if (store.dues.firstOrNull case (final l, final r)?) (r.due, l.loan.name, Fmt.money(r.emi)),
     for (final c in store.cardsDue.take(1)) (c.bill.dueOn, c.card.name, Fmt.money(c.bill.toPay)),
+    for (final l in store.loans)
+      for (final p in l.openPrepays)
+        (p.nextDate, AppStrings.extraFor(l.loan.name), Fmt.money(l.prepayAmount(p))),
     for (final r in store.recurrings.where((r) => r.kind == EntryKind.expense))
       (
         r.nextDate,

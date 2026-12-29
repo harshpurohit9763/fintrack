@@ -13,6 +13,8 @@ class Repository {
   Stream<List<Loan>> loans() => db.select(db.loans).watch();
   Stream<List<LoanEvent>> events() =>
       (db.select(db.loanEvents)..orderBy([(t) => OrderingTerm(expression: t.date)])).watch();
+  Stream<List<RepeatPrepay>> repeatPrepays() =>
+      (db.select(db.repeatPrepays)..orderBy([(t) => OrderingTerm(expression: t.nextDate)])).watch();
   Stream<List<LoanPayment>> payments() => db.select(db.loanPayments).watch();
   Stream<List<Category>> categories() => db.select(db.categories).watch();
   Stream<List<Entry>> entries() => (db.select(db.entries)
@@ -44,7 +46,9 @@ class Repository {
       db.select(db.settings).watch().map((r) => {for (final s in r) s.key: s.value});
 
   /// Inserts or updates a loan. [paidThrough] marks EMIs 1..n paid on time.
-  Future<int> saveLoan(LoansCompanion c, {int paidThrough = 0}) => db.transaction(() async {
+  /// [prepay] builds the repeating prepayment a new loan starts with.
+  Future<int> saveLoan(LoansCompanion c,
+          {int paidThrough = 0, RepeatPrepaysCompanion Function(int loanId)? prepay}) => db.transaction(() async {
         final int id;
         if (c.id.present) {
           id = c.id.value;
@@ -55,6 +59,7 @@ class Repository {
                 for (var i = 1; i <= paidThrough; i++)
                   LoanPaymentsCompanion.insert(loanId: id, number: i),
               ]));
+          if (prepay != null) await saveRepeatPrepay(prepay(id));
         }
         return id;
       });
@@ -65,6 +70,32 @@ class Repository {
   Future<void> addEvent(LoanEventsCompanion c) => db.into(db.loanEvents).insert(c);
   Future<void> deleteEvent(int id) =>
       (db.delete(db.loanEvents)..where((t) => t.id.equals(id))).go();
+
+  Future<void> saveRepeatPrepay(RepeatPrepaysCompanion c) => c.id.present
+      ? (db.update(db.repeatPrepays)..where((t) => t.id.equals(c.id.value))).write(c)
+      : db.into(db.repeatPrepays).insert(c);
+  Future<void> deleteRepeatPrepay(int id) =>
+      (db.delete(db.repeatPrepays)..where((t) => t.id.equals(id))).go();
+
+  /// Moves a repeating prepayment on to [next], adding it to the loan first
+  /// when [amount] was paid. Does nothing if this one was already settled.
+  Future<bool> settleRepeatPrepay(RepeatPrepay p, DateTime next, {int? amount, DateTime? date}) =>
+      db.transaction(() async {
+        final moved = await (db.update(db.repeatPrepays)
+              ..where((t) => t.id.equals(p.id) & t.nextDate.equalsValue(p.nextDate)))
+            .write(RepeatPrepaysCompanion(nextDate: Value(next)));
+        if (moved == 0) return false;
+        if (amount != null) {
+          await addEvent(LoanEventsCompanion.insert(
+              loanId: p.loanId,
+              type: LoanEventType.prepayment,
+              date: date ?? p.nextDate,
+              effect: p.effect,
+              amount: Value(amount),
+              planId: Value(p.id)));
+        }
+        return true;
+      });
 
   Future<void> setPayment(int loanId, int number, {DateTime? paidOn, int? amount}) =>
       db.into(db.loanPayments).insertOnConflictUpdate(LoanPaymentsCompanion.insert(
@@ -251,6 +282,7 @@ class Repository {
   List<TableInfo> get _tables => [
         db.categories,
         db.loans,
+        db.repeatPrepays,
         db.loanEvents,
         db.loanPayments,
         db.assets,

@@ -9,9 +9,11 @@ import '../core/utils/format.dart';
 import '../core/widgets/overlays.dart';
 import '../data/database.dart';
 import '../domain/enums.dart';
+import '../domain/form_draft.dart';
 import '../domain/loan_engine.dart';
 import 'finance_store.dart';
 import 'form_errors.dart';
+import 'prepay_controller.dart';
 
 /// Changes made to an existing loan.
 class LoanController extends GetxController {
@@ -32,6 +34,41 @@ class LoanController extends GetxController {
         action: AppStrings.delete,
         danger: true);
     if (ok) await store.repo.deleteLoan(v.loan.id);
+    return ok;
+  }
+
+  /// Records a repeating prepayment, or skips it when [record] is false.
+  /// Returns false if the user backed out.
+  Future<bool> settlePrepay(LoanView v, RepeatPrepay p,
+      {required bool record, int? amount, DateTime? date}) async {
+    final paid = amount ?? v.prepayAmount(p), on = date ?? p.nextDate;
+    if (record) {
+      final same = v.events.firstWhereOrNull((e) =>
+          e.type == LoanEventType.prepayment &&
+          e.amount == paid &&
+          daysBetween(e.date, on).abs() <= AppConstants.duplicateWindowDays);
+      if (same != null &&
+          !await AppOverlay.confirm(
+              title: AppStrings.duplicateTitle,
+              body: AppStrings.duplicateBill(Fmt.exact(paid), Fmt.dayShort(same.date)),
+              action: AppStrings.addAnyway)) {
+        return false;
+      }
+    }
+    final done = await store.repo.settleRepeatPrepay(
+        p, FinanceStore.prepayRule(p).after(p.nextDate),
+        amount: record ? paid : null, date: on);
+    if (record && done) AppOverlay.toast(AppStrings.prepayAdded);
+    return true;
+  }
+
+  Future<bool> stopPrepay(RepeatPrepay p) async {
+    final ok = await AppOverlay.confirm(
+        title: AppStrings.stopPlan,
+        body: AppStrings.stopPlanBody,
+        action: AppStrings.stop,
+        danger: true);
+    if (ok) await store.repo.deleteRepeatPrepay(p.id);
     return ok;
   }
 
@@ -57,7 +94,7 @@ class EffectPreview {
 
 /// ROI change, prepayment and balance correction share one form.
 class LoanEventForm extends GetxController with FormErrors {
-  LoanEventForm(this.store, this.view, this.type, {this.initial, this.initialEffect});
+  LoanEventForm(this.store, this.view, this.type, {this.initial, this.initialEffect, this.initialRate, this.on});
   final FinanceStore store;
   final LoanView view;
   final LoanEventType type;
@@ -65,6 +102,10 @@ class LoanEventForm extends GetxController with FormErrors {
   /// Amount and choice carried over from the planner.
   final int? initial;
   final EmiEffect? initialEffect;
+
+  /// Said in chat.
+  final double? initialRate;
+  final DateTime? on;
 
   final value = TextEditingController();
   final emi = TextEditingController();
@@ -90,10 +131,11 @@ class LoanEventForm extends GetxController with FormErrors {
     super.onInit();
     watchFields(
         text: {'value': value, 'emi': emi}, choices: {'date': date, 'effect': effect});
-    if (initial == null) return;
-    value.text = Fmt.input(initial);
+    if (initial == null && initialRate == null && on == null) return;
+    value.text = initialRate == null ? Fmt.input(initial) : Fmt.number(initialRate!);
     effect.value = initialEffect;
-    setDate(store.now);
+    final d = on ?? store.now;
+    setDate(d.isBefore(firstDate) || d.isAfter(lastDate) ? store.now : d);
   }
 
   @override
@@ -176,9 +218,12 @@ class LoanEventForm extends GetxController with FormErrors {
 enum PastEmis { allPaid, markMyself }
 
 class LoanForm extends GetxController with FormErrors {
-  LoanForm(this.store, [this.editing]);
+  LoanForm(this.store, [this.editing, this.draft]);
   final FinanceStore store;
   final LoanView? editing;
+
+  /// What was said in chat.
+  final FormDraft? draft;
 
   final name = TextEditingController();
   final lender = TextEditingController();
@@ -201,6 +246,10 @@ class LoanForm extends GetxController with FormErrors {
   final pastCount = 0.obs;
   final saving = false.obs;
 
+  /// A repeating prepayment to start a new loan with.
+  final payExtra = false.obs;
+  late final extra = RepeatPrepayForm(store, typedTerms: _typedTerms);
+
   @override
   void onInit() {
     super.onInit();
@@ -214,8 +263,9 @@ class LoanForm extends GetxController with FormErrors {
         'past': past,
       },
     );
+    extra.onInit();
     final l = editing?.loan;
-    if (l == null) return;
+    if (l == null) return _fromDraft();
     name.text = l.name;
     lender.text = l.lender;
     amount.text = Fmt.input(l.principal);
@@ -237,6 +287,7 @@ class LoanForm extends GetxController with FormErrors {
 
   @override
   void onClose() {
+    extra.onClose();
     for (final c in [name, lender, amount, rate, tenure, emi]) {
       c.dispose();
     }
@@ -259,6 +310,47 @@ class LoanForm extends GetxController with FormErrors {
       }
     }
     pastCount.value = c;
+    if (editing == null) extra.changed();
+  }
+
+  /// EMIs so far are taken as paid, so the outcome is about what comes next.
+  LoanTerms? _typedTerms() {
+    final p = Fmt.parseMoney(amount.text), r = Fmt.parseRate(rate.text);
+    final s = start.value, f = firstEmi.value;
+    final own = customEmi.value ? Fmt.parseMoney(emi.text) : null;
+    if (calculatedEmi.value == null || s == null || f == null || !f.isAfter(s)) return null;
+    if (customEmi.value && (own == null || own == 0)) return null;
+    return LoanTerms(
+        principal: p!,
+        rate: r!,
+        start: s,
+        firstEmi: f,
+        tenure: int.parse(tenure.text),
+        emiOverride: own,
+        method: method.value,
+        rest: rest.value,
+        payments: {for (var i = 1; i <= pastCount.value; i++) i: const PaymentInput()});
+  }
+
+  void _fromDraft() {
+    final d = draft;
+    if (d == null) return;
+    lender.text = d.party ?? '';
+    amount.text = Fmt.input(d.amount);
+    rate.text = d.rate == null ? '' : Fmt.number(d.rate!);
+    tenure.text = '${d.months ?? ''}';
+    category.value = LoanCategory.values.asNameMap()[d.sub];
+    if (d.flat) method.value = InterestMethod.flat;
+    start.value = d.date;
+    firstEmi.value = d.next ?? (d.date == null ? null : addMonths(d.date!, 1));
+    changed();
+    // Rupee rounding differs between banks, so only a real gap is kept.
+    final typed = d.emi, own = calculatedEmi.value;
+    if (typed != null && (own == null || (typed - own).abs() > AppConstants.emiRounding)) {
+      customEmi.value = true;
+      emi.text = Fmt.input(typed);
+      changed();
+    }
   }
 
   void setStart(DateTime d) {
@@ -315,7 +407,8 @@ class LoanForm extends GetxController with FormErrors {
     if (editing == null && pastCount.value > 0 && past.value == null) {
       errors['past'] = AppStrings.errPast;
     }
-    return errors.isEmpty;
+    final extraOk = editing != null || !payExtra.value || extra.validate();
+    return errors.isEmpty && extraOk;
   }
 
   Future<bool> save() async {
@@ -346,6 +439,7 @@ class LoanForm extends GetxController with FormErrors {
           reminderDays: Value(FinanceStore.joinDays(reminders)),
         ),
         paidThrough: past.value == PastEmis.allPaid ? pastCount.value : 0,
+        prepay: editing == null && payExtra.value ? extra.row : null,
       );
       AppOverlay.toast(editing == null ? AppStrings.loanAdded : AppStrings.loanUpdated);
       return true;

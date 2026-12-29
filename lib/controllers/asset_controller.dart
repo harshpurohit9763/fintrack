@@ -9,6 +9,7 @@ import '../core/widgets/overlays.dart';
 import '../data/database.dart';
 import '../domain/asset_projection.dart';
 import '../domain/enums.dart';
+import '../domain/form_draft.dart';
 import 'finance_store.dart';
 import 'form_errors.dart';
 
@@ -24,7 +25,8 @@ class AssetController extends GetxController {
 }
 
 class AssetForm extends GetxController with FormErrors {
-  AssetForm(this.store, [this.editing]);
+  AssetForm(this.store, [this.editing, this.draft]);
+  final FormDraft? draft;
   final FinanceStore store;
   final Asset? editing;
 
@@ -52,7 +54,16 @@ class AssetForm extends GetxController with FormErrors {
     watchFields(text: {'name': name, 'value': value, 'growth': growth});
     final a = editing;
     valuedOn.value = a?.valuedOn ?? store.now;
-    if (a == null) return;
+    if (a == null) {
+      final d = draft;
+      if (d == null) return;
+      name.text = d.name ?? '';
+      value.text = Fmt.input(d.amount);
+      growth.text = d.rate == null ? '' : Fmt.number(d.rate!);
+      type.value = AssetType.values.asNameMap()[d.sub] ?? AssetType.property;
+      valuedOn.value = d.date == null || d.date!.isAfter(store.now) ? store.now : d.date;
+      return;
+    }
     name.text = a.name;
     value.text = Fmt.input(a.value);
     growth.text = Fmt.number(a.growth);

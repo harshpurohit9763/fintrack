@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 
@@ -5,6 +7,7 @@ import '../core/constants/app_constants.dart';
 import '../core/utils/format.dart';
 import '../domain/enums.dart';
 import '../domain/loan_engine.dart';
+import '../domain/prepay_rule.dart';
 import 'finance_store.dart';
 
 class PrepayPlan {
@@ -15,6 +18,7 @@ class PrepayPlan {
     required this.months,
     required this.emi,
     required this.payoff,
+    this.extra,
   });
   final LoanView view;
 
@@ -26,7 +30,10 @@ class PrepayPlan {
   final int months;
   final int? emi;
   final DateTime? payoff;
-  bool get closes => amount >= view.schedule.outstanding;
+
+  /// Paid in all, for a repeating prepayment only.
+  final int? extra;
+  bool get closes => extra == null && amount >= view.schedule.outstanding;
 }
 
 /// Tries a prepayment on every loan. Nothing here is stored.
@@ -36,6 +43,8 @@ class PlannerController extends GetxController {
 
   final amount = AppConstants.plannerStart.obs;
   final effect = EmiEffect.changeTenure.obs;
+  final repeating = false.obs;
+  final every = 1.obs;
   late final text = TextEditingController(text: Fmt.input(amount.value));
 
   int get most => store.activeLoans.fold(
@@ -53,9 +62,18 @@ class PlannerController extends GetxController {
     super.onClose();
   }
 
+  /// The slider covers everyday amounts. More can be typed.
+  int get slideMost => repeating.value ? math.min(most, AppConstants.repeatMost) : most;
+
+  void setRepeating(bool on) {
+    repeating.value = on;
+    slide((on ? AppConstants.repeatStart : AppConstants.plannerStart).toDouble());
+  }
+
   void slide(double v) {
-    const step = AppConstants.plannerStep;
-    amount.value = v >= most ? most : ((v / step).round() * step).clamp(0, most);
+    final step = repeating.value ? AppConstants.repeatStep : AppConstants.plannerStep;
+    amount.value =
+        v >= slideMost ? slideMost : ((v / step).round() * step).clamp(0, slideMost);
     text.text = Fmt.input(amount.value);
   }
 
@@ -89,9 +107,36 @@ class PlannerController extends GetxController {
     );
   }
 
+  static PrepayPlan repeat(
+      LoanView v, int amount, int every, EmiEffect effect, DateTime now) {
+    final next = v.schedule.next?.due ?? now;
+    final used = math.min(amount, v.schedule.outstanding);
+    final f = PrepayForecast.of(
+        v.terms,
+        [
+          PrepayRule(
+              amount: used, start: next, next: next, day: next.day, every: every, effect: effect)
+        ],
+        now,
+        others: v.openPrepays.map(FinanceStore.prepayRule).toList());
+    return PrepayPlan(
+        view: v,
+        amount: used,
+        saved: f.saved,
+        months: f.months,
+        emi: null,
+        payoff: f.ends,
+        extra: f.extra);
+  }
+
   /// Best first.
   List<PrepayPlan> get plans => amount.value == 0
       ? []
-      : [for (final l in store.activeLoans) plan(l, amount.value, effect.value, store.now)]
+      : [
+          for (final l in store.activeLoans)
+            repeating.value
+                ? repeat(l, amount.value, every.value, effect.value, store.now)
+                : plan(l, amount.value, effect.value, store.now)
+        ]
     ..sort((a, b) => (b.saved ?? -1).compareTo(a.saved ?? -1));
 }

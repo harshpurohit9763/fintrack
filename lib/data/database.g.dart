@@ -812,6 +812,668 @@ class LoansCompanion extends UpdateCompanion<Loan> {
   }
 }
 
+class $RepeatPrepaysTable extends RepeatPrepays
+    with TableInfo<$RepeatPrepaysTable, RepeatPrepay> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $RepeatPrepaysTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _loanIdMeta = const VerificationMeta('loanId');
+  @override
+  late final GeneratedColumn<int> loanId = GeneratedColumn<int>(
+    'loan_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES loans (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _amountMeta = const VerificationMeta('amount');
+  @override
+  late final GeneratedColumn<int> amount = GeneratedColumn<int>(
+    'amount',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> startedOn =
+      GeneratedColumn<int>(
+        'started_on',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($RepeatPrepaysTable.$converterstartedOn);
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> nextDate =
+      GeneratedColumn<int>(
+        'next_date',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($RepeatPrepaysTable.$converternextDate);
+  static const VerificationMeta _dayMeta = const VerificationMeta('day');
+  @override
+  late final GeneratedColumn<int> day = GeneratedColumn<int>(
+    'day',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _everyMonthsMeta = const VerificationMeta(
+    'everyMonths',
+  );
+  @override
+  late final GeneratedColumn<int> everyMonths = GeneratedColumn<int>(
+    'every_months',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime?, int> endsOn =
+      GeneratedColumn<int>(
+        'ends_on',
+        aliasedName,
+        true,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+      ).withConverter<DateTime?>($RepeatPrepaysTable.$converterendsOnn);
+  static const VerificationMeta _stepUpMeta = const VerificationMeta('stepUp');
+  @override
+  late final GeneratedColumn<double> stepUp = GeneratedColumn<double>(
+    'step_up',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<EmiEffect, String> effect =
+      GeneratedColumn<String>(
+        'effect',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<EmiEffect>($RepeatPrepaysTable.$convertereffect);
+  static const VerificationMeta _reminderDaysMeta = const VerificationMeta(
+    'reminderDays',
+  );
+  @override
+  late final GeneratedColumn<String> reminderDays = GeneratedColumn<String>(
+    'reminder_days',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    loanId,
+    amount,
+    startedOn,
+    nextDate,
+    day,
+    everyMonths,
+    endsOn,
+    stepUp,
+    effect,
+    reminderDays,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'repeat_prepays';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<RepeatPrepay> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('loan_id')) {
+      context.handle(
+        _loanIdMeta,
+        loanId.isAcceptableOrUnknown(data['loan_id']!, _loanIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_loanIdMeta);
+    }
+    if (data.containsKey('amount')) {
+      context.handle(
+        _amountMeta,
+        amount.isAcceptableOrUnknown(data['amount']!, _amountMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_amountMeta);
+    }
+    if (data.containsKey('day')) {
+      context.handle(
+        _dayMeta,
+        day.isAcceptableOrUnknown(data['day']!, _dayMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dayMeta);
+    }
+    if (data.containsKey('every_months')) {
+      context.handle(
+        _everyMonthsMeta,
+        everyMonths.isAcceptableOrUnknown(
+          data['every_months']!,
+          _everyMonthsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_everyMonthsMeta);
+    }
+    if (data.containsKey('step_up')) {
+      context.handle(
+        _stepUpMeta,
+        stepUp.isAcceptableOrUnknown(data['step_up']!, _stepUpMeta),
+      );
+    }
+    if (data.containsKey('reminder_days')) {
+      context.handle(
+        _reminderDaysMeta,
+        reminderDays.isAcceptableOrUnknown(
+          data['reminder_days']!,
+          _reminderDaysMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_reminderDaysMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  RepeatPrepay map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return RepeatPrepay(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      loanId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}loan_id'],
+      )!,
+      amount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount'],
+      )!,
+      startedOn: $RepeatPrepaysTable.$converterstartedOn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}started_on'],
+        )!,
+      ),
+      nextDate: $RepeatPrepaysTable.$converternextDate.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}next_date'],
+        )!,
+      ),
+      day: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}day'],
+      )!,
+      everyMonths: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}every_months'],
+      )!,
+      endsOn: $RepeatPrepaysTable.$converterendsOnn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}ends_on'],
+        ),
+      ),
+      stepUp: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}step_up'],
+      )!,
+      effect: $RepeatPrepaysTable.$convertereffect.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}effect'],
+        )!,
+      ),
+      reminderDays: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reminder_days'],
+      )!,
+    );
+  }
+
+  @override
+  $RepeatPrepaysTable createAlias(String alias) {
+    return $RepeatPrepaysTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<DateTime, int> $converterstartedOn =
+      const DateConverter();
+  static TypeConverter<DateTime, int> $converternextDate =
+      const DateConverter();
+  static TypeConverter<DateTime, int> $converterendsOn = const DateConverter();
+  static TypeConverter<DateTime?, int?> $converterendsOnn =
+      NullAwareTypeConverter.wrap($converterendsOn);
+  static JsonTypeConverter2<EmiEffect, String, String> $convertereffect =
+      const EnumNameConverter<EmiEffect>(EmiEffect.values);
+}
+
+class RepeatPrepay extends DataClass implements Insertable<RepeatPrepay> {
+  final int id;
+  final int loanId;
+
+  /// What it was on [startedOn], before any yearly increase.
+  final int amount;
+  final DateTime startedOn;
+  final DateTime nextDate;
+  final int day;
+  final int everyMonths;
+
+  /// Null means until the loan ends.
+  final DateTime? endsOn;
+
+  /// Yearly increase in percent.
+  final double stepUp;
+  final EmiEffect effect;
+  final String reminderDays;
+  const RepeatPrepay({
+    required this.id,
+    required this.loanId,
+    required this.amount,
+    required this.startedOn,
+    required this.nextDate,
+    required this.day,
+    required this.everyMonths,
+    this.endsOn,
+    required this.stepUp,
+    required this.effect,
+    required this.reminderDays,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['loan_id'] = Variable<int>(loanId);
+    map['amount'] = Variable<int>(amount);
+    {
+      map['started_on'] = Variable<int>(
+        $RepeatPrepaysTable.$converterstartedOn.toSql(startedOn),
+      );
+    }
+    {
+      map['next_date'] = Variable<int>(
+        $RepeatPrepaysTable.$converternextDate.toSql(nextDate),
+      );
+    }
+    map['day'] = Variable<int>(day);
+    map['every_months'] = Variable<int>(everyMonths);
+    if (!nullToAbsent || endsOn != null) {
+      map['ends_on'] = Variable<int>(
+        $RepeatPrepaysTable.$converterendsOnn.toSql(endsOn),
+      );
+    }
+    map['step_up'] = Variable<double>(stepUp);
+    {
+      map['effect'] = Variable<String>(
+        $RepeatPrepaysTable.$convertereffect.toSql(effect),
+      );
+    }
+    map['reminder_days'] = Variable<String>(reminderDays);
+    return map;
+  }
+
+  RepeatPrepaysCompanion toCompanion(bool nullToAbsent) {
+    return RepeatPrepaysCompanion(
+      id: Value(id),
+      loanId: Value(loanId),
+      amount: Value(amount),
+      startedOn: Value(startedOn),
+      nextDate: Value(nextDate),
+      day: Value(day),
+      everyMonths: Value(everyMonths),
+      endsOn: endsOn == null && nullToAbsent
+          ? const Value.absent()
+          : Value(endsOn),
+      stepUp: Value(stepUp),
+      effect: Value(effect),
+      reminderDays: Value(reminderDays),
+    );
+  }
+
+  factory RepeatPrepay.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return RepeatPrepay(
+      id: serializer.fromJson<int>(json['id']),
+      loanId: serializer.fromJson<int>(json['loanId']),
+      amount: serializer.fromJson<int>(json['amount']),
+      startedOn: serializer.fromJson<DateTime>(json['startedOn']),
+      nextDate: serializer.fromJson<DateTime>(json['nextDate']),
+      day: serializer.fromJson<int>(json['day']),
+      everyMonths: serializer.fromJson<int>(json['everyMonths']),
+      endsOn: serializer.fromJson<DateTime?>(json['endsOn']),
+      stepUp: serializer.fromJson<double>(json['stepUp']),
+      effect: $RepeatPrepaysTable.$convertereffect.fromJson(
+        serializer.fromJson<String>(json['effect']),
+      ),
+      reminderDays: serializer.fromJson<String>(json['reminderDays']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'loanId': serializer.toJson<int>(loanId),
+      'amount': serializer.toJson<int>(amount),
+      'startedOn': serializer.toJson<DateTime>(startedOn),
+      'nextDate': serializer.toJson<DateTime>(nextDate),
+      'day': serializer.toJson<int>(day),
+      'everyMonths': serializer.toJson<int>(everyMonths),
+      'endsOn': serializer.toJson<DateTime?>(endsOn),
+      'stepUp': serializer.toJson<double>(stepUp),
+      'effect': serializer.toJson<String>(
+        $RepeatPrepaysTable.$convertereffect.toJson(effect),
+      ),
+      'reminderDays': serializer.toJson<String>(reminderDays),
+    };
+  }
+
+  RepeatPrepay copyWith({
+    int? id,
+    int? loanId,
+    int? amount,
+    DateTime? startedOn,
+    DateTime? nextDate,
+    int? day,
+    int? everyMonths,
+    Value<DateTime?> endsOn = const Value.absent(),
+    double? stepUp,
+    EmiEffect? effect,
+    String? reminderDays,
+  }) => RepeatPrepay(
+    id: id ?? this.id,
+    loanId: loanId ?? this.loanId,
+    amount: amount ?? this.amount,
+    startedOn: startedOn ?? this.startedOn,
+    nextDate: nextDate ?? this.nextDate,
+    day: day ?? this.day,
+    everyMonths: everyMonths ?? this.everyMonths,
+    endsOn: endsOn.present ? endsOn.value : this.endsOn,
+    stepUp: stepUp ?? this.stepUp,
+    effect: effect ?? this.effect,
+    reminderDays: reminderDays ?? this.reminderDays,
+  );
+  RepeatPrepay copyWithCompanion(RepeatPrepaysCompanion data) {
+    return RepeatPrepay(
+      id: data.id.present ? data.id.value : this.id,
+      loanId: data.loanId.present ? data.loanId.value : this.loanId,
+      amount: data.amount.present ? data.amount.value : this.amount,
+      startedOn: data.startedOn.present ? data.startedOn.value : this.startedOn,
+      nextDate: data.nextDate.present ? data.nextDate.value : this.nextDate,
+      day: data.day.present ? data.day.value : this.day,
+      everyMonths: data.everyMonths.present
+          ? data.everyMonths.value
+          : this.everyMonths,
+      endsOn: data.endsOn.present ? data.endsOn.value : this.endsOn,
+      stepUp: data.stepUp.present ? data.stepUp.value : this.stepUp,
+      effect: data.effect.present ? data.effect.value : this.effect,
+      reminderDays: data.reminderDays.present
+          ? data.reminderDays.value
+          : this.reminderDays,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RepeatPrepay(')
+          ..write('id: $id, ')
+          ..write('loanId: $loanId, ')
+          ..write('amount: $amount, ')
+          ..write('startedOn: $startedOn, ')
+          ..write('nextDate: $nextDate, ')
+          ..write('day: $day, ')
+          ..write('everyMonths: $everyMonths, ')
+          ..write('endsOn: $endsOn, ')
+          ..write('stepUp: $stepUp, ')
+          ..write('effect: $effect, ')
+          ..write('reminderDays: $reminderDays')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    loanId,
+    amount,
+    startedOn,
+    nextDate,
+    day,
+    everyMonths,
+    endsOn,
+    stepUp,
+    effect,
+    reminderDays,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is RepeatPrepay &&
+          other.id == this.id &&
+          other.loanId == this.loanId &&
+          other.amount == this.amount &&
+          other.startedOn == this.startedOn &&
+          other.nextDate == this.nextDate &&
+          other.day == this.day &&
+          other.everyMonths == this.everyMonths &&
+          other.endsOn == this.endsOn &&
+          other.stepUp == this.stepUp &&
+          other.effect == this.effect &&
+          other.reminderDays == this.reminderDays);
+}
+
+class RepeatPrepaysCompanion extends UpdateCompanion<RepeatPrepay> {
+  final Value<int> id;
+  final Value<int> loanId;
+  final Value<int> amount;
+  final Value<DateTime> startedOn;
+  final Value<DateTime> nextDate;
+  final Value<int> day;
+  final Value<int> everyMonths;
+  final Value<DateTime?> endsOn;
+  final Value<double> stepUp;
+  final Value<EmiEffect> effect;
+  final Value<String> reminderDays;
+  const RepeatPrepaysCompanion({
+    this.id = const Value.absent(),
+    this.loanId = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.startedOn = const Value.absent(),
+    this.nextDate = const Value.absent(),
+    this.day = const Value.absent(),
+    this.everyMonths = const Value.absent(),
+    this.endsOn = const Value.absent(),
+    this.stepUp = const Value.absent(),
+    this.effect = const Value.absent(),
+    this.reminderDays = const Value.absent(),
+  });
+  RepeatPrepaysCompanion.insert({
+    this.id = const Value.absent(),
+    required int loanId,
+    required int amount,
+    required DateTime startedOn,
+    required DateTime nextDate,
+    required int day,
+    required int everyMonths,
+    this.endsOn = const Value.absent(),
+    this.stepUp = const Value.absent(),
+    required EmiEffect effect,
+    required String reminderDays,
+  }) : loanId = Value(loanId),
+       amount = Value(amount),
+       startedOn = Value(startedOn),
+       nextDate = Value(nextDate),
+       day = Value(day),
+       everyMonths = Value(everyMonths),
+       effect = Value(effect),
+       reminderDays = Value(reminderDays);
+  static Insertable<RepeatPrepay> custom({
+    Expression<int>? id,
+    Expression<int>? loanId,
+    Expression<int>? amount,
+    Expression<int>? startedOn,
+    Expression<int>? nextDate,
+    Expression<int>? day,
+    Expression<int>? everyMonths,
+    Expression<int>? endsOn,
+    Expression<double>? stepUp,
+    Expression<String>? effect,
+    Expression<String>? reminderDays,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (loanId != null) 'loan_id': loanId,
+      if (amount != null) 'amount': amount,
+      if (startedOn != null) 'started_on': startedOn,
+      if (nextDate != null) 'next_date': nextDate,
+      if (day != null) 'day': day,
+      if (everyMonths != null) 'every_months': everyMonths,
+      if (endsOn != null) 'ends_on': endsOn,
+      if (stepUp != null) 'step_up': stepUp,
+      if (effect != null) 'effect': effect,
+      if (reminderDays != null) 'reminder_days': reminderDays,
+    });
+  }
+
+  RepeatPrepaysCompanion copyWith({
+    Value<int>? id,
+    Value<int>? loanId,
+    Value<int>? amount,
+    Value<DateTime>? startedOn,
+    Value<DateTime>? nextDate,
+    Value<int>? day,
+    Value<int>? everyMonths,
+    Value<DateTime?>? endsOn,
+    Value<double>? stepUp,
+    Value<EmiEffect>? effect,
+    Value<String>? reminderDays,
+  }) {
+    return RepeatPrepaysCompanion(
+      id: id ?? this.id,
+      loanId: loanId ?? this.loanId,
+      amount: amount ?? this.amount,
+      startedOn: startedOn ?? this.startedOn,
+      nextDate: nextDate ?? this.nextDate,
+      day: day ?? this.day,
+      everyMonths: everyMonths ?? this.everyMonths,
+      endsOn: endsOn ?? this.endsOn,
+      stepUp: stepUp ?? this.stepUp,
+      effect: effect ?? this.effect,
+      reminderDays: reminderDays ?? this.reminderDays,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (loanId.present) {
+      map['loan_id'] = Variable<int>(loanId.value);
+    }
+    if (amount.present) {
+      map['amount'] = Variable<int>(amount.value);
+    }
+    if (startedOn.present) {
+      map['started_on'] = Variable<int>(
+        $RepeatPrepaysTable.$converterstartedOn.toSql(startedOn.value),
+      );
+    }
+    if (nextDate.present) {
+      map['next_date'] = Variable<int>(
+        $RepeatPrepaysTable.$converternextDate.toSql(nextDate.value),
+      );
+    }
+    if (day.present) {
+      map['day'] = Variable<int>(day.value);
+    }
+    if (everyMonths.present) {
+      map['every_months'] = Variable<int>(everyMonths.value);
+    }
+    if (endsOn.present) {
+      map['ends_on'] = Variable<int>(
+        $RepeatPrepaysTable.$converterendsOnn.toSql(endsOn.value),
+      );
+    }
+    if (stepUp.present) {
+      map['step_up'] = Variable<double>(stepUp.value);
+    }
+    if (effect.present) {
+      map['effect'] = Variable<String>(
+        $RepeatPrepaysTable.$convertereffect.toSql(effect.value),
+      );
+    }
+    if (reminderDays.present) {
+      map['reminder_days'] = Variable<String>(reminderDays.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RepeatPrepaysCompanion(')
+          ..write('id: $id, ')
+          ..write('loanId: $loanId, ')
+          ..write('amount: $amount, ')
+          ..write('startedOn: $startedOn, ')
+          ..write('nextDate: $nextDate, ')
+          ..write('day: $day, ')
+          ..write('everyMonths: $everyMonths, ')
+          ..write('endsOn: $endsOn, ')
+          ..write('stepUp: $stepUp, ')
+          ..write('effect: $effect, ')
+          ..write('reminderDays: $reminderDays')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $LoanEventsTable extends LoanEvents
     with TableInfo<$LoanEventsTable, LoanEvent> {
   @override
@@ -899,6 +1561,18 @@ class $LoanEventsTable extends LoanEvents
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _planIdMeta = const VerificationMeta('planId');
+  @override
+  late final GeneratedColumn<int> planId = GeneratedColumn<int>(
+    'plan_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES repeat_prepays (id) ON DELETE SET NULL',
+    ),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -909,6 +1583,7 @@ class $LoanEventsTable extends LoanEvents
     rate,
     effect,
     newEmi,
+    planId,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -949,6 +1624,12 @@ class $LoanEventsTable extends LoanEvents
       context.handle(
         _newEmiMeta,
         newEmi.isAcceptableOrUnknown(data['new_emi']!, _newEmiMeta),
+      );
+    }
+    if (data.containsKey('plan_id')) {
+      context.handle(
+        _planIdMeta,
+        planId.isAcceptableOrUnknown(data['plan_id']!, _planIdMeta),
       );
     }
     return context;
@@ -998,6 +1679,10 @@ class $LoanEventsTable extends LoanEvents
         DriftSqlType.int,
         data['${effectivePrefix}new_emi'],
       ),
+      planId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}plan_id'],
+      ),
     );
   }
 
@@ -1022,6 +1707,9 @@ class LoanEvent extends DataClass implements Insertable<LoanEvent> {
   final double rate;
   final EmiEffect effect;
   final int? newEmi;
+
+  /// The repeating prepayment this was paid under.
+  final int? planId;
   const LoanEvent({
     required this.id,
     required this.loanId,
@@ -1031,6 +1719,7 @@ class LoanEvent extends DataClass implements Insertable<LoanEvent> {
     required this.rate,
     required this.effect,
     this.newEmi,
+    this.planId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1055,6 +1744,9 @@ class LoanEvent extends DataClass implements Insertable<LoanEvent> {
     if (!nullToAbsent || newEmi != null) {
       map['new_emi'] = Variable<int>(newEmi);
     }
+    if (!nullToAbsent || planId != null) {
+      map['plan_id'] = Variable<int>(planId);
+    }
     return map;
   }
 
@@ -1070,6 +1762,9 @@ class LoanEvent extends DataClass implements Insertable<LoanEvent> {
       newEmi: newEmi == null && nullToAbsent
           ? const Value.absent()
           : Value(newEmi),
+      planId: planId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(planId),
     );
   }
 
@@ -1091,6 +1786,7 @@ class LoanEvent extends DataClass implements Insertable<LoanEvent> {
         serializer.fromJson<String>(json['effect']),
       ),
       newEmi: serializer.fromJson<int?>(json['newEmi']),
+      planId: serializer.fromJson<int?>(json['planId']),
     );
   }
   @override
@@ -1109,6 +1805,7 @@ class LoanEvent extends DataClass implements Insertable<LoanEvent> {
         $LoanEventsTable.$convertereffect.toJson(effect),
       ),
       'newEmi': serializer.toJson<int?>(newEmi),
+      'planId': serializer.toJson<int?>(planId),
     };
   }
 
@@ -1121,6 +1818,7 @@ class LoanEvent extends DataClass implements Insertable<LoanEvent> {
     double? rate,
     EmiEffect? effect,
     Value<int?> newEmi = const Value.absent(),
+    Value<int?> planId = const Value.absent(),
   }) => LoanEvent(
     id: id ?? this.id,
     loanId: loanId ?? this.loanId,
@@ -1130,6 +1828,7 @@ class LoanEvent extends DataClass implements Insertable<LoanEvent> {
     rate: rate ?? this.rate,
     effect: effect ?? this.effect,
     newEmi: newEmi.present ? newEmi.value : this.newEmi,
+    planId: planId.present ? planId.value : this.planId,
   );
   LoanEvent copyWithCompanion(LoanEventsCompanion data) {
     return LoanEvent(
@@ -1141,6 +1840,7 @@ class LoanEvent extends DataClass implements Insertable<LoanEvent> {
       rate: data.rate.present ? data.rate.value : this.rate,
       effect: data.effect.present ? data.effect.value : this.effect,
       newEmi: data.newEmi.present ? data.newEmi.value : this.newEmi,
+      planId: data.planId.present ? data.planId.value : this.planId,
     );
   }
 
@@ -1154,14 +1854,15 @@ class LoanEvent extends DataClass implements Insertable<LoanEvent> {
           ..write('amount: $amount, ')
           ..write('rate: $rate, ')
           ..write('effect: $effect, ')
-          ..write('newEmi: $newEmi')
+          ..write('newEmi: $newEmi, ')
+          ..write('planId: $planId')
           ..write(')'))
         .toString();
   }
 
   @override
   int get hashCode =>
-      Object.hash(id, loanId, type, date, amount, rate, effect, newEmi);
+      Object.hash(id, loanId, type, date, amount, rate, effect, newEmi, planId);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1173,7 +1874,8 @@ class LoanEvent extends DataClass implements Insertable<LoanEvent> {
           other.amount == this.amount &&
           other.rate == this.rate &&
           other.effect == this.effect &&
-          other.newEmi == this.newEmi);
+          other.newEmi == this.newEmi &&
+          other.planId == this.planId);
 }
 
 class LoanEventsCompanion extends UpdateCompanion<LoanEvent> {
@@ -1185,6 +1887,7 @@ class LoanEventsCompanion extends UpdateCompanion<LoanEvent> {
   final Value<double> rate;
   final Value<EmiEffect> effect;
   final Value<int?> newEmi;
+  final Value<int?> planId;
   const LoanEventsCompanion({
     this.id = const Value.absent(),
     this.loanId = const Value.absent(),
@@ -1194,6 +1897,7 @@ class LoanEventsCompanion extends UpdateCompanion<LoanEvent> {
     this.rate = const Value.absent(),
     this.effect = const Value.absent(),
     this.newEmi = const Value.absent(),
+    this.planId = const Value.absent(),
   });
   LoanEventsCompanion.insert({
     this.id = const Value.absent(),
@@ -1204,6 +1908,7 @@ class LoanEventsCompanion extends UpdateCompanion<LoanEvent> {
     this.rate = const Value.absent(),
     required EmiEffect effect,
     this.newEmi = const Value.absent(),
+    this.planId = const Value.absent(),
   }) : loanId = Value(loanId),
        type = Value(type),
        date = Value(date),
@@ -1217,6 +1922,7 @@ class LoanEventsCompanion extends UpdateCompanion<LoanEvent> {
     Expression<double>? rate,
     Expression<String>? effect,
     Expression<int>? newEmi,
+    Expression<int>? planId,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -1227,6 +1933,7 @@ class LoanEventsCompanion extends UpdateCompanion<LoanEvent> {
       if (rate != null) 'rate': rate,
       if (effect != null) 'effect': effect,
       if (newEmi != null) 'new_emi': newEmi,
+      if (planId != null) 'plan_id': planId,
     });
   }
 
@@ -1239,6 +1946,7 @@ class LoanEventsCompanion extends UpdateCompanion<LoanEvent> {
     Value<double>? rate,
     Value<EmiEffect>? effect,
     Value<int?>? newEmi,
+    Value<int?>? planId,
   }) {
     return LoanEventsCompanion(
       id: id ?? this.id,
@@ -1249,6 +1957,7 @@ class LoanEventsCompanion extends UpdateCompanion<LoanEvent> {
       rate: rate ?? this.rate,
       effect: effect ?? this.effect,
       newEmi: newEmi ?? this.newEmi,
+      planId: planId ?? this.planId,
     );
   }
 
@@ -1285,6 +1994,9 @@ class LoanEventsCompanion extends UpdateCompanion<LoanEvent> {
     if (newEmi.present) {
       map['new_emi'] = Variable<int>(newEmi.value);
     }
+    if (planId.present) {
+      map['plan_id'] = Variable<int>(planId.value);
+    }
     return map;
   }
 
@@ -1298,7 +2010,8 @@ class LoanEventsCompanion extends UpdateCompanion<LoanEvent> {
           ..write('amount: $amount, ')
           ..write('rate: $rate, ')
           ..write('effect: $effect, ')
-          ..write('newEmi: $newEmi')
+          ..write('newEmi: $newEmi, ')
+          ..write('planId: $planId')
           ..write(')'))
         .toString();
   }
@@ -6621,6 +7334,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $LoansTable loans = $LoansTable(this);
+  late final $RepeatPrepaysTable repeatPrepays = $RepeatPrepaysTable(this);
   late final $LoanEventsTable loanEvents = $LoanEventsTable(this);
   late final $LoanPaymentsTable loanPayments = $LoanPaymentsTable(this);
   late final $CategoriesTable categories = $CategoriesTable(this);
@@ -6643,6 +7357,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   @override
   List<DatabaseSchemaEntity> get allSchemaEntities => [
     loans,
+    repeatPrepays,
     loanEvents,
     loanPayments,
     categories,
@@ -6672,7 +7387,21 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         'loans',
         limitUpdateKind: UpdateKind.delete,
       ),
+      result: [TableUpdate('repeat_prepays', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'loans',
+        limitUpdateKind: UpdateKind.delete,
+      ),
       result: [TableUpdate('loan_events', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'repeat_prepays',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('loan_events', kind: UpdateKind.update)],
     ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
@@ -6800,6 +7529,24 @@ final class $$LoansTableReferences
     if (item == null) return manager;
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<$RepeatPrepaysTable, List<RepeatPrepay>>
+  _repeatPrepaysRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.repeatPrepays,
+    aliasName: 'loans__id__repeat_prepays__loan_id',
+  );
+
+  $$RepeatPrepaysTableProcessedTableManager get repeatPrepaysRefs {
+    final manager = $$RepeatPrepaysTableTableManager(
+      $_db,
+      $_db.repeatPrepays,
+    ).filter((f) => f.loanId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_repeatPrepaysRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
     );
   }
 
@@ -6958,6 +7705,31 @@ class $$LoansTableFilterComposer extends Composer<_$AppDatabase, $LoansTable> {
           ),
     );
     return composer;
+  }
+
+  Expression<bool> repeatPrepaysRefs(
+    Expression<bool> Function($$RepeatPrepaysTableFilterComposer f) f,
+  ) {
+    final $$RepeatPrepaysTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.repeatPrepays,
+      getReferencedColumn: (t) => t.loanId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RepeatPrepaysTableFilterComposer(
+            $db: $db,
+            $table: $db.repeatPrepays,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
   }
 
   Expression<bool> loanEventsRefs(
@@ -7209,6 +7981,31 @@ class $$LoansTableAnnotationComposer
     return composer;
   }
 
+  Expression<T> repeatPrepaysRefs<T extends Object>(
+    Expression<T> Function($$RepeatPrepaysTableAnnotationComposer a) f,
+  ) {
+    final $$RepeatPrepaysTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.repeatPrepays,
+      getReferencedColumn: (t) => t.loanId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RepeatPrepaysTableAnnotationComposer(
+            $db: $db,
+            $table: $db.repeatPrepays,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
   Expression<T> loanEventsRefs<T extends Object>(
     Expression<T> Function($$LoanEventsTableAnnotationComposer a) f,
   ) {
@@ -7300,6 +8097,7 @@ class $$LoansTableTableManager
           Loan,
           PrefetchHooks Function({
             bool parentId,
+            bool repeatPrepaysRefs,
             bool loanEventsRefs,
             bool loanPaymentsRefs,
             bool assetsRefs,
@@ -7391,6 +8189,7 @@ class $$LoansTableTableManager
           prefetchHooksCallback:
               ({
                 parentId = false,
+                repeatPrepaysRefs = false,
                 loanEventsRefs = false,
                 loanPaymentsRefs = false,
                 assetsRefs = false,
@@ -7398,6 +8197,7 @@ class $$LoansTableTableManager
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
+                    if (repeatPrepaysRefs) db.repeatPrepays,
                     if (loanEventsRefs) db.loanEvents,
                     if (loanPaymentsRefs) db.loanPayments,
                     if (assetsRefs) db.assets,
@@ -7436,6 +8236,26 @@ class $$LoansTableTableManager
                       },
                   getPrefetchedDataCallback: (items) async {
                     return [
+                      if (repeatPrepaysRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Loan,
+                          $LoansTable,
+                          RepeatPrepay,
+                          $RepeatPrepaysTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$LoansTableReferences
+                              ._repeatPrepaysRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$LoansTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).repeatPrepaysRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'loan_id',
+                          typedResults: items,
+                        ),
                       if (loanEventsRefs)
                         await $_getPrefetchedDataByColumns<
                           Loan,
@@ -7514,10 +8334,537 @@ typedef $$LoansTableProcessedTableManager =
       Loan,
       PrefetchHooks Function({
         bool parentId,
+        bool repeatPrepaysRefs,
         bool loanEventsRefs,
         bool loanPaymentsRefs,
         bool assetsRefs,
       })
+    >;
+typedef $$RepeatPrepaysTableCreateCompanionBuilder =
+    RepeatPrepaysCompanion Function({
+      Value<int> id,
+      required int loanId,
+      required int amount,
+      required DateTime startedOn,
+      required DateTime nextDate,
+      required int day,
+      required int everyMonths,
+      Value<DateTime?> endsOn,
+      Value<double> stepUp,
+      required EmiEffect effect,
+      required String reminderDays,
+    });
+typedef $$RepeatPrepaysTableUpdateCompanionBuilder =
+    RepeatPrepaysCompanion Function({
+      Value<int> id,
+      Value<int> loanId,
+      Value<int> amount,
+      Value<DateTime> startedOn,
+      Value<DateTime> nextDate,
+      Value<int> day,
+      Value<int> everyMonths,
+      Value<DateTime?> endsOn,
+      Value<double> stepUp,
+      Value<EmiEffect> effect,
+      Value<String> reminderDays,
+    });
+
+final class $$RepeatPrepaysTableReferences
+    extends BaseReferences<_$AppDatabase, $RepeatPrepaysTable, RepeatPrepay> {
+  $$RepeatPrepaysTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $LoansTable _loanIdTable(_$AppDatabase db) =>
+      db.loans.createAlias('repeat_prepays__loan_id__loans__id');
+
+  $$LoansTableProcessedTableManager get loanId {
+    final $_column = $_itemColumn<int>('loan_id')!;
+
+    final manager = $$LoansTableTableManager(
+      $_db,
+      $_db.loans,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_loanIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<$LoanEventsTable, List<LoanEvent>>
+  _loanEventsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.loanEvents,
+    aliasName: 'repeat_prepays__id__loan_events__plan_id',
+  );
+
+  $$LoanEventsTableProcessedTableManager get loanEventsRefs {
+    final manager = $$LoanEventsTableTableManager(
+      $_db,
+      $_db.loanEvents,
+    ).filter((f) => f.planId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_loanEventsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$RepeatPrepaysTableFilterComposer
+    extends Composer<_$AppDatabase, $RepeatPrepaysTable> {
+  $$RepeatPrepaysTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<DateTime, DateTime, int> get startedOn =>
+      $composableBuilder(
+        column: $table.startedOn,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnWithTypeConverterFilters<DateTime, DateTime, int> get nextDate =>
+      $composableBuilder(
+        column: $table.nextDate,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<int> get day => $composableBuilder(
+    column: $table.day,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get everyMonths => $composableBuilder(
+    column: $table.everyMonths,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<DateTime?, DateTime, int> get endsOn =>
+      $composableBuilder(
+        column: $table.endsOn,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<double> get stepUp => $composableBuilder(
+    column: $table.stepUp,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<EmiEffect, EmiEffect, String> get effect =>
+      $composableBuilder(
+        column: $table.effect,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<String> get reminderDays => $composableBuilder(
+    column: $table.reminderDays,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$LoansTableFilterComposer get loanId {
+    final $$LoansTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.loanId,
+      referencedTable: $db.loans,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LoansTableFilterComposer(
+            $db: $db,
+            $table: $db.loans,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<bool> loanEventsRefs(
+    Expression<bool> Function($$LoanEventsTableFilterComposer f) f,
+  ) {
+    final $$LoanEventsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.loanEvents,
+      getReferencedColumn: (t) => t.planId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LoanEventsTableFilterComposer(
+            $db: $db,
+            $table: $db.loanEvents,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$RepeatPrepaysTableOrderingComposer
+    extends Composer<_$AppDatabase, $RepeatPrepaysTable> {
+  $$RepeatPrepaysTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get startedOn => $composableBuilder(
+    column: $table.startedOn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get nextDate => $composableBuilder(
+    column: $table.nextDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get day => $composableBuilder(
+    column: $table.day,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get everyMonths => $composableBuilder(
+    column: $table.everyMonths,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get endsOn => $composableBuilder(
+    column: $table.endsOn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get stepUp => $composableBuilder(
+    column: $table.stepUp,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get effect => $composableBuilder(
+    column: $table.effect,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get reminderDays => $composableBuilder(
+    column: $table.reminderDays,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$LoansTableOrderingComposer get loanId {
+    final $$LoansTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.loanId,
+      referencedTable: $db.loans,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LoansTableOrderingComposer(
+            $db: $db,
+            $table: $db.loans,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$RepeatPrepaysTableAnnotationComposer
+    extends Composer<_$AppDatabase, $RepeatPrepaysTable> {
+  $$RepeatPrepaysTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get amount =>
+      $composableBuilder(column: $table.amount, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<DateTime, int> get startedOn =>
+      $composableBuilder(column: $table.startedOn, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<DateTime, int> get nextDate =>
+      $composableBuilder(column: $table.nextDate, builder: (column) => column);
+
+  GeneratedColumn<int> get day =>
+      $composableBuilder(column: $table.day, builder: (column) => column);
+
+  GeneratedColumn<int> get everyMonths => $composableBuilder(
+    column: $table.everyMonths,
+    builder: (column) => column,
+  );
+
+  GeneratedColumnWithTypeConverter<DateTime?, int> get endsOn =>
+      $composableBuilder(column: $table.endsOn, builder: (column) => column);
+
+  GeneratedColumn<double> get stepUp =>
+      $composableBuilder(column: $table.stepUp, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<EmiEffect, String> get effect =>
+      $composableBuilder(column: $table.effect, builder: (column) => column);
+
+  GeneratedColumn<String> get reminderDays => $composableBuilder(
+    column: $table.reminderDays,
+    builder: (column) => column,
+  );
+
+  $$LoansTableAnnotationComposer get loanId {
+    final $$LoansTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.loanId,
+      referencedTable: $db.loans,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LoansTableAnnotationComposer(
+            $db: $db,
+            $table: $db.loans,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<T> loanEventsRefs<T extends Object>(
+    Expression<T> Function($$LoanEventsTableAnnotationComposer a) f,
+  ) {
+    final $$LoanEventsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.loanEvents,
+      getReferencedColumn: (t) => t.planId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LoanEventsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.loanEvents,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$RepeatPrepaysTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $RepeatPrepaysTable,
+          RepeatPrepay,
+          $$RepeatPrepaysTableFilterComposer,
+          $$RepeatPrepaysTableOrderingComposer,
+          $$RepeatPrepaysTableAnnotationComposer,
+          $$RepeatPrepaysTableCreateCompanionBuilder,
+          $$RepeatPrepaysTableUpdateCompanionBuilder,
+          (RepeatPrepay, $$RepeatPrepaysTableReferences),
+          RepeatPrepay,
+          PrefetchHooks Function({bool loanId, bool loanEventsRefs})
+        > {
+  $$RepeatPrepaysTableTableManager(_$AppDatabase db, $RepeatPrepaysTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$RepeatPrepaysTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$RepeatPrepaysTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$RepeatPrepaysTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> loanId = const Value.absent(),
+                Value<int> amount = const Value.absent(),
+                Value<DateTime> startedOn = const Value.absent(),
+                Value<DateTime> nextDate = const Value.absent(),
+                Value<int> day = const Value.absent(),
+                Value<int> everyMonths = const Value.absent(),
+                Value<DateTime?> endsOn = const Value.absent(),
+                Value<double> stepUp = const Value.absent(),
+                Value<EmiEffect> effect = const Value.absent(),
+                Value<String> reminderDays = const Value.absent(),
+              }) => RepeatPrepaysCompanion(
+                id: id,
+                loanId: loanId,
+                amount: amount,
+                startedOn: startedOn,
+                nextDate: nextDate,
+                day: day,
+                everyMonths: everyMonths,
+                endsOn: endsOn,
+                stepUp: stepUp,
+                effect: effect,
+                reminderDays: reminderDays,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int loanId,
+                required int amount,
+                required DateTime startedOn,
+                required DateTime nextDate,
+                required int day,
+                required int everyMonths,
+                Value<DateTime?> endsOn = const Value.absent(),
+                Value<double> stepUp = const Value.absent(),
+                required EmiEffect effect,
+                required String reminderDays,
+              }) => RepeatPrepaysCompanion.insert(
+                id: id,
+                loanId: loanId,
+                amount: amount,
+                startedOn: startedOn,
+                nextDate: nextDate,
+                day: day,
+                everyMonths: everyMonths,
+                endsOn: endsOn,
+                stepUp: stepUp,
+                effect: effect,
+                reminderDays: reminderDays,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$RepeatPrepaysTable, RepeatPrepay>(table),
+                  $$RepeatPrepaysTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({loanId = false, loanEventsRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [if (loanEventsRefs) db.loanEvents],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (loanId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.loanId,
+                                referencedTable: $$RepeatPrepaysTableReferences
+                                    ._loanIdTable(db),
+                                referencedColumn: $$RepeatPrepaysTableReferences
+                                    ._loanIdTable(db)
+                                    .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (loanEventsRefs)
+                    await $_getPrefetchedDataByColumns<
+                      RepeatPrepay,
+                      $RepeatPrepaysTable,
+                      LoanEvent,
+                      $LoanEventsTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$RepeatPrepaysTableReferences
+                          ._loanEventsRefsTable(db),
+                      managerFromTypedResult: (p0) =>
+                          $$RepeatPrepaysTableReferences(
+                            db,
+                            table,
+                            p0,
+                          ).loanEventsRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'plan_id',
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$RepeatPrepaysTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $RepeatPrepaysTable,
+      RepeatPrepay,
+      $$RepeatPrepaysTableFilterComposer,
+      $$RepeatPrepaysTableOrderingComposer,
+      $$RepeatPrepaysTableAnnotationComposer,
+      $$RepeatPrepaysTableCreateCompanionBuilder,
+      $$RepeatPrepaysTableUpdateCompanionBuilder,
+      (RepeatPrepay, $$RepeatPrepaysTableReferences),
+      RepeatPrepay,
+      PrefetchHooks Function({bool loanId, bool loanEventsRefs})
     >;
 typedef $$LoanEventsTableCreateCompanionBuilder =
     LoanEventsCompanion Function({
@@ -7529,6 +8876,7 @@ typedef $$LoanEventsTableCreateCompanionBuilder =
       Value<double> rate,
       required EmiEffect effect,
       Value<int?> newEmi,
+      Value<int?> planId,
     });
 typedef $$LoanEventsTableUpdateCompanionBuilder =
     LoanEventsCompanion Function({
@@ -7540,6 +8888,7 @@ typedef $$LoanEventsTableUpdateCompanionBuilder =
       Value<double> rate,
       Value<EmiEffect> effect,
       Value<int?> newEmi,
+      Value<int?> planId,
     });
 
 final class $$LoanEventsTableReferences
@@ -7557,6 +8906,23 @@ final class $$LoanEventsTableReferences
       $_db.loans,
     ).filter((f) => f.id.sqlEquals($_column));
     final item = $_typedResult.readTableOrNull(_loanIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $RepeatPrepaysTable _planIdTable(_$AppDatabase db) =>
+      db.repeatPrepays.createAlias('loan_events__plan_id__repeat_prepays__id');
+
+  $$RepeatPrepaysTableProcessedTableManager? get planId {
+    final $_column = $_itemColumn<int>('plan_id');
+    if ($_column == null) return null;
+    final manager = $$RepeatPrepaysTableTableManager(
+      $_db,
+      $_db.repeatPrepays,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_planIdTable($_db));
     if (item == null) return manager;
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: [item]),
@@ -7633,6 +8999,29 @@ class $$LoanEventsTableFilterComposer
     );
     return composer;
   }
+
+  $$RepeatPrepaysTableFilterComposer get planId {
+    final $$RepeatPrepaysTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.planId,
+      referencedTable: $db.repeatPrepays,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RepeatPrepaysTableFilterComposer(
+            $db: $db,
+            $table: $db.repeatPrepays,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$LoanEventsTableOrderingComposer
@@ -7701,6 +9090,29 @@ class $$LoanEventsTableOrderingComposer
     );
     return composer;
   }
+
+  $$RepeatPrepaysTableOrderingComposer get planId {
+    final $$RepeatPrepaysTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.planId,
+      referencedTable: $db.repeatPrepays,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RepeatPrepaysTableOrderingComposer(
+            $db: $db,
+            $table: $db.repeatPrepays,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$LoanEventsTableAnnotationComposer
@@ -7755,6 +9167,29 @@ class $$LoanEventsTableAnnotationComposer
     );
     return composer;
   }
+
+  $$RepeatPrepaysTableAnnotationComposer get planId {
+    final $$RepeatPrepaysTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.planId,
+      referencedTable: $db.repeatPrepays,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RepeatPrepaysTableAnnotationComposer(
+            $db: $db,
+            $table: $db.repeatPrepays,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$LoanEventsTableTableManager
@@ -7770,7 +9205,7 @@ class $$LoanEventsTableTableManager
           $$LoanEventsTableUpdateCompanionBuilder,
           (LoanEvent, $$LoanEventsTableReferences),
           LoanEvent,
-          PrefetchHooks Function({bool loanId})
+          PrefetchHooks Function({bool loanId, bool planId})
         > {
   $$LoanEventsTableTableManager(_$AppDatabase db, $LoanEventsTable table)
     : super(
@@ -7793,6 +9228,7 @@ class $$LoanEventsTableTableManager
                 Value<double> rate = const Value.absent(),
                 Value<EmiEffect> effect = const Value.absent(),
                 Value<int?> newEmi = const Value.absent(),
+                Value<int?> planId = const Value.absent(),
               }) => LoanEventsCompanion(
                 id: id,
                 loanId: loanId,
@@ -7802,6 +9238,7 @@ class $$LoanEventsTableTableManager
                 rate: rate,
                 effect: effect,
                 newEmi: newEmi,
+                planId: planId,
               ),
           createCompanionCallback:
               ({
@@ -7813,6 +9250,7 @@ class $$LoanEventsTableTableManager
                 Value<double> rate = const Value.absent(),
                 required EmiEffect effect,
                 Value<int?> newEmi = const Value.absent(),
+                Value<int?> planId = const Value.absent(),
               }) => LoanEventsCompanion.insert(
                 id: id,
                 loanId: loanId,
@@ -7822,6 +9260,7 @@ class $$LoanEventsTableTableManager
                 rate: rate,
                 effect: effect,
                 newEmi: newEmi,
+                planId: planId,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -7831,7 +9270,7 @@ class $$LoanEventsTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({loanId = false}) {
+          prefetchHooksCallback: ({loanId = false, planId = false}) {
             return PrefetchHooks(
               db: db,
               explicitlyWatchedTables: [],
@@ -7864,6 +9303,19 @@ class $$LoanEventsTableTableManager
                               )
                               as T;
                     }
+                    if (planId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.planId,
+                                referencedTable: $$LoanEventsTableReferences
+                                    ._planIdTable(db),
+                                referencedColumn: $$LoanEventsTableReferences
+                                    ._planIdTable(db)
+                                    .id,
+                              )
+                              as T;
+                    }
 
                     return state;
                   },
@@ -7888,7 +9340,7 @@ typedef $$LoanEventsTableProcessedTableManager =
       $$LoanEventsTableUpdateCompanionBuilder,
       (LoanEvent, $$LoanEventsTableReferences),
       LoanEvent,
-      PrefetchHooks Function({bool loanId})
+      PrefetchHooks Function({bool loanId, bool planId})
     >;
 typedef $$LoanPaymentsTableCreateCompanionBuilder =
     LoanPaymentsCompanion Function({
@@ -13210,6 +14662,8 @@ class $AppDatabaseManager {
   $AppDatabaseManager(this._db);
   $$LoansTableTableManager get loans =>
       $$LoansTableTableManager(_db, _db.loans);
+  $$RepeatPrepaysTableTableManager get repeatPrepays =>
+      $$RepeatPrepaysTableTableManager(_db, _db.repeatPrepays);
   $$LoanEventsTableTableManager get loanEvents =>
       $$LoanEventsTableTableManager(_db, _db.loanEvents);
   $$LoanPaymentsTableTableManager get loanPayments =>

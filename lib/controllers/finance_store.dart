@@ -14,13 +14,35 @@ import '../domain/enums.dart';
 import '../domain/financial_year.dart';
 import '../domain/income_split.dart';
 import '../domain/loan_engine.dart';
+import '../domain/prepay_rule.dart';
 
 class LoanView {
-  LoanView(this.loan, this.events, this.terms, this.schedule);
+  LoanView(this.loan, this.events, this.terms, this.schedule, this.prepays, this._now);
   final Loan loan;
   final List<LoanEvent> events;
   final LoanTerms terms;
+
+  /// As things stand. Repeating prepayments change it only once confirmed.
   final LoanSchedule schedule;
+  final List<RepeatPrepay> prepays;
+  final DateTime _now;
+
+  /// Repeating prepayments that still have payments to come.
+  late final openPrepays = schedule.closed
+      ? const <RepeatPrepay>[]
+      : prepays.where((p) => !FinanceStore.prepayRule(p).finished).toList();
+
+  /// Where the loan is heading if the repeating prepayments are kept up.
+  late final forecast = openPrepays.isEmpty
+      ? null
+      : PrepayForecast.of(terms, openPrepays.map(FinanceStore.prepayRule).toList(), _now);
+
+  /// Never more than is left to repay.
+  int prepayAmount(RepeatPrepay p) =>
+      math.min(FinanceStore.prepayRule(p).amountOn(p.nextDate), schedule.outstanding);
+
+  /// Confirmed payments of one repeating prepayment.
+  Iterable<LoanEvent> paidUnder(RepeatPrepay p) => events.where((e) => e.planId == p.id);
 
   double get repaid => loan.principal == 0
       ? 0
@@ -178,6 +200,7 @@ class FinanceStore extends GetxController {
 
   List<Loan> _loans = [];
   List<LoanEvent> _events = [];
+  List<RepeatPrepay> _prepays = [];
   List<LoanPayment> _payments = [];
   List<CreditCard> _cards = [];
   List<CardPayment> _cardPayments = [];
@@ -200,6 +223,7 @@ class FinanceStore extends GetxController {
         }));
     on('loans', repo.loans(), (v) => _loans = v);
     on('events', repo.events(), (v) => _events = v);
+    on('repeatPrepays', repo.repeatPrepays(), (v) => _prepays = v);
     on('payments', repo.payments(), (v) => _payments = v);
     on('categories', repo.categories(), categories.assignAll);
     on('entries', repo.entries(), entries.assignAll);
@@ -247,6 +271,17 @@ class FinanceStore extends GetxController {
         newEmi: e.newEmi,
       );
 
+  static PrepayRule prepayRule(RepeatPrepay p) => PrepayRule(
+        amount: p.amount,
+        start: p.startedOn,
+        next: p.nextDate,
+        day: p.day,
+        every: p.everyMonths,
+        ends: p.endsOn,
+        stepUp: p.stepUp,
+        effect: p.effect,
+      );
+
   LoanView _view(Loan l) {
     final events = _events.where((e) => e.loanId == l.id).toList();
     final terms = LoanTerms(
@@ -264,7 +299,8 @@ class FinanceStore extends GetxController {
           if (p.loanId == l.id) p.number: PaymentInput(paidOn: p.paidOn, amount: p.amount),
       },
     );
-    return LoanView(l, events, terms, LoanEngine.build(terms, now));
+    return LoanView(l, events, terms, LoanEngine.build(terms, now),
+        _prepays.where((p) => p.loanId == l.id).toList(), now);
   }
 
   CardView _cardView(CreditCard c) {
@@ -341,6 +377,28 @@ class FinanceStore extends GetxController {
   int get emisDue =>
       dues.where((d) => !d.$2.due.isAfter(now.monthEnd)).fold(0, (s, d) => s + d.$2.emi);
 
+  List<(LoanView, RepeatPrepay)> _prepaysWhere(bool Function(RepeatPrepay) test) => [
+        for (final l in loans)
+          for (final p in l.openPrepays)
+            if (test(p)) (l, p)
+      ]..sort((a, b) => a.$2.nextDate.compareTo(b.$2.nextDate));
+
+  /// Repeating prepayments whose date has come, to confirm or skip.
+  List<(LoanView, RepeatPrepay)> get prepaysDue =>
+      _prepaysWhere((p) => !p.nextDate.isAfter(now));
+  List<(LoanView, RepeatPrepay)> get prepaysSoon => _prepaysWhere((p) => prepaySoon(p));
+  bool prepaySoon(RepeatPrepay p) =>
+      p.nextDate.isAfter(now) && daysBetween(now, p.nextDate) <= AppConstants.upcomingBillDays;
+
+  /// Repeating prepayments still to confirm that fall due by the end of this
+  /// month. Set aside like an EMI, so the money is not called safe to spend.
+  int get prepaysThisMonth => loans.fold(0, (s, l) {
+        final planned = l.openPrepays
+            .expand((p) => prepayRule(p).payments(until: now.monthEnd))
+            .fold(0, (t, x) => t + x.$2);
+        return s + math.min(planned, math.max(0, l.schedule.outstanding));
+      });
+
   static DateTime nextAfter(Recurring r, DateTime d) =>
       addMonths(d, r.everyMonths, anchorDay: r.day);
 
@@ -396,6 +454,13 @@ class FinanceStore extends GetxController {
         ? summary(now).income
         : past.fold(0, (s, m) => s + m.income) ~/ past.length;
     if (income == 0) return null;
+    final need = _usualSpend(r.categories, past);
+    final percent = (need * 100 / income).ceilToDouble();
+    return percent > r.percent + AppConstants.shareSlack ? percent : null;
+  }
+
+  /// Bills by their estimate, and other spending averaged over [past].
+  int _usualSpend(Set<int> categories, List<MonthSummary> past) {
     var other = 0;
     for (final m in past) {
       for (final i in m.items) {
@@ -403,16 +468,27 @@ class FinanceStore extends GetxController {
         if (e != null &&
             e.kind == EntryKind.expense &&
             e.recurringId == null &&
-            r.categories.contains(e.categoryId)) {
+            categories.contains(e.categoryId)) {
           other += e.amount;
         }
       }
     }
-    final need = billsPerMonth((b) => r.categories.contains(b.categoryId)) +
+    return billsPerMonth((b) => categories.contains(b.categoryId)) +
         (past.isEmpty ? 0 : other ~/ past.length);
-    final percent = (need * 100 / income).ceilToDouble();
-    return percent > r.percent + AppConstants.shareSlack ? percent : null;
   }
+
+  /// What usually goes out each month in [categories]: the last months, or
+  /// this one while there is nothing older.
+  int usualSpend(Set<int> categories) {
+    final past = [
+      for (var i = 1; i <= AppConstants.comparisonMonths; i++) summary(addMonths(now.monthStart, -i))
+    ].where((m) => m.items.isNotEmpty).toList();
+    return _usualSpend(categories, past.isEmpty ? [summary(now)] : past);
+  }
+
+  int get monthlyEmis => activeLoans.fold(0, (s, l) => s + (l.schedule.next?.emi ?? 0));
+  int get monthlyPrepays => loans.fold(
+      0, (s, l) => s + l.openPrepays.fold(0, (t, p) => t + l.prepayAmount(p) ~/ p.everyMonths));
 
   /// Repeating bills still to confirm this month, by category.
   Map<int, int> get billsDue {
@@ -443,7 +519,7 @@ class FinanceStore extends GetxController {
       spent: spent,
       due: billsDue,
       emiSpent: m.emi,
-      emiDue: emisDue,
+      emiDue: emisDue + prepaysThisMonth,
       days: daysBetween(now, now.monthEnd) + 1,
     );
   }

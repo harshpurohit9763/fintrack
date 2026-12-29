@@ -78,6 +78,8 @@ class AiService {
       for (final c in calls) {
         final found = tools.look(c.name, c.args);
         onLook(found);
+        // The app answers this one itself.
+        if (found.said != null) return;
         await chat.addQueryChunk(Message.toolResponse(
             toolName: c.name, response: found.data, toolCallId: c.id));
       }

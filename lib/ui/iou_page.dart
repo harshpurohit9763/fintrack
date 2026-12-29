@@ -13,6 +13,7 @@ import '../core/widgets/display.dart';
 import '../core/widgets/overlays.dart';
 import '../core/widgets/surfaces.dart';
 import '../domain/enums.dart';
+import '../domain/form_draft.dart';
 import 'form_parts.dart';
 
 class IouPage extends StatelessWidget {
@@ -32,7 +33,7 @@ class IouPage extends StatelessWidget {
               icon: Icons.add_rounded,
               label: AppStrings.addIou,
               primary: true,
-              onTap: () => _openIouForm()),
+              onTap: () => openIouForm()),
         ],
         children: [
           if (store.ious.isEmpty)
@@ -41,7 +42,7 @@ class IouPage extends StatelessWidget {
                 title: AppStrings.noIous,
                 body: AppStrings.noIousBody,
                 action: AppStrings.addIou,
-                onAction: () => _openIouForm())
+                onAction: () => openIouForm())
           else
             Glass(
               child: Column(children: [
@@ -136,16 +137,16 @@ Future<void> openIou(int id) {
           const SizedBox(height: AppDimens.md),
         ],
         AppButton(
-            label: AppStrings.editIou, kind: ButtonKind.soft, onTap: () => _openIouForm(v)),
+            label: AppStrings.editIou, kind: ButtonKind.soft, onTap: () => openIouForm(v)),
       ]);
     }),
   );
 }
 
-Future<void> _openIouForm([IouView? editing]) => AppOverlay.sheet(
+Future<void> openIouForm([IouView? editing, FormDraft? draft, VoidCallback? onSaved]) => AppOverlay.sheet(
       title: editing == null ? AppStrings.ious : AppStrings.editIou,
       child: GetBuilder<IouForm>(
-        init: IouForm(Get.find(), editing),
+        init: IouForm(Get.find(), editing, draft),
         global: false,
         builder: (f) => Obx(() {
           final e = f.errors, now = f.store.now;
@@ -183,6 +184,7 @@ Future<void> _openIouForm([IouView? editing]) => AppOverlay.sheet(
             AppField(label: AppStrings.note, controller: f.note, hint: AppStrings.optional),
             FormButtons(
                 save: f.save,
+                onSaved: onSaved,
                 delete: editing == null
                     ? null
                     : () async {

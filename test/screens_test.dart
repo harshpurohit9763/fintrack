@@ -40,6 +40,7 @@ import 'package:fintrack/ui/loan_event_sheet.dart';
 import 'package:fintrack/ui/loan_form_page.dart';
 import 'package:fintrack/ui/loan_page.dart';
 import 'package:fintrack/ui/planner_page.dart';
+import 'package:fintrack/ui/prepay_form.dart';
 import 'package:fintrack/ui/property_page.dart';
 import 'package:fintrack/ui/quick_sheet.dart';
 import 'package:fintrack/ui/recurring_sheet.dart';
@@ -183,6 +184,23 @@ void main() {
               note: 'Reimbursement from my company',
               date: dateOf(m == 1 ? 2027 : 2026, m, d)));
         }
+        for (final (d, end) in [(20, null), (30, null), (1, dateOf(2026, 12, 10))]) {
+          await repo.saveRepeatPrepay(RepeatPrepaysCompanion.insert(
+              loanId: 1,
+              amount: 1000000,
+              startedOn: dateOf(2025, 12, d),
+              nextDate: dateOf(2026, 12, end == null ? d : 11),
+              day: d,
+              everyMonths: 1,
+              endsOn: Value(end),
+              stepUp: const Value(7.5),
+              effect: EmiEffect.changeTenure,
+              reminderDays: '1,0'));
+        }
+        await repo.settleRepeatPrepay(
+            (await repo.repeatPrepays().first).firstWhere((p) => p.day == 20),
+            dateOf(2026, 12, 21),
+            amount: 1000000);
         final platform = PlatformService();
         final store = Get.put(FinanceStore(repo, clock: () => now));
         final settings = Get.put(SettingsController(
@@ -276,13 +294,29 @@ void main() {
         await scan();
         await back();
       }
+      Get.to(() => const PlannerPage());
+      await settle();
+      await t.tap(find.text(AppStrings.repeatingKind));
+      await scan();
+      expect(find.text(AppStrings.startPlan), findsOneWidget);
+      await back();
+      Get.to(() => const LoanFormPage());
+      await settle();
+      await t.scrollUntilVisible(find.text(AppStrings.alsoExtra), 300,
+          scrollable: find
+              .descendant(of: find.byType(LoanFormPage), matching: find.byType(Scrollable))
+              .first);
+      await t.tap(find.text(AppStrings.alsoExtra));
+      await scan();
+      expect(find.text(AppStrings.remindExtra), findsOneWidget);
+      await back();
       for (final open in [
         openEntrySheet,
         () => openEntrySheet(editing: store.entries.first),
         () => openEntrySheet(expecting: store.expected.first),
         () => openEntrySheet(kind: EntryKind.income, later: true),
         for (final k in DraftKind.values)
-          () => openDraftSheet(store, EntryDraft(kind: k, amount: 100, date: now), (_) {}),
+          () => openDraftSheet(store, EntryDraft(kind: k, amount: 100, date: now), (_) {}, (_) {}),
         openCardSheet,
         openRecurringSheet,
         () => openQuickSheet(unlock: () async => true),
@@ -294,6 +328,9 @@ void main() {
         () => openRecurringSheet(store.recurrings.first),
         openAssetSheet,
         for (final e in LoanEventType.values) () => openLoanEventSheet(store.loans.first, e),
+        () => openLoanEventSheet(store.loans.first, LoanEventType.prepayment,
+            amount: 1000000, repeating: true),
+        () => openRepeatPrepaySheet(store.loans.first, store.loans.first.prepays.last),
         () => AppOverlay.date(title: 'Date', initial: now, first: dateOf(2020, 1, 1), last: now),
         () => AppOverlay.confirm(title: 'T', body: 'B', action: AppStrings.delete, danger: true),
       ]) {

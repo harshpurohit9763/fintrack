@@ -49,6 +49,33 @@ class LoanEvents extends Table {
   RealColumn get rate => real().withDefault(const Constant(0))();
   TextColumn get effect => textEnum<EmiEffect>()();
   IntColumn get newEmi => integer().nullable()();
+
+  /// The repeating prepayment this was paid under.
+  IntColumn get planId =>
+      integer().nullable().references(RepeatPrepays, #id, onDelete: KeyAction.setNull)();
+}
+
+/// Extra money the user means to pay on a loan again and again. Counted
+/// nowhere until a payment is confirmed, when it turns into a loan event.
+@DataClassName('RepeatPrepay')
+class RepeatPrepays extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get loanId => integer().references(Loans, #id, onDelete: KeyAction.cascade)();
+
+  /// What it was on [startedOn], before any yearly increase.
+  IntColumn get amount => integer()();
+  IntColumn get startedOn => integer().map(const DateConverter())();
+  IntColumn get nextDate => integer().map(const DateConverter())();
+  IntColumn get day => integer()();
+  IntColumn get everyMonths => integer()();
+
+  /// Null means until the loan ends.
+  IntColumn get endsOn => integer().map(const DateConverter()).nullable()();
+
+  /// Yearly increase in percent.
+  RealColumn get stepUp => real().withDefault(const Constant(0))();
+  TextColumn get effect => textEnum<EmiEffect>()();
+  TextColumn get reminderDays => text()();
 }
 
 class LoanPayments extends Table {
@@ -214,6 +241,7 @@ class Settings extends Table {
 
 @DriftDatabase(tables: [
   Loans,
+  RepeatPrepays,
   LoanEvents,
   LoanPayments,
   Categories,
@@ -245,7 +273,7 @@ class AppDatabase extends _$AppDatabase {
       }));
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -280,6 +308,10 @@ class AppDatabase extends _$AppDatabase {
             await m.addColumn(recurrings, recurrings.lastPaid);
             await m.addColumn(recurrings, recurrings.billedOn);
             await addOneTimeIncome();
+          }
+          if (from < 5) {
+            await m.createTable(repeatPrepays);
+            await m.addColumn(loanEvents, loanEvents.planId);
           }
         }),
         beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),

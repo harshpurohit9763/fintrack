@@ -10,13 +10,18 @@ import '../core/widgets/overlays.dart';
 
 /// Which days before a due date to be reminded on.
 class RemindField extends StatelessWidget {
-  const RemindField({super.key, required this.selected, required this.onToggle});
+  const RemindField(
+      {super.key,
+      this.label = AppStrings.remindMe,
+      required this.selected,
+      required this.onToggle});
+  final String label;
   final Set<int> selected;
   final ValueChanged<int> onToggle;
 
   @override
   Widget build(BuildContext context) => FieldShell(
-        label: AppStrings.remindMe,
+        label: label,
         child: Wrap(spacing: AppDimens.sm, runSpacing: AppDimens.sm, children: [
           for (final d in AppConstants.reminderChoices)
             AppChoiceChip(
@@ -64,9 +69,10 @@ class RepeatFields extends StatelessWidget {
 
 /// Save, and Delete below it when editing. Closes the sheet on success.
 class FormButtons extends StatelessWidget {
-  const FormButtons({super.key, required this.save, this.delete, this.label = AppStrings.save, this.deleteLabel = AppStrings.delete});
+  const FormButtons({super.key, required this.save, this.onSaved, this.delete, this.label = AppStrings.save, this.deleteLabel = AppStrings.delete});
   final Future<bool> Function() save;
   final Future<bool> Function()? delete;
+  final VoidCallback? onSaved;
   final String label, deleteLabel;
 
   @override
@@ -75,7 +81,9 @@ class FormButtons extends StatelessWidget {
         AppButton(
             label: label,
             onTap: () async {
-              if (await save()) Get.back();
+              if (!await save()) return;
+              Get.back();
+              onSaved?.call();
             }),
         if (delete != null) ...[
           const SizedBox(height: AppDimens.md),

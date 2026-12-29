@@ -13,6 +13,7 @@ import '../core/widgets/surfaces.dart';
 import '../domain/reply.dart';
 import 'chat_history_page.dart';
 import 'draft_card.dart';
+import 'form_card.dart';
 import 'home_tab.dart';
 import 'shell.dart';
 
@@ -23,6 +24,7 @@ class ChatTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final chat = Get.find<ChatController>();
     final store = Get.find<FinanceStore>();
+    chat.onForm = (m, i) => openChatForm(chat, m, i);
     return Obx(() {
       store.version.value;
       switch (chat.state.value) {
@@ -272,6 +274,7 @@ class _Bubble extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Align(alignment: m.mine ? Alignment.centerRight : Alignment.centerLeft, child: bubble),
         for (final (i, d) in x.drafts.indexed) DraftCard(chat, m, i, d),
+        for (final (i, f) in x.forms.indexed) FormCard(chat, m, i, f),
       ]),
     );
   }

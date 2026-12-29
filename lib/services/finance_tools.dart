@@ -6,20 +6,28 @@ import '../core/utils/format.dart';
 import '../domain/asset_projection.dart';
 import '../domain/entry_draft.dart';
 import '../domain/enums.dart';
+import '../domain/form_draft.dart';
 import '../domain/extra_plan.dart';
+import '../domain/income_split.dart';
 import '../domain/loan_engine.dart';
 import '../domain/reply.dart';
 import 'entry_parser.dart';
+import 'form_reader.dart';
+import 'rule_planner.dart';
 
 /// Figures for the AI to put into words, with what the app draws below the
 /// answer and the questions it offers next.
 class ToolResult {
   const ToolResult(this.data,
-      {this.blocks = const [], this.next = const [], this.drafts = const []});
+      {this.blocks = const [], this.next = const [], this.drafts = const [], this.forms = const [], this.said});
   final Map<String, dynamic> data;
   final List<ReplyBlock> blocks;
   final List<String> next;
   final List<EntryDraft> drafts;
+  final List<FormDraft> forms;
+
+  /// The app's own words, shown in place of the AI's.
+  final String? said;
 }
 
 class ToolSpec {
@@ -104,24 +112,70 @@ class FinanceTools {
         (_) => ToolResult(_assets(), next: const [AppStrings.askSafe])),
     ToolSpec(
         'add_entries',
-        'The user is telling you what they spent, paid or received and wants it recorded. '
-            'Shows them cards to check. Not for questions.',
-        {},
-        (_) => _add()),
+        'The user wants something recorded or added: spending, income, a loan, an asset, a bill, '
+            'a credit card, money lent or borrowed, a prepayment or an ROI change. '
+            'Shows them a form or cards to check. Not for questions.',
+        {
+          'what': {
+            'type': 'string',
+            'enum': ['spending', 'income', 'loan', 'asset', 'bill', 'card', 'lent_or_borrowed', 'prepayment', 'roi_change']
+          }
+        },
+        _add),
+    ToolSpec('suggest_income_rules',
+        'Suggests how to split the user\'s income between EMIs, bills, needs and savings.', {},
+        (_) => suggestRules()),
   ];
 
   late final parser = EntryParser(store);
+  late final reader = FormReader(parser);
+  late final planner = RulePlanner(store);
 
   /// The message being answered, for tools that read it themselves.
   String question = '';
 
-  ToolResult _add() {
-    final found = parser.parse(question);
+  static const _kinds = {
+    'loan': FormKind.loan,
+    'asset': FormKind.asset,
+    'bill': FormKind.bill,
+    'card': FormKind.card,
+    'lent_or_borrowed': FormKind.iou,
+    'prepayment': FormKind.prepay,
+    'roi_change': FormKind.rate,
+  };
+
+  /// Rules for the user to take, change or turn down.
+  ToolResult suggestRules([int? income]) {
+    final p = planner.plan(income);
+    return ToolResult({'result': 'Shown to the user.'},
+        said: p.rules.isEmpty ? p.text : '${p.text}\n\n${AppStrings.rulesAsked}',
+        forms: [
+          if (p.rules.isNotEmpty)
+            FormDraft(FormKind.rules, amount: p.income, rules: SplitRule.encode(p.rules))
+        ]);
+  }
+
+  ToolResult _add(Map<String, dynamic> a) {
+    final kind = _kinds[a['what']];
+    var (:forms, :rest) = reader.read(question);
+    if (forms.isEmpty && kind != null) {
+      if (store.activeLoans.isEmpty && (kind == FormKind.prepay || kind == FormKind.rate)) {
+        return const ToolResult({'error': 'The user has no loan yet.'});
+      }
+      forms = [reader.of(kind, question)];
+      rest = '';
+    }
+    final found = parser.parse(rest);
+    if (forms.isNotEmpty) {
+      return ToolResult(const {'result': 'A form is shown. Nothing is saved yet.'},
+          drafts: found, forms: forms, said: AppStrings.checkForms(forms.length));
+    }
     return ToolResult(
         found.isEmpty
             ? {'error': 'Ask the user to write each amount with what it was for.'}
             : {'result': '${found.length} cards are shown. Ask the user to check them. Nothing is saved yet.'},
-        drafts: found);
+        drafts: found,
+        said: found.isEmpty ? null : AppStrings.checkCards(found.length));
   }
 
   Map<String, dynamic> call(String name, Map<String, dynamic> args) => look(name, args).data;
@@ -143,11 +197,12 @@ class FinanceTools {
 You are the assistant inside FinTrack, a private offline finance app. Today is ${Fmt.iso(store.now)}. Currency is Indian rupees.
 Call a tool to get figures before answering anything about the user's money. Copy figures from the tool result exactly, with what they belong to. Repeat best_way and what_happens faithfully when given. Never calculate, estimate or invent a figure.
 ${_loanLine}For a balance in any named month or year call loan_balance_in_month yourself. Never mention tools to the user. A figure from one date is never the answer for another date. If a tool result does not hold the answer, say what the user should add in the app.
-Write a full, clear answer of 150 to 250 words that a person who knows nothing about loans can follow, in this shape:
+Answer only what was asked, in plain words a person who knows nothing about loans can follow, in 40 to 120 words:
 - First one or two sentences with the direct answer, the key figure in **bold**.
-- Then 2 or 3 short sections, each with a ### heading and bullet points. Give the figures that matter, what they mean, and why the answer is what it is.
-- Only when the user asks about paying extra: a section on what is pending after 1 year with and without it, the interest saved by then and in total, and when the loans end.
-- Last a ### What to do next section with one or two clear steps.
+- Then, only if they add something new, a few bullet points with other figures that matter to this question and why.
+- Say each figure and each fact once. Never repeat a sentence, and never repeat what you already said earlier in this chat.
+- No section on what to do next, no general advice such as reviewing a budget or tracking progress, and nothing about loans the user did not ask about.
+- If one suggestion with a real figure would clearly save money, end with one line starting **Tip:**. Otherwise leave it out.
 No tables. The app draws charts below your answer, so do not describe or promise charts.
 Do not recommend specific stocks, funds or other investments.''';
 
@@ -219,11 +274,36 @@ Do not recommend specific stocks, funds or other investments.''';
         : _balanceOn({'month': Fmt.iso(asked)});
   }
 
-  ToolResult _loansNow() => ToolResult({
-        'loans': [for (final l in store.loans) _loan(l)],
-        'total_pending': Fmt.money(store.totalOwed),
+  /// The loans the question names, or all of them.
+  List<LoanView> get _asked {
+    final q = question.toLowerCase();
+    final named = [
+      for (final l in store.loans)
+        if (q.contains(l.loan.name.toLowerCase())) l
+    ];
+    if (named.isNotEmpty) return named;
+    final typed = [
+      for (final l in store.loans)
+        if (q.contains(AppStrings.loanCategory(l.loan.category).toLowerCase())) l
+    ];
+    return typed.isEmpty ? store.loans : typed;
+  }
+
+  ToolResult _loansNow() {
+    final asked = _asked, all = asked.length == store.loans.length;
+    return ToolResult({
+        'loans': [for (final l in asked) _loan(l)],
+        if (all) 'total_pending': Fmt.money(store.totalOwed),
       }, blocks: [
-        if (store.activeLoans.length > 1)
+        for (final l in asked)
+          if (l.forecast case final f? when f.ends != null)
+            FactsBlock(AppStrings.planFor(l.loan.name), [
+              if (f.saved != null) (AppStrings.savesInterest, Fmt.money(f.saved!), true),
+              (AppStrings.endsWith, Fmt.monthYear(f.ends!), false),
+              if (f.before.payoff != null)
+                (AppStrings.insteadOf, Fmt.monthYear(f.before.payoff!), false),
+            ]),
+        if (all && store.activeLoans.length > 1)
           BarsBlock(AppStrings.totalPending,
               [for (final l in _byBalance.where((l) => !l.schedule.closed)) (l.loan.name, l.schedule.outstanding)]),
       ], next: [
@@ -232,6 +312,7 @@ Do not recommend specific stocks, funds or other investments.''';
           AppStrings.askOnce(Fmt.money(AppConstants.askOnce)),
         ]
       ]);
+  }
 
   /// Pending year by year until the loans end, as now and after a change.
   LinesBlock _curve(int Function(DateTime) before, int Function(DateTime) after, DateTime first,
@@ -244,9 +325,17 @@ Do not recommend specific stocks, funds or other investments.''';
     ]);
   }
 
+  static final _choosing =
+      RegExp(r'\b(which|split|both|between|all|each|divide|either)\b', caseSensitive: false);
+
+  /// The model likes to pick the largest loan by itself, which is often the
+  /// wrong one to pay first. One loan is planned alone only when asked for.
+  bool get _oneLoanMeant =>
+      question.isEmpty || (!_choosing.hasMatch(question) && _asked.length == 1);
+
   ToolResult _extra(Map<String, dynamic> a) {
     final amount = (_num(a['amount']) * 100).round();
-    final named = '${a['loan'] ?? ''}'.trim();
+    final named = _oneLoanMeant ? '${a['loan'] ?? ''}'.trim() : '';
     final all = store.activeLoans.where((l) => !l.schedule.neverEnds && l.schedule.next != null).toList()
       ..sort((x, y) => y.schedule.currentRate.compareTo(x.schedule.currentRate));
     if (all.isEmpty) return const ToolResult({'error': 'No active loan to plan for.'});
@@ -396,7 +485,7 @@ Do not recommend specific stocks, funds or other investments.''';
   }
 
   Map<String, dynamic> _loan(LoanView l) {
-    final s = l.schedule, n = s.next;
+    final s = l.schedule, n = s.next, f = l.forecast;
     return {
       'name': l.loan.name,
       'lender': l.loan.lender,
@@ -405,10 +494,23 @@ Do not recommend specific stocks, funds or other investments.''';
       'roi': Fmt.rate(s.currentRate),
       if (n != null) 'next_emi': '${Fmt.money(n.emi)} due ${Fmt.day(n.due)}',
       if (n != null) 'pending_after_next_emi': Fmt.money(n.closing),
-      'overdue_emis': s.overdue.length,
-      'emis_left': s.remainingCount,
-      'interest_still_to_pay': Fmt.money(s.interestAhead),
-      'ends': s.payoff == null ? 'never at this EMI' : Fmt.monthYear(s.payoff!),
+      'late_payments': s.overdue.isEmpty
+          ? 'No EMI is overdue'
+          : 'Number of EMIs overdue: ${s.overdue.length}',
+      'how_long_is_left': '${s.remainingCount} more monthly EMIs without extra payments',
+      'interest_still_to_pay':
+          '${Fmt.money(s.interestAhead)}${f?.saved == null ? '' : ' without the planned extra payments, or ${Fmt.money(s.interestAhead - f!.saved!)} with them'}',
+      'ends':
+          '${s.payoff == null ? 'never at this EMI' : Fmt.monthYear(s.payoff!)}${f?.ends == null ? '' : ' without the planned extra payments, or ${Fmt.monthYear(f!.ends!)} with them'}',
+      if (f != null)
+        'planned_extra_payments': [
+          l.openPrepays
+              .map((p) => AppStrings.repeatLine(Fmt.money(l.prepayAmount(p)), p.everyMonths))
+              .join(' and '),
+          ' on top of the EMI.',
+          if (f.saved != null) ' Keeping this up saves ${Fmt.money(f.saved!)} interest.',
+          ' Tell the user both dates. This is already set up, so never offer it as a tip.',
+        ].join(),
     };
   }
 

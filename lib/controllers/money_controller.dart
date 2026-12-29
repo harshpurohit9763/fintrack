@@ -9,6 +9,7 @@ import '../core/utils/format.dart';
 import '../core/widgets/overlays.dart';
 import '../data/database.dart';
 import '../domain/enums.dart';
+import '../domain/form_draft.dart';
 import 'card_controller.dart';
 import 'finance_store.dart';
 import 'form_errors.dart';
@@ -164,12 +165,15 @@ class MoneyController extends GetxController {
 
 class EntryForm extends GetxController with FormErrors {
   EntryForm(this.store,
-      {this.editing, this.expecting, EntryKind? kind, this.private = false, bool later = false})
+      {this.editing, this.expecting, EntryKind? kind, this.private = false, bool later = false, this.draft})
       : kind = (editing?.kind ?? (expecting != null ? EntryKind.income : kind) ?? EntryKind.expense)
             .obs,
         later = (expecting != null || later).obs;
   final FinanceStore store;
   final Entry? editing;
+
+  /// What was said in chat.
+  final FormDraft? draft;
 
   /// Expected income being changed.
   final ExpectedIncome? expecting;
@@ -232,6 +236,7 @@ class EntryForm extends GetxController with FormErrors {
     }
     if (e == null) {
       if (!private) note.addListener(_suggest);
+      _fromDraft();
       return;
     }
     card.value = store.card(e.cardId);
@@ -247,6 +252,20 @@ class EntryForm extends GetxController with FormErrors {
     amount.dispose();
     note.dispose();
     super.onClose();
+  }
+
+  void _fromDraft() {
+    final d = draft, c = store.category(d?.refId ?? -1);
+    if (d == null) return;
+    amount.text = Fmt.input(d.amount);
+    note.text = d.name ?? '';
+    if (d.date != null && (isLater || !d.date!.isAfter(store.now))) date.value = d.date;
+    if (c != null) pickCategory(c);
+    if (d.every != null) {
+      repeat.value = true;
+      every.value = d.every!;
+      varies.value = false;
+    }
   }
 
   void setKind(EntryKind k) {
@@ -435,22 +454,23 @@ class EntryForm extends GetxController with FormErrors {
 /// Changes a repeating entry from its next date on, or adds a bill that has
 /// not come yet.
 class RecurringForm extends GetxController with FormErrors {
-  RecurringForm(this.store, [this.r]);
+  RecurringForm(this.store, [this.r, this.draft]);
+  final FormDraft? draft;
   final FinanceStore store;
   final Recurring? r;
 
-  late final amount = TextEditingController(text: Fmt.input(r?.amount));
-  late final note = TextEditingController(text: r?.note);
-  late final next = Rxn<DateTime>(r?.nextDate);
-  late final lastPaid = Rxn<DateTime>(r == null ? null : store.lastPaid(r!));
+  late final amount = TextEditingController(text: Fmt.input(r?.amount ?? draft?.amount));
+  late final note = TextEditingController(text: r?.note ?? draft?.name);
+  late final next = Rxn<DateTime>(r?.nextDate ?? draft?.next);
+  late final lastPaid = Rxn<DateTime>(r == null ? draft?.date : store.lastPaid(r!));
   late final billedOn = Rxn<DateTime>(r?.billedOn);
-  late final every = (r?.everyMonths ?? 1).obs;
+  late final every = (r?.everyMonths ?? draft?.every ?? 1).obs;
 
   /// Keeps the 31st in mind where the next month is shorter.
   int? _anchor;
   late final varies = (r?.varies ?? true).obs;
   late final category = Rxn<Category>(r == null
-      ? store.categories.firstWhereOrNull(store.isBills)
+      ? store.category(draft?.refId ?? -1) ?? store.categories.firstWhereOrNull(store.isBills)
       : store.category(r!.categoryId));
   late final mode = Rxn<PaymentMode>(r?.mode);
   late final card = Rxn<CardView>(store.card(r?.cardId));
@@ -467,6 +487,8 @@ class RecurringForm extends GetxController with FormErrors {
     watchFields(
         text: {'amount': amount, 'note': note},
         choices: {'next': next, 'category': category, 'card': card, 'mode': mode});
+    if (r == null && next.value == null) _workOutNext();
+    if (r == null && next.value != null) _anchor ??= next.value!.day;
   }
 
   @override

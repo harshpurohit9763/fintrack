@@ -49,6 +49,11 @@ abstract final class AppConstants {
   // Planner
   static const plannerStart = 10000000;
   static const plannerStep = 1000000;
+  static const repeatStart = 1000000;
+  static const repeatStep = 50000;
+  static const repeatMost = 10000000;
+  static const prepayEvery = [1, 3, 6, 12];
+  static const maxStepUp = 50.0;
 
   // Security
   static const dbFile = 'fintrack.db';
@@ -72,6 +77,15 @@ abstract final class AppConstants {
   // Chat
   static const chatTitleChars = 60;
   static const followUps = 2;
+
+  // Suggested income rules, by the icons of the built-in categories
+  static const fixedIcons = {'bills', 'home'};
+  static const dailyIcons = {'groceries', 'food', 'transport', 'health', 'education'};
+  static const startingNeeds = 0.4, startingSavings = 20.0, tightShare = 5.0;
+  static const minIncome = 100000;
+
+  /// Paise an EMI may differ by before it counts as the bank's own.
+  static const emiRounding = 200;
   static const chartBars = 6;
   static const planLoans = 4;
   static const planYears = [1, 3, 5];

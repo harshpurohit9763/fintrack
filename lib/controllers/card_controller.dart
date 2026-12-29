@@ -7,6 +7,7 @@ import '../core/constants/app_strings.dart';
 import '../core/utils/format.dart';
 import '../core/widgets/overlays.dart';
 import '../data/database.dart';
+import '../domain/form_draft.dart';
 import 'finance_store.dart';
 import 'form_errors.dart';
 
@@ -49,7 +50,8 @@ class CardController extends GetxController {
 }
 
 class CardForm extends GetxController with FormErrors {
-  CardForm(this.store, [this.editing]);
+  CardForm(this.store, [this.editing, this.draft]);
+  final FormDraft? draft;
   final FinanceStore store;
   final CreditCard? editing;
 
@@ -70,7 +72,15 @@ class CardForm extends GetxController with FormErrors {
     final c = editing;
     reminders.addAll(
         FinanceStore.parseDays(c?.reminderDays ?? AppConstants.defaultCardReminders));
-    if (c == null) return;
+    if (c == null) {
+      final d = draft;
+      if (d == null) return;
+      name.text = d.name ?? '';
+      opening.text = Fmt.input(d.amount);
+      statementDay.value = d.day;
+      dueDay.value = d.dueDay;
+      return;
+    }
     name.text = c.name;
     opening.text = Fmt.input(c.opening);
     statementDay.value = c.statementDay;

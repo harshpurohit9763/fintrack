@@ -15,6 +15,7 @@ import '../core/widgets/overlays.dart';
 import '../core/widgets/surfaces.dart';
 import '../data/database.dart';
 import '../domain/enums.dart';
+import '../domain/form_draft.dart';
 import 'property_page.dart';
 
 class AssetsTab extends StatelessWidget {
@@ -108,10 +109,10 @@ class _AssetCard extends StatelessWidget {
       );
 }
 
-Future<void> openAssetSheet([Asset? editing]) => AppOverlay.sheet(
+Future<void> openAssetSheet([Asset? editing, FormDraft? draft, VoidCallback? onSaved]) => AppOverlay.sheet(
       title: editing == null ? AppStrings.addAsset : AppStrings.editAsset,
       child: GetBuilder<AssetForm>(
-        init: AssetForm(Get.find(), editing),
+        init: AssetForm(Get.find(), editing, draft),
         global: false,
         builder: (f) => Obx(() {
           final e = f.errors;
@@ -166,7 +167,9 @@ Future<void> openAssetSheet([Asset? editing]) => AppOverlay.sheet(
             AppButton(
                 label: AppStrings.save,
                 onTap: () async {
-                  if (await f.save()) Get.back();
+                  if (!await f.save()) return;
+                  Get.back();
+                  onSaved?.call();
                 }),
             if (editing != null) ...[
               const SizedBox(height: AppDimens.md),

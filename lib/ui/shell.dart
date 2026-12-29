@@ -58,7 +58,7 @@ class _ShellState extends State<Shell> {
     final store = Get.find<FinanceStore>();
     reminders.onOpen = (t) {
       switch (t.kind) {
-        case ReminderKind.emi:
+        case ReminderKind.emi || ReminderKind.prepay:
           if (store.loan(t.id) != null) Get.to(() => LoanPage(t.id));
         case ReminderKind.card:
           if (store.card(t.id) != null) Get.to(() => CardPage(t.id));

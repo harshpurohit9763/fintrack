@@ -1,3 +1,4 @@
+import '../../domain/form_draft.dart';
 import '../../domain/enums.dart';
 
 /// Every word shown in the app.
@@ -327,6 +328,42 @@ abstract final class AppStrings {
   static const closesLoan = 'Closes the loan', onlyNeeds = 'Only needs';
   static const loanFree = 'No active loans to prepay';
 
+  // Repeating prepayment
+  static const oneTime = 'One time', repeatingKind = 'Repeating';
+  static const repeatPrepay = 'Repeating prepayment';
+  static const editRepeatPrepay = 'Edit repeating prepayment';
+  static const repeatPrepayBody =
+      'Pay a fixed extra amount regularly and see how much interest it saves.';
+  static const alsoExtra = 'I will also pay extra regularly';
+  static const alsoExtraHint = 'See the interest it saves and when the loan would end.';
+  static const setUpPlan = 'Set it up', startPlan = 'Start this plan';
+  static const extraEachTime = 'Extra amount each time', nextPayment = 'Next extra payment on';
+  static const untilEnds = 'Until the loan ends', lastPayment = 'Last extra payment on';
+  static const stepUp = 'Raise it every year by';
+  static const stepUpHint = 'Optional. Handy if your salary grows each year.';
+  static const remindExtra = 'Remind me about the extra payment';
+  static const planHint = 'Each payment changes the loan only after you confirm you made it. '
+      'Ask your bank about prepayment charges first.';
+  static const savesInterest = 'Interest you save', endsWith = 'Loan ends';
+  static const extraTotal = 'Extra you pay in total', fillPlan = 'Fill in the amount to see what it saves.';
+  static const fillLoan = 'Fill in the loan and the amount to see what it saves.';
+  static const onTopOfPlan = 'On top of the extra payments you already plan.';
+  static String planFor(String n) => '$n, with your planned extra payments';
+  static const ifKeptUp = 'If you keep it up', withExtra = 'With extra payments';
+  static const plannerRepeat = 'If you pay this much extra';
+  static String repeatLine(String a, int months) => '$a ${every(months).toLowerCase()}';
+  static String stepUpLine(String p) => 'Goes up $p a year';
+  static String untilLine(String d) => 'Until $d';
+  static String paidSoFar(String a, int n) => n == 1 ? '$a paid in 1 payment' : '$a paid in $n payments';
+  static const planFinished = 'Finished';
+  static String extraFor(String n) => 'Extra payment on $n';
+  static const repeatPrepaySaved = 'Repeating prepayment saved';
+  static const prepayAdded = 'Prepayment added to the loan';
+  static const stopPlan = 'Stop this prepayment?', stopPlanBody = 'Payments you already confirmed stay.';
+  static String errStepUp(String m) => 'Enter 0 to $m';
+  static const errAfterLoan = 'The loan ends before this date';
+  static const errEndsEarly = 'Must be on or after the next payment';
+
   // Property
   static const unlinkLoan = 'Remove loan link';
   static const loanOnIt = 'Loan on it', noLoan = 'No loan', yourShare = 'Your share';
@@ -378,14 +415,17 @@ abstract final class AppStrings {
   static const chatIntro = 'Ask about your money';
   static const chatIntroBody =
       'Answers are worked out on this phone, from your own entries. '
-      'You can also list what you spent, such as "50 train, 20 Swiggy by UPI yesterday", to add it.';
-  static const chatHint = 'Ask, or list what you spent', send = 'Send';
+      'You can also add things here: "50 train, 20 Swiggy by UPI", '
+      '"Add home loan 50 lakh at 8.3% for 20 years", or "Lent 500 to Rahul".';
+  static const chatHint = 'Ask, or add anything', send = 'Send';
   static const prompts = [
     'Where did I overspend this month?',
     'I can pay ₹10,000 extra every month. Which loan should get it?',
     'What if my home loan ROI goes to 9%?',
     'What will I still owe in December 2028?',
+    askRules,
   ];
+  static const askRules = 'Suggest income rules for me';
   static const chatHistory = 'Earlier chats', newChat = 'New chat', noChats = 'No chats yet';
   static const noChatsBody = 'Your questions and answers are kept here, encrypted on this phone.';
   static const deleteChat = 'Delete this chat?';
@@ -409,6 +449,55 @@ abstract final class AppStrings {
   static const pendingWith = 'Pending with this change', savedByThen = 'Interest saved by then';
   static const extraInterest = 'Extra interest', insteadOf = 'Instead of';
   static const savedEachWay = 'Interest saved in total, each way', inAndOut = 'Money in and out';
+
+  // Forms opened from chat
+  static String checkForms(int n) => n == 1
+      ? 'I filled in what you told me. Check it, add the rest and save.'
+      : 'I filled in what you told me. Open each one, check it and save.';
+  static const openForm = 'Open form';
+  static String formTitle(FormKind k) => switch (k) {
+        FormKind.loan => addLoan,
+        FormKind.asset => addAsset,
+        FormKind.bill => addBill,
+        FormKind.iou => ious,
+        FormKind.card => addCard,
+        FormKind.entry => 'Add entry',
+        FormKind.prepay => prepay,
+        FormKind.rate => changeRoi,
+        FormKind.rules => 'Suggested rules',
+      };
+  static const somethingElse = 'Not one of these?';
+
+  // Suggested income rules
+  static const askIncome = 'How much do you earn in a month? Type the amount, such as 80,000.';
+  static const ruleEmis = 'EMIs', ruleBills = 'Bills and rent', ruleDaily = 'Daily needs';
+  static const ruleSavings = 'Savings';
+  static String incomeTyped(String a) => 'For an income of $a a month:';
+  static String Function(String) incomePast(int n) => (a) => n == 1
+      ? 'Last month you received $a. For that income:'
+      : 'You received $a a month on average over the last $n months with income. For that:';
+  static String incomeRepeating(String a) => 'Your repeating income is $a a month. For that:';
+  static String incomeNow(String a) => 'You received $a this month so far. For that:';
+  static String incomeExpected(String a) => 'You expect $a this month. For that:';
+  static String whyEmis(String a) => 'your EMIs come to $a a month.';
+  static String whyEmisExtra(String a, String x) =>
+      'your EMIs come to $a a month, plus $x of planned extra payments.';
+  static String whyBills(String a) => 'these usually cost you $a a month.';
+  static String whyDaily(String a) =>
+      'food, groceries, transport, health and education usually cost you $a a month.';
+  static const whyDailyGuess = 'a starting share, as there is no spending to go by yet.';
+  static const whySavings = 'kept aside before you spend the rest.';
+  static const whyTarget = 'enough for your monthly saving target.';
+  static const rulesTight = 'Very little is left over. A lower EMI or smaller bills would help most.';
+  static String rulesNoRoom(String e, String b, String i) =>
+      'EMIs of $e and bills of $b take up all of $i a month, so there is nothing left to split. '
+      'If you earn more than this, type your monthly income.';
+  static String replacesRules(int n) =>
+      n == 1 ? 'Replaces your 1 rule.' : 'Replaces your $n rules.';
+  static const useRules = 'Use these rules', changeShares = 'Change the shares';
+  static const rulesSaved = 'Saved. You can change them any time in Settings, under Income rules.';
+  static const rulesAsked = 'You can change any share before using them.';
+  static String errShareOver(String p) => 'The shares are $p over 100%';
 
   // Entry cards
   static String checkCards(int n) => n == 1
@@ -551,6 +640,8 @@ abstract final class AppStrings {
   static String cardReminderBody(String a) => '$a to pay.';
   static const cardReminderLater = 'Check your statement for the amount.';
   static String lentReminder(String n, int d) => '$n should pay you back ${_when(d)}';
+  static String prepayReminder(String n, int d) => 'Extra payment on $n is due ${_when(d)}';
+  static String prepayReminderBody(String a) => '$a. Open FinTrack to confirm it once you have paid.';
   static String incomeReminder(String n, int d) => d == 0 ? 'Did $n come in?' : '$n is expected ${_when(d)}';
   static String incomeReminderBody(String a) => '$a. Open FinTrack to mark it as received or move the date.';
   static String borrowedReminder(String n, int d) => 'Repay $n ${_when(d)}';

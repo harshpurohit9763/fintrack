@@ -17,6 +17,7 @@ import '../domain/enums.dart';
 import '../domain/loan_engine.dart';
 import 'loan_event_sheet.dart';
 import 'loan_form_page.dart';
+import 'prepay_form.dart';
 
 class LoanPage extends StatefulWidget {
   const LoanPage(this.id, {super.key});
@@ -120,6 +121,10 @@ class _LoanPageState extends State<LoanPage> {
                         kind: ButtonKind.soft,
                         onTap: () => openLoanEventSheet(v, LoanEventType.prepayment))),
               ]),
+            ],
+            if (!s.closed || v.prepays.isNotEmpty) ...[
+              const SectionTitle(AppStrings.repeatPrepay),
+              RepeatPrepaySection(v),
             ],
             const SizedBox(height: AppDimens.lg),
             Neu(

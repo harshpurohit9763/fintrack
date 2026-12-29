@@ -17,6 +17,7 @@ import '../core/widgets/surfaces.dart';
 import '../data/database.dart';
 import '../domain/entry_draft.dart';
 import '../domain/enums.dart';
+import '../domain/form_draft.dart';
 import 'form_parts.dart';
 
 /// One entry read from a message, for the user to check, change or remove.
@@ -57,7 +58,8 @@ class DraftCard extends StatelessWidget {
         : d.mode == null
             ? null
             : AppStrings.mode(d.mode!);
-    void edit() => openDraftSheet(store, d, (x) => chat.changeDraft(m, index, x));
+    void edit() => openDraftSheet(store, d, (x) => chat.changeDraft(m, index, x),
+        (k) => chat.toForm(m, index, k));
     return Padding(
       padding: const EdgeInsets.only(top: AppDimens.sm),
       child: Opacity(
@@ -123,7 +125,8 @@ class DraftCard extends StatelessWidget {
 }
 
 Future<void> openDraftSheet(
-        FinanceStore store, EntryDraft d, ValueChanged<EntryDraft> onSaved) =>
+        FinanceStore store, EntryDraft d, ValueChanged<EntryDraft> onSaved,
+        ValueChanged<FormKind> onOther) =>
     AppOverlay.sheet(
       title: AppStrings.editDraft,
       child: GetBuilder<DraftForm>(
@@ -197,6 +200,20 @@ Future<void> openDraftSheet(
               if (r != null) onSaved(r);
               return r != null;
             }),
+            const SizedBox(height: AppDimens.lg),
+            FieldShell(
+              label: AppStrings.somethingElse,
+              child: Wrap(spacing: AppDimens.sm, runSpacing: AppDimens.sm, children: [
+                for (final k in const [FormKind.loan, FormKind.asset, FormKind.bill, FormKind.iou])
+                  AppChoiceChip(
+                      label: AppStrings.formTitle(k),
+                      selected: false,
+                      onTap: () {
+                        Get.back();
+                        onOther(k);
+                      }),
+              ]),
+            ),
           ]);
         }),
       ),

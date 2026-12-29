@@ -13,15 +13,19 @@ import '../core/widgets/controls.dart';
 import '../core/widgets/display.dart';
 import '../core/widgets/surfaces.dart';
 import '../domain/enums.dart';
+import '../domain/form_draft.dart';
 import 'form_parts.dart';
+import 'prepay_form.dart';
 
 class LoanFormPage extends StatelessWidget {
-  const LoanFormPage({super.key, this.editing});
+  const LoanFormPage({super.key, this.editing, this.draft, this.onSaved});
   final LoanView? editing;
+  final FormDraft? draft;
+  final VoidCallback? onSaved;
 
   @override
   Widget build(BuildContext context) => GetBuilder<LoanForm>(
-        init: LoanForm(Get.find(), editing),
+        init: LoanForm(Get.find(), editing, draft),
         global: false,
         builder: (f) => Obx(() {
           final e = f.errors;
@@ -34,7 +38,9 @@ class LoanFormPage extends StatelessWidget {
               label: AppStrings.save,
               busy: f.saving.value,
               onTap: () async {
-                if (await f.save()) Get.back();
+                if (!await f.save()) return;
+                Get.back();
+                onSaved?.call();
               },
             ),
             children: [
@@ -128,7 +134,10 @@ class LoanFormPage extends StatelessWidget {
                       options: InterestRest.values,
                       value: f.rest.value,
                       text: AppStrings.rest,
-                      onChanged: (v) => f.rest.value = v),
+                      onChanged: (v) {
+                        f.rest.value = v;
+                        f.changed();
+                      }),
                 ),
               Glass(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -140,14 +149,18 @@ class LoanFormPage extends StatelessWidget {
                   AppSwitchRow(
                       label: AppStrings.emiDifferent,
                       value: f.customEmi.value,
-                      onChanged: (v) => f.customEmi.value = v),
+                      onChanged: (v) {
+                        f.customEmi.value = v;
+                        f.changed();
+                      }),
                   if (f.customEmi.value) ...[
                     const SizedBox(height: AppDimens.sm),
                     AppField(
                         label: AppStrings.bankEmi,
                         controller: f.emi,
                         money: true,
-                        error: e['emi']),
+                        error: e['emi'],
+                        onChanged: (_) => f.changed()),
                   ],
                 ]),
               ),
@@ -163,6 +176,16 @@ class LoanFormPage extends StatelessWidget {
                           p == PastEmis.allPaid ? AppStrings.pastAll : AppStrings.pastMe,
                       onChanged: (v) => f.past.value = v),
                 ),
+              if (editing == null) ...[
+                AppSwitchRow(
+                    label: AppStrings.alsoExtra,
+                    hint: AppStrings.alsoExtraHint,
+                    value: f.payExtra.value,
+                    onChanged: (v) => f.payExtra.value = v),
+                const SizedBox(height: AppDimens.lg),
+                if (f.payExtra.value)
+                  RepeatPrepayFields(f.extra, emptyText: AppStrings.fillLoan),
+              ],
               RemindField(selected: f.reminders.toSet(), onToggle: f.toggleReminder),
             ],
           );

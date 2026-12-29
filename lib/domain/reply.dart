@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'entry_draft.dart';
+import 'form_draft.dart';
 
 /// Something drawn below an answer. Amounts are paise.
 sealed class ReplyBlock {
@@ -78,19 +79,24 @@ class MonthsBlock extends ReplyBlock {
 
 /// What comes with a message besides its words.
 class ReplyExtra {
-  const ReplyExtra({this.blocks = const [], this.next = const [], this.drafts = const []});
+  const ReplyExtra({this.blocks = const [], this.next = const [], this.drafts = const [], this.forms = const []});
   final List<ReplyBlock> blocks;
 
   /// Questions to ask next.
   final List<String> next;
   final List<EntryDraft> drafts;
+  final List<FormDraft> forms;
 
-  String encode() => blocks.isEmpty && next.isEmpty && drafts.isEmpty
+  ReplyExtra copyWith({List<EntryDraft>? drafts, List<FormDraft>? forms}) => ReplyExtra(
+      blocks: blocks, next: next, drafts: drafts ?? this.drafts, forms: forms ?? this.forms);
+
+  String encode() => blocks.isEmpty && next.isEmpty && drafts.isEmpty && forms.isEmpty
       ? ''
       : jsonEncode({
           'blocks': [for (final b in blocks) b.toJson()],
           'next': next,
           'drafts': [for (final d in drafts) d.toJson()],
+          if (forms.isNotEmpty) 'forms': [for (final f in forms) f.toJson()],
         });
 
   static ReplyExtra decode(String s) {
@@ -100,6 +106,8 @@ class ReplyExtra {
       blocks: [for (final b in m['blocks'] as List) ?ReplyBlock.fromJson(b as Map)],
       next: (m['next'] as List).cast<String>(),
       drafts: [for (final d in m['drafts'] as List) EntryDraft.fromJson(d as Map)],
+      // Not in chats kept by older versions.
+      forms: [for (final f in m['forms'] as List? ?? const []) FormDraft.fromJson(f as Map)],
     );
   }
 }

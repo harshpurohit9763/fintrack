@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import '../controllers/finance_store.dart';
 import '../core/constants/app_constants.dart';
 import '../core/constants/app_strings.dart';
@@ -6,7 +8,7 @@ import '../core/utils/format.dart';
 import '../domain/card_bill.dart';
 import '../domain/enums.dart';
 
-enum ReminderKind { emi, bill, card, iou, income }
+enum ReminderKind { emi, bill, card, iou, income, prepay }
 
 /// What a reminder is about. Travels with the notification as text.
 class ReminderTarget {
@@ -66,6 +68,18 @@ List<Reminder> planReminders(FinanceStore store, DateTime now, int hour) {
           ReminderTarget(ReminderKind.emi, l.loan.id, r.number, r.due),
           AppStrings.reminderBody(Fmt.money(r.emi), Fmt.dayShort(r.due)),
           (d) => AppStrings.reminderTitle(l.loan.name, d));
+    }
+    for (final p in l.openPrepays) {
+      final until = addMonths(p.nextDate, AppConstants.billMonthsAhead - 1);
+      for (final (due, amount) in FinanceStore.prepayRule(p).payments(until: until)) {
+        add(
+            due,
+            FinanceStore.parseDays(p.reminderDays),
+            ReminderTarget(ReminderKind.prepay, l.loan.id),
+            AppStrings.prepayReminderBody(
+                Fmt.money(math.min(amount, l.schedule.outstanding))),
+            (d) => AppStrings.prepayReminder(l.loan.name, d));
+      }
     }
   }
   for (final r in store.recurrings) {
