@@ -79,8 +79,11 @@ class MonthsBlock extends ReplyBlock {
 
 /// What comes with a message besides its words.
 class ReplyExtra {
-  const ReplyExtra({this.blocks = const [], this.next = const [], this.drafts = const [], this.forms = const []});
+  const ReplyExtra({this.blocks = const [], this.next = const [], this.drafts = const [], this.forms = const [], this.ai = false});
   final List<ReplyBlock> blocks;
+
+  /// Worded by the AI rather than by the app.
+  final bool ai;
 
   /// Questions to ask next.
   final List<String> next;
@@ -88,14 +91,15 @@ class ReplyExtra {
   final List<FormDraft> forms;
 
   ReplyExtra copyWith({List<EntryDraft>? drafts, List<FormDraft>? forms}) => ReplyExtra(
-      blocks: blocks, next: next, drafts: drafts ?? this.drafts, forms: forms ?? this.forms);
+      blocks: blocks, next: next, ai: ai, drafts: drafts ?? this.drafts, forms: forms ?? this.forms);
 
-  String encode() => blocks.isEmpty && next.isEmpty && drafts.isEmpty && forms.isEmpty
+  String encode() => blocks.isEmpty && next.isEmpty && drafts.isEmpty && forms.isEmpty && !ai
       ? ''
       : jsonEncode({
           'blocks': [for (final b in blocks) b.toJson()],
           'next': next,
           'drafts': [for (final d in drafts) d.toJson()],
+          if (ai) 'ai': true,
           if (forms.isNotEmpty) 'forms': [for (final f in forms) f.toJson()],
         });
 
@@ -108,6 +112,7 @@ class ReplyExtra {
       drafts: [for (final d in m['drafts'] as List) EntryDraft.fromJson(d as Map)],
       // Not in chats kept by older versions.
       forms: [for (final f in m['forms'] as List? ?? const []) FormDraft.fromJson(f as Map)],
+      ai: m['ai'] == true,
     );
   }
 }

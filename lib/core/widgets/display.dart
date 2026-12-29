@@ -439,22 +439,29 @@ class ListRow extends StatelessWidget {
     this.subtitle,
     this.trailing,
     this.onTap,
+    this.onLongPress,
+    this.selected,
     this.color,
   });
   final IconData icon;
   final String title;
   final String? subtitle;
   final Widget? trailing;
-  final VoidCallback? onTap;
+  final VoidCallback? onTap, onLongPress;
+
+  /// Null where nothing is being selected.
+  final bool? selected;
   final Color? color;
 
   @override
   Widget build(BuildContext context) => Semantics(
     container: true,
     button: onTap != null,
+    selected: selected,
     child: GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
+      onLongPress: onLongPress,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: AppDimens.xs),
         child: Row(

@@ -55,6 +55,28 @@ abstract final class AppConstants {
   static const prepayEvery = [1, 3, 6, 12];
   static const maxStepUp = 50.0;
 
+  // Loan switch
+  static const switchCharges = 1000000;
+  static const switchBetterBy = 0.5;
+
+  // Home loan tax, in paise. Section 24(b) and 80C of the 1961 Act, sections
+  // 22 and 123 of the Income-tax Act 2025, which starts with April 2026.
+  static const taxInterestLimit = 20000000, taxRepairLimit = 3000000;
+  static const taxPrincipalLimit = 15000000;
+  static const newTaxActYear = 2026;
+
+  // Pro. Without PLAY=true this is the owner's own build and nothing is sold.
+  static const sells = bool.fromEnvironment('PLAY');
+  static const supportEmail = String.fromEnvironment('SUPPORT_EMAIL');
+  static const proMonthly = 'fintrack_pro_monthly', proYearly = 'fintrack_pro_yearly';
+  static const proLifetime = 'fintrack_pro_lifetime';
+  static const proPlans = [proYearly, proMonthly, proLifetime];
+  static const proKeyName = 'fintrack_pro';
+  static const freeLoans = 1, freeCards = 1, freeAnswersADay = 5;
+
+  /// How long a subscription is trusted while Google Play cannot be reached.
+  static const proGraceDays = 35;
+
   // Security
   static const dbFile = 'fintrack.db';
   static const dbKeyName = 'fintrack_db_key';
@@ -76,7 +98,7 @@ abstract final class AppConstants {
 
   // Chat
   static const chatTitleChars = 60;
-  static const followUps = 2;
+  static const followUps = 2, plainTop = 5;
 
   // Suggested income rules, by the icons of the built-in categories
   static const fixedIcons = {'bills', 'home'};

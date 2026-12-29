@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../controllers/finance_store.dart';
+import '../controllers/prefs.dart';
+import '../controllers/pro_controller.dart';
 import '../controllers/settings_controller.dart';
 import '../core/constants/app_strings.dart';
 import '../core/theme/app_icons.dart';
@@ -10,6 +12,9 @@ import '../core/utils/format.dart';
 import '../core/widgets/controls.dart';
 import '../core/widgets/display.dart';
 import '../core/widgets/surfaces.dart';
+import '../domain/home_loan_tax.dart';
+import '../domain/pro_feature.dart';
+import 'pro_page.dart';
 
 class YearPage extends StatefulWidget {
   const YearPage({super.key});
@@ -21,6 +26,45 @@ class _YearPageState extends State<YearPage> {
   final _store = Get.find<FinanceStore>();
   final _settings = Get.find<SettingsController>();
   int? _year;
+
+  List<Widget> _tax(YearSummary y) {
+    final letOut = _store.homeLetOut;
+    final HomeLoanTax tax = y.homeLoanTax(letOut: letOut);
+    if (tax.isEmpty) return const [];
+    return [
+      const SectionTitle(AppStrings.taxTitle),
+      Neu(
+        child: ProController.to.isPro
+            ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Text(AppStrings.taxUse, style: context.t.label),
+                const SizedBox(height: AppDimens.xs),
+                AppSegmented<bool>(
+                    options: const [false, true],
+                    value: letOut,
+                    text: (v) => v ? AppStrings.rentedOut : AppStrings.livedIn,
+                    onChanged: _settings.setHomeLetOut),
+                const SizedBox(height: AppDimens.md),
+                Text(AppStrings.taxCounts, style: context.t.label),
+                for (final (name, counted, paid) in [
+                  (AppStrings.interestWord, tax.interestCounted, tax.interest),
+                  (AppStrings.principalWord, tax.principalCounted, tax.principal),
+                ]) ...[
+                  Fact(name, Fmt.money(counted), strong: true),
+                  Text(AppStrings.taxPaid(Fmt.money(paid)),
+                      textAlign: TextAlign.right, style: context.t.caption),
+                ],
+                for (final n in AppStrings.taxNotes(y.year, letOut, tax.topUpInterest > 0)) ...[
+                  const SizedBox(height: AppDimens.xs),
+                  Text(n, style: context.t.caption),
+                ],
+              ])
+            : AppButton(
+                label: AppStrings.seeWithPro,
+                kind: ButtonKind.soft,
+                onTap: () => allowPro(ProFeature.reports)),
+      ),
+    ];
+  }
 
   @override
   Widget build(BuildContext context) => Obx(() {
@@ -34,7 +78,9 @@ class _YearPageState extends State<YearPage> {
               label: AppStrings.savePdf,
               icon: Icons.picture_as_pdf_rounded,
               busy: _settings.busy.value,
-              onTap: () => _settings.exportYearPdf(y)),
+              onTap: () async {
+                if (await allowPro(ProFeature.reports)) _settings.exportYearPdf(y);
+              }),
           children: [
             AppSelect<int>(
                 label: AppStrings.year,
@@ -64,6 +110,7 @@ class _YearPageState extends State<YearPage> {
                 ],
               ]),
             ),
+            ..._tax(y),
             const SectionTitle(AppStrings.rentReceived),
             Neu(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

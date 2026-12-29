@@ -13,9 +13,18 @@ import '../core/widgets/controls.dart';
 import '../core/widgets/display.dart';
 import '../core/widgets/surfaces.dart';
 import '../domain/enums.dart';
+import '../domain/pro_feature.dart';
 import '../domain/form_draft.dart';
 import 'form_parts.dart';
 import 'prepay_form.dart';
+import 'pro_page.dart';
+
+/// Opens the form for a new loan.
+Future<void> openLoanForm([FormDraft? draft, VoidCallback? onSaved]) async {
+  if (await allowPro(ProFeature.loans)) {
+    await Get.to(() => LoanFormPage(draft: draft, onSaved: onSaved));
+  }
+}
 
 class LoanFormPage extends StatelessWidget {
   const LoanFormPage({super.key, this.editing, this.draft, this.onSaved});
@@ -181,7 +190,8 @@ class LoanFormPage extends StatelessWidget {
                     label: AppStrings.alsoExtra,
                     hint: AppStrings.alsoExtraHint,
                     value: f.payExtra.value,
-                    onChanged: (v) => f.payExtra.value = v),
+                    onChanged: (v) async =>
+                        f.payExtra.value = v && await allowPro(ProFeature.repeatPrepay)),
                 const SizedBox(height: AppDimens.lg),
                 if (f.payExtra.value)
                   RepeatPrepayFields(f.extra, emptyText: AppStrings.fillLoan),

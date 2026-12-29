@@ -34,7 +34,7 @@ Future<void> openChatForm(ChatController chat, ChatMessage m, int i) async {
   void saved() => chat.closeForm(m, i, DraftState.added);
   switch (d.kind) {
     case FormKind.loan:
-      await Get.to(() => LoanFormPage(draft: d, onSaved: saved));
+      await openLoanForm(d, saved);
     case FormKind.asset:
       await openAssetSheet(null, d, saved);
     case FormKind.bill:

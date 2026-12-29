@@ -6,6 +6,7 @@ import 'package:get/get.dart';
 import '../controllers/chat_controller.dart';
 import '../controllers/finance_store.dart';
 import '../controllers/money_controller.dart';
+import '../controllers/pro_controller.dart';
 import '../controllers/settings_controller.dart';
 import '../core/constants/app_constants.dart';
 import '../core/constants/app_strings.dart';
@@ -16,8 +17,11 @@ import '../core/widgets/controls.dart';
 import '../core/widgets/display.dart';
 import '../core/widgets/overlays.dart';
 import '../core/widgets/surfaces.dart';
+import 'about_page.dart';
 import 'categories_page.dart';
+import 'pro_page.dart';
 import 'recurring_sheet.dart';
+import 'shell.dart';
 import 'split_page.dart';
 import 'year_page.dart';
 
@@ -33,6 +37,16 @@ class SettingsPage extends StatelessWidget {
     return Obx(() {
       store.version.value;
       return AppPage(title: AppStrings.settings, children: [
+        if (ProController.to.sells) ...[
+          Neu(
+            child: ListRow(
+                icon: Icons.workspace_premium_rounded,
+                title: AppStrings.pro,
+                subtitle: ProController.to.isPro ? AppStrings.proActive : AppStrings.proTitle,
+                onTap: () => Get.to(() => const ProPage())),
+          ),
+          const SizedBox(height: AppDimens.lg),
+        ],
         Text(AppStrings.appearance, style: context.t.heading),
         const SizedBox(height: AppDimens.sm),
         AppSegmented<ThemeMode>(
@@ -162,6 +176,16 @@ class SettingsPage extends StatelessWidget {
                 title: AppStrings.exportCsv,
                 subtitle: AppStrings.exportCsvHint,
                 onTap: s.exportCsv),
+            if (chat.state.value == AiState.missing)
+              ListRow(
+                  icon: Icons.memory_rounded,
+                  title: AppStrings.addModel,
+                  subtitle: AppStrings.modelMissingBody,
+                  onTap: () {
+                    Get.back();
+                    Shell.tab.value = Shell.chatTab;
+                    chat.importModel();
+                  }),
             if (chat.state.value == AiState.idle)
               ListRow(
                   icon: Icons.memory_rounded,
@@ -172,6 +196,14 @@ class SettingsPage extends StatelessWidget {
                       label: AppStrings.remove,
                       onTap: chat.removeModel)),
           ]),
+        ),
+        const SizedBox(height: AppDimens.lg),
+        Neu(
+          child: ListRow(
+              icon: Icons.info_rounded,
+              title: AppStrings.aboutApp,
+              subtitle: AppStrings.privacyPolicy,
+              onTap: () => Get.to(() => const AboutPage())),
         ),
       ]);
     });

@@ -133,6 +133,7 @@ class SettingsController extends GetxController with WidgetsBindingObserver {
   Future<void> setTheme(ThemeMode m) => _set('theme', m.name);
   Future<void> setReminderHour(int h) => _set('reminderHour', '$h');
   Future<void> setSavingTarget(int? p) => _set('savingTarget', '${p ?? ''}');
+  Future<void> setHomeLetOut(bool on) => _set('homeLetOut', on ? '1' : '0');
   Future<void> setWidget(bool on) => _set('widget', on ? '1' : '0');
 
   Future<void> setPrivateScreen(bool on) async {
@@ -196,7 +197,7 @@ class SettingsController extends GetxController with WidgetsBindingObserver {
 
   Future<void> exportYearPdf(YearSummary y) => _job(() async {
         await _save('fintrack-fy-${y.year}.pdf', 'application/pdf',
-            await ReportService.yearPdf(y));
+            await ReportService.yearPdf(y, letOut: store.homeLetOut));
       }, AppStrings.exportFailed);
 
   Future<void> exportLoanPdf(LoanView v) => _job(() async {

@@ -15,5 +15,6 @@ extension Prefs on FinanceStore {
   bool get privateScreen => _flag('privateScreen', kReleaseMode);
   int get reminderHour =>
       int.tryParse(settings['reminderHour'] ?? '') ?? AppConstants.defaultReminderHour;
+  bool get homeLetOut => _flag('homeLetOut', false);
   bool get widgetOn => _flag('widget', false);
 }

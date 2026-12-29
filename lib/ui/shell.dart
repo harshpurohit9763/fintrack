@@ -35,6 +35,7 @@ class NavRoom extends InheritedWidget {
 class Shell extends StatefulWidget {
   const Shell({super.key});
   static final tab = 0.obs;
+  static const chatTab = 4;
   @override
   State<Shell> createState() => _ShellState();
 }

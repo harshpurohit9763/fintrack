@@ -235,8 +235,8 @@ class Repository {
 
   Future<int> startChat(String title, int at) =>
       db.into(db.chatThreads).insert(ChatThreadsCompanion.insert(title: title, at: at));
-  Future<void> deleteChat(int id) =>
-      (db.delete(db.chatThreads)..where((t) => t.id.equals(id))).go();
+  Future<void> deleteChats(Iterable<int> ids) =>
+      (db.delete(db.chatThreads)..where((t) => t.id.isIn(ids))).go();
   Future<int> addChatLine(int threadId, String body, int at,
           {bool mine = false, String extra = ''}) =>
       db.transaction(() async {

@@ -14,10 +14,13 @@ import '../core/widgets/display.dart';
 import '../core/widgets/overlays.dart';
 import '../core/widgets/surfaces.dart';
 import '../domain/enums.dart';
+import '../domain/pro_feature.dart';
 import '../domain/loan_engine.dart';
 import 'loan_event_sheet.dart';
 import 'loan_form_page.dart';
 import 'prepay_form.dart';
+import 'pro_page.dart';
+import 'switch_page.dart';
 
 class LoanPage extends StatefulWidget {
   const LoanPage(this.id, {super.key});
@@ -36,6 +39,7 @@ class _LoanPageState extends State<LoanPage> {
       title: v.loan.name,
       options: const [
         AppStrings.correct,
+        AppStrings.switchTitle,
         AppStrings.exportPdf,
         AppStrings.editLoan,
         AppStrings.delete,
@@ -43,6 +47,7 @@ class _LoanPageState extends State<LoanPage> {
       label: (s) => s,
       icon: (s) => switch (s) {
         AppStrings.correct => Icons.balance_rounded,
+        AppStrings.switchTitle => Icons.compare_arrows_rounded,
         AppStrings.exportPdf => Icons.picture_as_pdf_rounded,
         AppStrings.editLoan => Icons.edit_rounded,
         _ => Icons.delete_rounded,
@@ -51,8 +56,10 @@ class _LoanPageState extends State<LoanPage> {
     switch (pick) {
       case AppStrings.correct:
         openLoanEventSheet(v, LoanEventType.correction);
+      case AppStrings.switchTitle:
+        openSwitchPage(v.loan.id);
       case AppStrings.exportPdf:
-        Get.find<SettingsController>().exportLoanPdf(v);
+        if (await allowPro(ProFeature.reports)) Get.find<SettingsController>().exportLoanPdf(v);
       case AppStrings.editLoan:
         Get.to(() => LoanFormPage(editing: v));
       case AppStrings.delete:

@@ -50,6 +50,16 @@ class PlatformService {
   /// `expense` or `income` when the app was opened from a home-screen shortcut.
   Future<String?> takeShortcut() => _ch.invokeMethod('takeShortcut');
 
+  /// Opens the phone's own email app with a draft. Nothing is sent from here.
+  Future<bool> email(String to, String subject, String body) async =>
+      await _ch.invokeMethod<bool>('email', {'to': to, 'subject': subject, 'body': body}) ?? false;
+
+  /// Google Play's page for managing subscriptions.
+  Future<bool> manageSubscription() async =>
+      await _ch.invokeMethod<bool>('manageSubscription') ?? false;
+
+  Future<String> version() async => await _ch.invokeMethod<String>('version') ?? '';
+
   Future<Uint8List?> openFile() => _ch.invokeMethod('openFile');
 
   Future<void> setPrivateScreen(bool on) => _ch.invokeMethod('setPrivateScreen', {'on': on});

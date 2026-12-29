@@ -61,7 +61,7 @@ class HomeTab extends StatelessWidget {
                     style: context.t.body.copyWith(color: context.c.inkSoft)),
                 const SizedBox(height: AppDimens.lg),
                 AppButton(
-                    label: AppStrings.addLoan, onTap: () => Get.to(() => const LoanFormPage())),
+                    label: AppStrings.addLoan, onTap: openLoanForm),
                 const SizedBox(height: AppDimens.sm),
                 AppButton(
                     label: AppStrings.addIncome,

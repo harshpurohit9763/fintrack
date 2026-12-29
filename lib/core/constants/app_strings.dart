@@ -1,5 +1,9 @@
 import '../../domain/form_draft.dart';
 import '../../domain/enums.dart';
+import '../../domain/loan_switch.dart';
+import '../../domain/pro_feature.dart';
+import '../utils/format.dart';
+import 'app_constants.dart';
 
 /// Every word shown in the app.
 abstract final class AppStrings {
@@ -423,13 +427,19 @@ abstract final class AppStrings {
     'I can pay ₹10,000 extra every month. Which loan should get it?',
     'What if my home loan ROI goes to 9%?',
     'What will I still owe in December 2028?',
+    'How much can I safely spend this month?',
     askRules,
   ];
   static const askRules = 'Suggest income rules for me';
   static const chatHistory = 'Earlier chats', newChat = 'New chat', noChats = 'No chats yet';
   static const noChatsBody = 'Your questions and answers are kept here, encrypted on this phone.';
-  static const deleteChat = 'Delete this chat?';
-  static const deleteChatBody = 'Its messages go for good. Entries you added from it stay.';
+  static String deleteChats(int n) => n == 1 ? 'Delete this chat?' : 'Delete $n chats?';
+  static String deleteChatsBody(int n) => n == 1
+      ? 'Its messages go for good. Entries you added from it stay.'
+      : 'Their messages go for good. Entries you added from them stay.';
+  static const selectChats = 'Select chats', selectAll = 'Select all', selectNone = 'Select none';
+  static String selectedCount(int n) => n == 0 ? 'Select chats' : '$n selected';
+  static String deleteCount(int n) => n == 0 ? 'Delete' : 'Delete $n';
 
   // Follow-up questions. Each is answered by one of the lookups.
   static const askNext = 'Ask next';
@@ -521,20 +531,237 @@ abstract final class AppStrings {
   static const noAnswer = 'No answer came back. Try asking it another way.';
   static const chatFailed =
       'The assistant stopped. It may be short on memory: close other apps and try again.';
-  static const modelMissing = 'Add the AI model';
+  static const modelMissing = 'Want the AI to answer?';
   static const modelMissingBody =
-      'Copy gemma-4-E2B-it.litertlm (2.5 GB) to this phone, then choose it here. '
+      'Chat already answers the usual questions. For anything else, copy gemma-4-E2B-it.litertlm (2.5 GB) to this phone, then choose it here. '
       'You can delete your copy afterwards.';
-  static const chooseFile = 'Choose the model file';
+  static const chooseFile = 'Choose the model file', addModel = 'Add the AI model';
   static const copying = 'Copying the model';
   static const copyingBody = 'Keep the app open until this finishes.';
   static const modelAdded = 'Model added', modelFailed = 'That file could not be used.';
-  static const unsupported = 'Chat needs a different phone';
-  static const unsupportedBody =
-      'The AI model needs a 64-bit ARM phone. The insights below work without it.';
   static const noInsights = 'Nothing needs your attention right now.';
   static const removeModel = 'Remove the AI model?';
-  static const removeModelBody = 'This frees 2.5 GB. Chat stops until you add it again.';
+  static const removeModelBody = 'This frees 2.5 GB. Chat still answers the usual questions without it.';
+
+  // Answers the app words itself, without the AI
+  static const plainNoLoan =
+      'You have not added a loan yet. Add one here, such as "Add home loan 50 lakh at 8.3% for 20 years".';
+  static const plainUnknown =
+      'I did not understand that one. I can answer questions about your loans, spending, dues, '
+      'safe-to-spend money and net worth. Try one of these.';
+  static const plainAskRate =
+      'Which ROI are you offered? Ask it like this: "Should I switch my home loan to 7.9%?"';
+  static String plainEnds(Object? n, String e) => 'Your $n ends in **$e**.';
+  static String plainEndsShort(String e) => 'Ends in $e';
+  static String plainInterest(Object? n, String i) => 'Interest still to pay on your $n is **$i**.';
+  static String plainEmi(Object? n, String e) => 'The next EMI on your $n is **$e**.';
+  static String plainNextEmi(String e) => 'Next EMI: $e';
+  static String plainRate(Object? n, String r) => 'The ROI on your $n is **$r**.';
+  static String plainPending(Object? n, String p) => '**$p** is pending on your $n.';
+  static String plainPendingShort(String p) => 'Pending today: $p';
+  static String plainTotal(String t) => 'You owe **$t** on your loans in total.';
+  static String plainRepaid(String p, String i) =>
+      'Until then you repay $p of the loan and pay $i in interest.';
+  static const plainCharges = 'Ask your bank about prepayment charges first.';
+  static String plainOnce(String a, String n) => 'If you prepay **$a** on your $n today:';
+  static const plainKeepEmi = 'EMI stays, loan ends earlier';
+  static const plainKeepEnd = 'End date stays, EMI drops';
+  static String plainNewRate(String n, String r) => 'If the ROI on your $n becomes **$r**:';
+  static const plainTenureMoves = 'EMI stays, tenure changes';
+  static const plainEmiMoves = 'Tenure stays, EMI changes';
+  static const plainNoCharges =
+      'No charges are counted yet. Add them to the question, or open Loans, then Loan switch check.';
+  static String plainEmptyMonth(String m) => 'Nothing is recorded for $m yet.';
+  static String plainCategory(String a, String c, String m) => 'You spent **$a** on $c in $m.';
+  static String plainBudget(String b) => 'Your budget for it is $b a month.';
+  static String plainNotOver(String m) => 'You are within every budget in $m. Your largest spends:';
+  static const plainNoBudgets =
+      'You have no budgets yet, so I cannot tell what is too much. Your largest spends:';
+  static String plainOver(String m) => 'You went over budget here in $m:';
+  static String plainOverLine(String c, String o, String b) => '**$c:** $o over your budget of $b';
+  static String plainEarned(String a, String m) => 'You received **$a** in $m. Where it went:';
+  static String plainSaved(String a, String m) => 'You kept **$a** in $m. Where the rest went:';
+  static String plainShort(String a, String m) => 'You spent **$a** more than you received in $m. Where it went:';
+  static String plainSpent(String a, String m) => '**$a** went out in $m, EMIs included. The largest parts:';
+  static String plainMonth(String m, String i, String s, String e, String k) =>
+      '**$m:** received $i, spent $s, EMIs $e, left $k';
+  static const plainNoRules =
+      'Set your income rules first, then I can say what is safe to spend. Ask "Suggest income rules for me".';
+  static const plainNoIncome = 'Add this month\'s income first, then I can say what is safe to spend.';
+  static String plainOverspent(String a) => 'Nothing is left to spend freely: you are **$a** over this month.';
+  static String plainSafe(String a, String d) =>
+      'You can safely spend **$a** more this month, about $d a day.';
+  static String plainDues(String e, String b) =>
+      'Still to pay this month: **$e** in EMIs and **$b** in repeating bills.';
+  static String plainDue(String n, String a, String d) => '$n: $a, due $d';
+  static const plainNoCards = 'You have not added a credit card yet.';
+  static String plainCard(String n, String o, String? b, String d) =>
+      '**$n:** $o owed in total${b == null ? ', no bill to pay now' : ', bill of $b due $d'}';
+  static const plainNoPeople = 'Nobody owes you money, and you owe nobody.';
+  static String plainNetWorth(String n) => 'Your net worth is **$n**.';
+  static String plainOwed(String a) => 'Loans to repay: $a';
+  static String answersUsed(int n) =>
+      'You have used today\'s $n free AI answers. The questions below still work, and adding things here is always free. '
+      'Pro has no daily limit.';
+  static const report = 'Report this answer', reportSubject = 'FinTrack AI answer';
+  static String reportBody(String t) => 'What is wrong with this answer?\n\n\n---\n$t';
+
+  // Loan switch check
+  static const switchTitle = 'Loan switch check';
+  static const switchBody =
+      'See if a lower ROI is worth what the move costs. It works for another bank, or for a lower ROI from your own.';
+  static const switchNoFit =
+      'There is no loan to compare. It needs a loan with reducing interest that is still being repaid.';
+  static const roiNow = 'ROI now', roiOffered = 'ROI offered';
+  static const switchCharges = 'Charges for the move';
+  static const switchChargesHint =
+      'Everything you pay once: processing, legal, valuation, stamp duty and any closing charge.';
+  static const switchKeep = 'After the move', newTenure = 'New tenure', monthsWord = 'months';
+  static String keeps(SwitchKeep k) => switch (k) {
+        SwitchKeep.emi => 'Same EMI',
+        SwitchKeep.endDate => 'Same end date',
+        SwitchKeep.newTenure => 'New tenure',
+      };
+  static const worthIt = 'Saves money', notWorthIt = 'Costs you more';
+  static const switchNet = 'You save after charges', switchCosts = 'It costs you extra';
+  static const recoveredIn = 'Charges recovered in';
+  static String nowThen(String a, String b) => a == b ? a : '$a → $b';
+  static const switchNoPlans = 'The extra payments you plan are not part of this comparison.';
+  static const switchHint =
+      'Ask your own bank for a lower ROI first: it usually costs less than moving. Get all charges in writing. '
+      'A longer tenure lowers the EMI but can cost more in the end.';
+  static String switchYes(String n, String r, String a) =>
+      'Moving your $n to $r saves you $a in all, after charges.';
+  static String switchNo(String n, String r) => 'Moving your $n to $r does not save you money.';
+
+  // Home loan tax
+  static const taxTitle = 'Home loan tax';
+  static const taxUse = 'Your home is', livedIn = 'Lived in', rentedOut = 'Rented out';
+  static const taxOfPaid = 'Paid in the year', taxCounts = 'Counts for tax';
+  static const interestWord = 'Interest', principalWord = 'Principal';
+  static String taxPaid(String a) => 'of $a paid';
+  static List<String> taxNotes(int year, bool letOut, bool topUp) => [
+        taxSections(year >= AppConstants.newTaxActYear),
+        taxLimits(Fmt.money(AppConstants.taxInterestLimit), Fmt.money(AppConstants.taxPrincipalLimit),
+            letOut),
+        if (topUp && !letOut) taxTopUp(Fmt.money(AppConstants.taxRepairLimit)),
+        taxNote,
+      ];
+  static String taxSections(bool newAct) => newAct
+      ? 'Interest is section 22 and principal is section 123 of the Income-tax Act 2025 (earlier 24(b) and 80C).'
+      : 'Interest is section 24(b) and principal is section 80C.';
+  static String taxLimits(String i, String p, bool letOut) => letOut
+      ? 'A rented home has no limit on interest, but a loss can be set off only in part, and in the new regime not at all. '
+          'Principal counts in the old tax regime only, up to $p with your other 80C savings.'
+      : 'Old tax regime only. Up to $i of interest, and up to $p of principal together with your other 80C savings. '
+          'The full interest limit needs the home finished within 5 years of the loan.';
+  static String taxTopUp(String a) =>
+      'Top-up loans are counted as used for home repairs: up to $a of interest and no principal.';
+  static const taxNote =
+      'For your whole loan. Joint owners each claim their own share. Match it with the certificate from your bank '
+      'before you file. This is a summary, not tax advice.';
+  static const seeWithPro = 'See it with Pro';
+
+  // Pro
+  static const pro = 'FinTrack Pro', proTitle = 'Finish your loans sooner';
+  static const proBody = 'Pro helps you find where your loan money is saved, and keeps the plan going.';
+  static const proActive = 'Pro is on', proOn = 'Pro is on. Thank you!';
+  static String proActiveBody(bool forever) =>
+      forever ? 'You own it for good.' : 'Your subscription is managed by Google Play.';
+  static const proIncludes = 'What Pro adds';
+  /// One for each of the page's icons.
+  static const proList = <(String, String)>[
+    ('All your loans', '${AppConstants.freeLoans} active loan is free'),
+    ('Repeating prepayments', 'Plan, get reminded and track what you saved'),
+    ('Loan switch check', 'A lower ROI against what the move costs'),
+    ('PDF and home loan tax report', 'For your records and tax filing'),
+    ('All your credit cards', '${AppConstants.freeCards} card is free'),
+    (
+      'No daily limit on AI answers',
+      '${AppConstants.freeAnswersADay} a day are free, on phones that can run the AI'
+    ),
+  ];
+  static String proNeeded(ProFeature f) => switch (f) {
+        ProFeature.loans => 'One active loan is free. Pro lets you add all of them and compare which to pay first.',
+        ProFeature.repeatPrepay => 'Pro keeps this plan going: reminders, tracking and the interest you saved.',
+        ProFeature.loanSwitch => 'Pro checks if a lower ROI is worth what the move costs.',
+        ProFeature.reports => 'Pro makes PDF reports and works out your home loan tax figures.',
+        ProFeature.cards => 'One credit card is free. Pro lets you add all of them.',
+        ProFeature.chat => 'Pro has no daily limit on AI answers.',
+      };
+  static const plansLoading = 'Asking Google Play for the prices';
+  static const playUnreachable =
+      'Google Play did not answer. Check that the Play Store works and you are signed in, then try again.';
+  static const tryAgain = 'Try again', buy = 'Buy', restoreBuy = 'Already bought it? Restore';
+  static const nothingToRestore = 'No purchase was found on this Google account.';
+  static const buyFailed = 'The purchase did not go through. You were not charged by FinTrack.';
+  static const buyPending = 'Payment is pending. Pro turns on once Google Play confirms it.';
+  static const manage = 'Manage in Google Play';
+  static String startTrial(int d) => 'Try free for $d days';
+  static String planName(String id) => id.endsWith('yearly')
+      ? 'Yearly'
+      : id.endsWith('monthly')
+          ? 'Monthly'
+          : 'Lifetime';
+  static String planLine(String id, String p, int trial) {
+    if (id.endsWith('lifetime')) return 'Pay once, keep it for good.';
+    final every = id.endsWith('yearly') ? 'year' : 'month';
+    return trial > 0
+        ? 'Free for $trial days, then $p every $every until you cancel.'
+        : '$p every $every until you cancel.';
+  }
+  static const proFine =
+      'Google Play takes the payment. You can cancel any time in the Play Store and keep Pro until the paid time ends. '
+      'Everything you entered stays yours and stays open without Pro, and so do backups.';
+
+  // About
+  static const aboutApp = 'About', privacyPolicy = 'Privacy policy', licences = 'Open-source licences';
+  static const contact = 'Contact support', noMailApp = 'No email app was found on this phone.';
+  static String versionLine(String v) => 'Version $v';
+  static const errorTitle = 'This part could not be shown. Your data is safe.';
+  static const privacySections = <(String, String)>[
+    (
+      'In short',
+      'FinTrack keeps everything on your phone. It has no internet permission, no account, no ads and no tracking. '
+          'We never receive your data.'
+    ),
+    (
+      'What is stored',
+      'Only what you type in: loans, expenses, income, bills, assets, money lent and your chats. '
+          'It is kept in an encrypted database on your phone. The key is protected by Android.'
+    ),
+    (
+      'What it never reads',
+      'FinTrack does not read your messages, emails, contacts, location or other apps.'
+    ),
+    (
+      'The AI',
+      'If your phone can run it, the AI model works on the phone itself. Your questions are not sent anywhere.'
+    ),
+    (
+      'Files you make',
+      'Backups are encrypted with your passphrase. PDF and CSV files are not encrypted. '
+          'They go only where you choose to save them.'
+    ),
+    (
+      'Permissions',
+      'Notifications for reminders, starting after a reboot so reminders keep working, and fingerprint or face for the app lock. '
+          'All of these are handled by your phone.'
+    ),
+    (
+      'Buying Pro',
+      'If you buy Pro, Google Play handles the payment under its own privacy policy. '
+          'FinTrack only learns from the Play Store app whether Pro is active.'
+    ),
+    (
+      'Writing to us',
+      'If you email us or report an AI answer, we receive what is in that email and use it only to reply and fix the problem.'
+    ),
+    (
+      'Deleting your data',
+      'Delete any item in the app, or uninstall FinTrack to remove everything. Backups you saved elsewhere are yours to delete.'
+    ),
+  ];
 
   // Settings
   static const appearance = 'Appearance', system = 'Phone', lightMode = 'Light', darkMode = 'Dark';

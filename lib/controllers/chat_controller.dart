@@ -22,8 +22,10 @@ import '../services/ai_service.dart';
 import '../services/entry_parser.dart';
 import '../services/finance_tools.dart';
 import '../services/form_reader.dart';
+import '../services/plain_answers.dart';
 import '../services/platform_service.dart';
 import 'finance_store.dart';
+import 'pro_controller.dart';
 import 'settings_controller.dart';
 
 enum AiState { checking, unsupported, missing, copying, idle, loading, answering }
@@ -62,10 +64,14 @@ class ChatController extends GetxController with WidgetsBindingObserver {
   FinanceStore get store => ai.tools.store;
   EntryParser get parser => ai.tools.parser;
   FormReader get reader => ai.tools.reader;
+  late final _plainly = PlainAnswers(ai.tools);
 
   /// Opens a form in front of the chat. Set by the screen.
   void Function(ChatMessage m, int i)? onForm;
   Repository get _repo => store.repo;
+
+  /// No model here: the app answers the questions it knows by itself.
+  bool get plain => state.value == AiState.unsupported || state.value == AiState.missing;
   bool get busy => state.value == AiState.loading || state.value == AiState.answering;
 
   @override
@@ -160,14 +166,15 @@ class ChatController extends GetxController with WidgetsBindingObserver {
     messages.clear();
   }
 
-  Future<void> deleteThread(ChatThread t) async {
-    if (await AppOverlay.confirm(
-        title: AppStrings.deleteChat,
-        body: AppStrings.deleteChatBody,
+  /// False when the user backed out.
+  Future<bool> deleteThreads(Set<int> ids) async {
+    final ok = await AppOverlay.confirm(
+        title: AppStrings.deleteChats(ids.length),
+        body: AppStrings.deleteChatsBody(ids.length),
         action: AppStrings.delete,
-        danger: true)) {
-      await _repo.deleteChat(t.id);
-    }
+        danger: true);
+    if (ok) await _repo.deleteChats(ids);
+    return ok;
   }
 
   Future<void> _keep(String text, {bool mine = false, ReplyExtra extra = const ReplyExtra()}) async {
@@ -211,7 +218,7 @@ class ChatController extends GetxController with WidgetsBindingObserver {
 
   Future<void> send([String? preset]) async {
     final text = (preset ?? input.text).trim();
-    if (text.isEmpty || state.value != AiState.idle || _saving) return;
+    if (text.isEmpty || !(plain || state.value == AiState.idle) || _saving) return;
     if (preset == null) input.clear();
     if (openDrafts.isNotEmpty && EntryWords.agreeing.hasMatch(text)) {
       await _keep(text, mine: true);
@@ -236,6 +243,16 @@ class ChatController extends GetxController with WidgetsBindingObserver {
       await _keep(text, mine: true);
       await _keep(AppStrings.checkCards(found.length), extra: ReplyExtra(drafts: found));
       _toEnd();
+      return;
+    }
+    final spent = !plain && !ProController.to.isPro && _answersToday >= AppConstants.freeAnswersADay;
+    if (plain || spent) {
+      await _keep(text, mine: true);
+      final r = _plainly.answer(text);
+      await _answer(r ??
+          ToolResult(const {},
+              next: AppStrings.prompts,
+              said: spent ? AppStrings.answersUsed(AppConstants.freeAnswersADay) : AppStrings.plainUnknown));
       return;
     }
     // Shows the wait at once and keeps a second tap from asking twice.
@@ -289,12 +306,20 @@ class ChatController extends GetxController with WidgetsBindingObserver {
       };
       await _keep(reply.isEmpty ? AppStrings.noAnswer : reply,
           extra: ReplyExtra(
+              ai: true,
               blocks: blocks.values.toList(),
               next: _followUps(looked.isEmpty ? AppStrings.prompts : looked.last.next)));
+      // One that failed is not counted.
+      await _repo.setSetting('aiAnswers', '${Fmt.iso(store.now)} ${_answersToday + 1}');
     } catch (e) {
       debugPrint('Chat failed: $e');
-      messages.add(const ChatMessage(AppStrings.chatFailed, failed: true));
       await ai.unload();
+      partial.value = '';
+      state.value = AiState.idle;
+      final r = _plainly.answer(text);
+      r == null
+          ? messages.add(const ChatMessage(AppStrings.chatFailed, failed: true))
+          : await _answer(r);
     } finally {
       partial.value = '';
       if (busy) state.value = AiState.idle;
@@ -306,6 +331,20 @@ class ChatController extends GetxController with WidgetsBindingObserver {
     _stopped = true;
     await ai.stop();
   }
+
+  /// An answer the app worded by itself, with its charts.
+  Future<void> _answer(ToolResult r) async {
+    await _keep(r.said!, extra: ReplyExtra(blocks: r.blocks, next: _followUps(r.next)));
+    _toEnd();
+  }
+
+  int get _answersToday {
+    final kept = (store.settings['aiAnswers'] ?? '').split(' ');
+    return kept.first == Fmt.iso(store.now) ? int.tryParse(kept.last) ?? 0 : 0;
+  }
+
+  Future<void> report(ChatMessage m) => settings.outside(() => platform.email(
+      AppConstants.supportEmail, AppStrings.reportSubject, AppStrings.reportBody(m.text)));
 
   /// Adds the app's own answer, and opens its form when there is just one.
   Future<void> _show(ToolResult r) async {

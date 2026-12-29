@@ -1,6 +1,7 @@
 package app.fintrack.fintrack
 
 import android.app.Activity
+import android.app.ActivityManager
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -60,7 +61,19 @@ class MainActivity : FlutterFragmentActivity() {
 
     private fun handle(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
-            "supportsAi" -> result.success(Build.SUPPORTED_64_BIT_ABIS.firstOrNull() == "arm64-v8a")
+            "supportsAi" -> result.success(supportsAi())
+            "email" -> result.success(
+                open(
+                    Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:"))
+                        .putExtra(Intent.EXTRA_EMAIL, arrayOf(call.argument<String>("to")))
+                        .putExtra(Intent.EXTRA_SUBJECT, call.argument<String>("subject"))
+                        .putExtra(Intent.EXTRA_TEXT, call.argument<String>("body")),
+                ),
+            )
+            "manageSubscription" -> result.success(
+                open(Intent(Intent.ACTION_VIEW, Uri.parse("$PLAY_SUBSCRIPTIONS?package=$packageName"))),
+            )
+            "version" -> result.success(packageManager.getPackageInfo(packageName, 0).versionName)
             "modelPath" -> result.success(model(call.argument("name")!!)?.path)
             "modelName" -> result.success(modelPrefs().getString(MODEL_NAME, null))
             "importModel" -> importModel(call.argument("name")!!, result)
@@ -86,6 +99,21 @@ class MainActivity : FlutterFragmentActivity() {
             }
             else -> result.notImplemented()
         }
+    }
+
+    private fun open(intent: Intent): Boolean = try {
+        startActivity(intent)
+        true
+    } catch (e: android.content.ActivityNotFoundException) {
+        false
+    }
+
+    /** The model needs about 3.6 GB while it answers. One already here is left alone. */
+    private fun supportsAi(): Boolean {
+        if (Build.SUPPORTED_64_BIT_ABIS.firstOrNull() != "arm64-v8a") return false
+        val memory = ActivityManager.MemoryInfo()
+        getSystemService(ActivityManager::class.java).getMemoryInfo(memory)
+        return memory.totalMem >= MIN_AI_MEMORY || modelPrefs().contains(MODEL_NAME)
     }
 
     /** Private storage first, then the app's folder that a computer can copy into. */
@@ -281,6 +309,9 @@ class MainActivity : FlutterFragmentActivity() {
         private const val MODEL_NAME = "name"
         private const val SAVE = "save"
         private const val OPEN = "open"
+        /** Phones sold as 8 GB report a little over 7. */
+        private const val MIN_AI_MEMORY = 7_000_000_000L
+        private const val PLAY_SUBSCRIPTIONS = "https://play.google.com/store/account/subscriptions"
         private const val MIN_MODEL_BYTES = 1_900_000_000L
         private const val MAX_BACKUP_BYTES = 100_000_000L
     }

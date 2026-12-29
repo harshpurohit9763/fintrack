@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -9,6 +10,7 @@ import 'controllers/finance_store.dart';
 import 'controllers/iou_controller.dart';
 import 'controllers/loan_controller.dart';
 import 'controllers/money_controller.dart';
+import 'controllers/pro_controller.dart';
 import 'controllers/settings_controller.dart';
 import 'data/database.dart';
 import 'data/open_database.dart';
@@ -28,6 +30,7 @@ Future<void> quickMain() => runQuick();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  if (kReleaseMode) ErrorWidget.builder = (_) => const BrokenPart();
   try {
     await registerServices(await openAppDatabase());
   } catch (e) {
@@ -52,6 +55,7 @@ Future<void> registerServices(AppDatabase db) async {
   Get.put(AssetController(store), permanent: true);
   Get.put(CardController(store), permanent: true);
   Get.put(IouController(store), permanent: true);
+  Get.put(ProController(), permanent: true);
   Get.lazyPut(() => ChatController(AiService(FinanceTools(store)), platform, settings),
       fenix: true);
 }

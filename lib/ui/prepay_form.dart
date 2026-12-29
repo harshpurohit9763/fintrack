@@ -17,8 +17,10 @@ import '../core/widgets/surfaces.dart';
 import '../data/database.dart';
 import '../domain/enums.dart';
 import '../domain/prepay_rule.dart';
+import '../domain/pro_feature.dart';
 import 'form_parts.dart';
 import 'loan_event_sheet.dart';
+import 'pro_page.dart';
 
 Future<void> openRepeatPrepaySheet(LoanView v, RepeatPrepay p) => AppOverlay.sheet(
     title: AppStrings.editRepeatPrepay, child: RepeatPrepayBody(v, editing: p));
@@ -114,7 +116,8 @@ class RepeatPrepayBody extends StatelessWidget {
         builder: (f) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           RepeatPrepayFields(f),
           FormButtons(
-              save: f.save,
+              save: () async =>
+                  (editing != null || await allowPro(ProFeature.repeatPrepay)) && await f.save(),
               onSaved: onSaved,
               delete: editing == null
                   ? null

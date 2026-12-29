@@ -14,8 +14,10 @@ import '../core/widgets/overlays.dart';
 import '../core/widgets/surfaces.dart';
 import '../data/database.dart';
 import '../domain/form_draft.dart';
+import '../domain/pro_feature.dart';
 import 'entry_sheet.dart';
 import 'form_parts.dart';
+import 'pro_page.dart';
 
 class CardsPage extends StatelessWidget {
   const CardsPage({super.key});
@@ -171,7 +173,11 @@ class CardPage extends StatelessWidget {
   }
 }
 
-Future<void> openCardSheet([CreditCard? editing, FormDraft? draft, VoidCallback? onSaved]) => AppOverlay.sheet(
+Future<void> openCardSheet([CreditCard? editing, FormDraft? draft, VoidCallback? onSaved]) async {
+  if (editing != null || await allowPro(ProFeature.cards)) await _cardSheet(editing, draft, onSaved);
+}
+
+Future<void> _cardSheet(CreditCard? editing, FormDraft? draft, VoidCallback? onSaved) => AppOverlay.sheet(
       title: editing == null ? AppStrings.addCard : AppStrings.editCard,
       child: GetBuilder<CardForm>(
         init: CardForm(Get.find(), editing, draft),

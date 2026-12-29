@@ -48,6 +48,9 @@ import 'package:fintrack/ui/settings_page.dart';
 import 'package:fintrack/ui/shell.dart';
 import 'package:fintrack/ui/split_page.dart';
 import 'package:fintrack/ui/year_page.dart';
+import 'package:fintrack/ui/about_page.dart';
+import 'package:fintrack/ui/pro_page.dart';
+import 'package:fintrack/ui/switch_page.dart';
 import 'package:flutter/material.dart' hide Column;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -223,6 +226,7 @@ void main() {
           ('month_summary', {}),
           ('compare_months', {}),
           ('loan_balance_in_month', {'month': '2030-12'}),
+          ('check_loan_switch', {'new_rate': 8.0, 'charges': 25000}),
           ('add_entries', {}),
         ]) {
           final r = tools.look(n, a);
@@ -237,9 +241,9 @@ void main() {
               ]).encode());
         }
         final chat = Get.find<ChatController>();
-        while (chat.messages.length < 8) {
+        while (chat.messages.length < 9) {
           await Future<void>.delayed(const Duration(milliseconds: 10));
-          if (chat.messages.length < 8) await chat.openThread(thread);
+          if (chat.messages.length < 9) await chat.openThread(thread);
         }
       });
       final store = Get.find<FinanceStore>();
@@ -289,6 +293,11 @@ void main() {
         const BillsPage(),
         const ExpectedPage(),
         const ChatHistoryPage(),
+        const SwitchPage(),
+        const ProPage(),
+        const AboutPage(),
+        const PrivacyPage(),
+        const LicencesPage(),
       ]) {
         Get.to(() => page);
         await scan();

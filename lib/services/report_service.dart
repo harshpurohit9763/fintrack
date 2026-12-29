@@ -36,7 +36,8 @@ abstract final class ReportService {
     return pw.Document(theme: pw.ThemeData.withFont(base: font, bold: bold));
   }
 
-  static Future<Uint8List> yearPdf(YearSummary y) async {
+  static Future<Uint8List> yearPdf(YearSummary y, {required bool letOut}) async {
+    final tax = y.homeLoanTax(letOut: letOut);
     final doc = await _document();
     pw.Widget table(List<String> head, List<List<String>> rows) => pw.TableHelper.fromTextArray(
           headers: head,
@@ -73,6 +74,15 @@ abstract final class ReportService {
               ],
             [AppStrings.total, Fmt.exact(y.interest), Fmt.exact(y.principal)],
           ]),
+        if (!tax.isEmpty) ...[
+          heading('${AppStrings.taxTitle} (${letOut ? AppStrings.rentedOut : AppStrings.livedIn})'),
+          table(['', AppStrings.taxOfPaid, AppStrings.taxCounts], [
+            [AppStrings.interestWord, Fmt.exact(tax.interest), Fmt.exact(tax.interestCounted)],
+            [AppStrings.principalWord, Fmt.exact(tax.principal), Fmt.exact(tax.principalCounted)],
+          ]),
+          for (final n in AppStrings.taxNotes(y.year, letOut, tax.topUpInterest > 0))
+            pw.Text(n, style: const pw.TextStyle(fontSize: 9)),
+        ],
         heading(AppStrings.rentReceived),
         if (y.rent.isEmpty)
           pw.Text(AppStrings.noneInYear)

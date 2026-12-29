@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 
 import '../controllers/chat_controller.dart';
 import '../controllers/finance_store.dart';
+import '../core/constants/app_constants.dart';
 import '../core/constants/app_strings.dart';
 import '../core/theme/app_theme.dart';
 import '../core/widgets/charts.dart';
@@ -30,22 +31,6 @@ class ChatTab extends StatelessWidget {
       switch (chat.state.value) {
         case AiState.checking:
           return const TabPage(title: AppStrings.chat, children: []);
-        case AiState.unsupported:
-          return _setup(context, store, const [
-            EmptyState(
-                icon: Icons.phonelink_off_rounded,
-                title: AppStrings.unsupported,
-                body: AppStrings.unsupportedBody),
-          ]);
-        case AiState.missing:
-          return _setup(context, store, [
-            EmptyState(
-                icon: Icons.memory_rounded,
-                title: AppStrings.modelMissing,
-                body: AppStrings.modelMissingBody,
-                action: AppStrings.chooseFile,
-                onAction: chat.importModel),
-          ]);
         case AiState.copying:
           return _setup(context, store, [
             Glass(
@@ -57,7 +42,7 @@ class ChatTab extends StatelessWidget {
               ]),
             ),
           ]);
-        case AiState.idle || AiState.loading || AiState.answering:
+        case _:
           return _Conversation(chat);
       }
     });
@@ -154,6 +139,22 @@ class _Conversation extends StatelessWidget {
               style: context.t.body.copyWith(color: context.c.inkSoft)),
           const SizedBox(height: AppDimens.lg),
           for (final p in AppStrings.prompts) _Question(p, chat),
+          // Store users have no model file to pick.
+          if (chat.state.value == AiState.missing && !AppConstants.sells) ...[
+            const SizedBox(height: AppDimens.md),
+            Neu(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Text(AppStrings.modelMissing, style: context.t.strong),
+                Text(AppStrings.modelMissingBody, style: context.t.caption),
+                const SizedBox(height: AppDimens.sm),
+                AppButton(
+                    label: AppStrings.chooseFile,
+                    icon: Icons.memory_rounded,
+                    kind: ButtonKind.soft,
+                    onTap: chat.importModel),
+              ]),
+            ),
+          ],
         ],
       );
 
@@ -266,6 +267,10 @@ class _Bubble extends StatelessWidget {
             : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 RichReply(m.text),
                 for (final b in x.blocks) _Block(b),
+                if (x.ai && AppConstants.supportEmail.isNotEmpty)
+                  Align(
+                      alignment: Alignment.centerRight,
+                      child: SectionLink(AppStrings.report, onTap: () => chat.report(m))),
               ]),
       ),
     );

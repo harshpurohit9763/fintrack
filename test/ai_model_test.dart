@@ -94,6 +94,7 @@ void main() {
         ('What if my home loan ROI goes to 9%?', 'simulate_rate_change'),
         ('What will I still owe in December 2028?', 'loan_balance_in_month'),
         ('How much will be pending on my loan by the end of 2030?', 'loan_balance_in_month'),
+        ('Another bank offers me 7.9% on my home loan, charges are 25000. Should I move?', 'check_loan_switch'),
         ('How much do I owe right now?', 'loans_today'),
         ('How much can I safely spend this month?', 'safe_to_spend_and_dues'),
       ]) {

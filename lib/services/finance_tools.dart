@@ -10,6 +10,7 @@ import '../domain/form_draft.dart';
 import '../domain/extra_plan.dart';
 import '../domain/income_split.dart';
 import '../domain/loan_engine.dart';
+import '../domain/loan_switch.dart';
 import '../domain/reply.dart';
 import 'entry_parser.dart';
 import 'form_reader.dart';
@@ -103,6 +104,15 @@ class FinanceTools {
           'new_rate': {'type': 'number', 'description': 'New yearly ROI in percent.'}
         },
         _rate),
+    ToolSpec(
+        'check_loan_switch',
+        'Whether moving a loan to another bank, or getting a lower ROI from the same bank, is worth its charges.',
+        {
+          ..._loanArg,
+          'new_rate': {'type': 'number', 'description': 'The ROI offered, in percent.'},
+          'charges': {'type': 'number', 'description': 'All charges for the move in rupees, if the user named them.'}
+        },
+        _switch),
     ToolSpec(
         'safe_to_spend_and_dues',
         'What can still be spent this month, unpaid credit card bills, repeating bills coming up, and money lent to or borrowed from people.',
@@ -315,7 +325,7 @@ Do not recommend specific stocks, funds or other investments.''';
   }
 
   /// Pending year by year until the loans end, as now and after a change.
-  LinesBlock _curve(int Function(DateTime) before, int Function(DateTime) after, DateTime first,
+  static LinesBlock _curve(int Function(DateTime) before, int Function(DateTime) after, DateTime first,
       DateTime end) {
     final years = (monthsBetween(first, end) / 12).ceil().clamp(1, 50);
     final dates = [for (var i = 0; i <= years; i++) addMonths(first, 12 * i - 1)];
@@ -638,6 +648,60 @@ Do not recommend specific stocks, funds or other investments.''';
       AppStrings.askExtra(Fmt.money(AppConstants.askMonthly)),
       AppStrings.askOnce(Fmt.money(AppConstants.askOnce)),
     ]);
+  }
+
+  ToolResult _switch(Map<String, dynamic> a) {
+    final l = _find(a['loan']);
+    if (l == null) return _noLoan;
+    if (a['new_rate'] == null) {
+      return const ToolResult({'error': 'Ask the user which new ROI they are offered.'});
+    }
+    if (!LoanSwitch.fits(l.terms, l.schedule)) {
+      return const ToolResult({'error': AppStrings.switchNoFit});
+    }
+    final rate = _num(a['new_rate']).toDouble();
+    final charges = a['charges'] == null ? 0 : (_num(a['charges']) * 100).round();
+    final s = LoanSwitch.of(l.terms, l.schedule, store.now, rate: rate, charges: charges);
+    final months = s.monthsToRecover, end = s.after.payoff;
+    return ToolResult({
+      'loan': l.loan.name,
+      'answer': s.worthIt
+          ? AppStrings.switchYes(l.loan.name, Fmt.rate(rate), Fmt.money(s.net))
+          : AppStrings.switchNo(l.loan.name, Fmt.rate(rate)),
+      'what_happens': [
+        'ROI goes from ${Fmt.rate(l.schedule.currentRate)} to ${Fmt.rate(rate)}.',
+        if (s.after.neverEnds)
+          'At the same EMI the loan would never end.'
+        else ...[
+          s.interestSaved >= 0
+              ? 'Interest saved over the whole loan is ${Fmt.money(s.interestSaved)}, before charges.'
+              : 'The loan costs ${Fmt.money(-s.interestSaved)} MORE interest.',
+          if (charges > 0) 'Charges are ${Fmt.money(charges)}.',
+          if (months != null && charges > 0) 'The charges are recovered after ${Fmt.months(months)}.',
+          'With the same EMI the loan ends ${Fmt.monthYear(end!)} instead of ${Fmt.monthYear(s.before.payoff!)}.',
+        ],
+      ],
+      if (charges == 0) 'note': 'No charges were given, so none are counted. The user can enter them under Loans, Loan switch check.',
+    }, blocks: [
+      if (!s.after.neverEnds) ...[
+        FactsBlock(AppStrings.inTheEnd, [
+          if (charges > 0) (AppStrings.switchCharges, Fmt.money(charges), false),
+          (s.net < 0 ? AppStrings.switchCosts : AppStrings.switchNet, Fmt.money(s.net.abs()), s.net > 0),
+          (AppStrings.payoff, Fmt.monthYear(end!), false),
+          (AppStrings.insteadOf, Fmt.monthYear(s.before.payoff!), false),
+        ]),
+        switchCurve(s),
+      ],
+    ], next: [
+      AppStrings.askOnce(Fmt.money(AppConstants.askOnce)),
+      AppStrings.askExtra(Fmt.money(AppConstants.askMonthly)),
+    ]);
+  }
+
+  static LinesBlock switchCurve(LoanSwitch s) {
+    final a = s.before.payoff!, b = s.after.payoff!;
+    return _curve((d) => balanceAfter(s.before, d), (d) => balanceAfter(s.after, d),
+        s.before.next!.due, a.isAfter(b) ? a : b);
   }
 
   Map<String, dynamic> _dues() {

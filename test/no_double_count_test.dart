@@ -582,7 +582,7 @@ void main() {
     expect(a.principal + b.principal, 500000000 - s.outstanding);
     expect(a.interest + a.principal, 3 * 4339100);
     expect(store.financialYears, [2026, 2025]);
-    expect((await ReportService.yearPdf(b)).length, greaterThan(1000));
+    expect((await ReportService.yearPdf(letOut: false, b)).length, greaterThan(1000));
   });
 
   test('backup carries the new records', () async {

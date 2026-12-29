@@ -71,6 +71,17 @@ class _Gate extends StatelessWidget {
   }
 }
 
+/// Shown where a widget fails to draw, in place of Flutter's grey box.
+class BrokenPart extends StatelessWidget {
+  const BrokenPart({super.key});
+
+  @override
+  Widget build(BuildContext context) => const Directionality(
+        textDirection: TextDirection.ltr,
+        child: Padding(padding: AppDimens.card, child: Text(AppStrings.errorTitle)),
+      );
+}
+
 class StartupFailedApp extends StatelessWidget {
   const StartupFailedApp({super.key, required this.keyMissing});
 

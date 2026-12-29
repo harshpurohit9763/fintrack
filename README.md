@@ -1,17 +1,33 @@
-# fintrack
+# FinTrack
 
-A new Flutter project.
+A private, fully offline finance tracker for Android. Loans, prepayments, daily
+spending, bills, cards, budgets and net worth, with a chat that answers from your
+own entries.
 
-## Getting Started
+- **Offline.** The app has no internet permission. Nothing leaves the phone.
+- **Encrypted.** Data sits in an encrypted database; the key is protected by Android.
+- **One source of truth.** Only what the user types in. No messages, email or other apps.
+- **AI on the phone.** Gemma 4 E2B on phones with about 8 GB of memory. Other phones get
+  the same questions answered by the app itself, without a model.
 
-This project is a starting point for a Flutter application.
+## Run and test
 
-A few resources to get you started if this is your first Flutter project:
+| Task | Command |
+|---|---|
+| Run | `flutter run` |
+| Check | `flutter analyze` |
+| Test | `flutter test` |
+| Test with the real model | `FINTRACK_AI=1 flutter test test/ai_model_test.dart` |
+| Build for your own phone, everything unlocked | `flutter build apk --release --target-platform android-arm64` |
+| Build for Google Play | see [docs/release.md](docs/release.md) |
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+## Layout
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+| Folder | Holds |
+|---|---|
+| `lib/domain` | Plain maths and rules: loan engine, prepayments, loan switch, tax |
+| `lib/data` | Encrypted database and repository |
+| `lib/controllers` | State; `FinanceStore` derives every figure |
+| `lib/services` | AI, reports, backup, reminders, Google Play |
+| `lib/ui` | Screens |
+| `lib/core` | Theme, shared widgets, all words and constants |

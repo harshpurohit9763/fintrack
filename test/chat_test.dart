@@ -266,7 +266,7 @@ void main() {
     expect(chat.messages.last.failed, isTrue);
     await settle();
     expect(chat.threads.length, 2);
-    await repo.deleteChat(chat.threads.first.id);
+    await repo.deleteChats([chat.threads.first.id]);
     await settle();
     expect(chat.messages, isEmpty);
     expect(await db.select(db.chatLines).get(), hasLength(4));

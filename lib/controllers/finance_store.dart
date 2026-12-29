@@ -12,6 +12,7 @@ import '../data/repository.dart';
 import '../domain/card_bill.dart';
 import '../domain/enums.dart';
 import '../domain/financial_year.dart';
+import '../domain/home_loan_tax.dart';
 import '../domain/income_split.dart';
 import '../domain/loan_engine.dart';
 import '../domain/prepay_rule.dart';
@@ -110,6 +111,16 @@ class YearSummary {
   final Map<String, int> rent;
   int get interest => loans.fold(0, (s, l) => s + l.interest);
   int get principal => loans.fold(0, (s, l) => s + l.principal);
+  HomeLoanTax homeLoanTax({required bool letOut}) {
+    int sum(LoanCategory c, int Function(({LoanView loan, int interest, int principal})) of) =>
+        loans.where((l) => l.loan.loan.category == c).fold(0, (s, l) => s + of(l));
+    return HomeLoanTax(
+        homeInterest: sum(LoanCategory.home, (l) => l.interest),
+        topUpInterest: sum(LoanCategory.topUp, (l) => l.interest),
+        principal: sum(LoanCategory.home, (l) => l.principal),
+        letOut: letOut);
+  }
+
   int get rentTotal => rent.values.fold(0, (s, v) => s + v);
 }
 

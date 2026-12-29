@@ -12,6 +12,7 @@ import '../core/widgets/surfaces.dart';
 import 'loan_form_page.dart';
 import 'loan_page.dart';
 import 'planner_page.dart';
+import 'switch_page.dart';
 
 class LoansTab extends StatelessWidget {
   const LoansTab({super.key});
@@ -19,7 +20,6 @@ class LoansTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final store = Get.find<FinanceStore>();
-    void add() => Get.to(() => const LoanFormPage());
     return Obx(() {
       store.version.value;
       final active = store.activeLoans;
@@ -28,7 +28,7 @@ class LoansTab extends StatelessWidget {
         title: AppStrings.loans,
         actions: [
           AppIconButton(
-              icon: Icons.add_rounded, label: AppStrings.addLoan, primary: true, onTap: add),
+              icon: Icons.add_rounded, label: AppStrings.addLoan, primary: true, onTap: openLoanForm),
         ],
         children: [
           if (store.loans.isEmpty)
@@ -37,7 +37,7 @@ class LoansTab extends StatelessWidget {
                 title: AppStrings.noLoans,
                 body: AppStrings.noLoansBody,
                 action: AppStrings.addLoan,
-                onAction: add)
+                onAction: openLoanForm)
           else
             Glass(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -52,6 +52,12 @@ class LoansTab extends StatelessWidget {
                 icon: Icons.fast_forward_rounded,
                 kind: ButtonKind.soft,
                 onTap: () => Get.to(() => const PlannerPage())),
+            const SizedBox(height: AppDimens.md),
+            AppButton(
+                label: AppStrings.switchTitle,
+                icon: Icons.compare_arrows_rounded,
+                kind: ButtonKind.soft,
+                onTap: openSwitchPage),
           ],
           const SizedBox(height: AppDimens.lg),
           for (final l in active) _LoanCard(l),
